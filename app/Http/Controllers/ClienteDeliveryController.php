@@ -342,16 +342,37 @@ public function enderecosStore(Request $request)
 // =============================================
 // NOVO MÉTODO DE EDIÇÃO DE ENDEREÇO (PARA A LISTAGEM)
 // =============================================
-public function editarEndereco($id)
+public function enderecosStore(Request $request)
 {
-    $endereco = EnderecoDelivery::where('id', $id)->first();
-    $bairros = BairroDelivery::orderBy('nome')->get();
-    $config = DeliveryConfig::first() ?? (object)['usar_bairros' => 0];
+    $request->validate([
+        'cliente_id' => 'required|exists:cliente_deliveries,id',
+        'rua'        => 'required|string|max:50',
+        'numero'     => 'required|string|max:10',
+        'bairro_id'  => 'required|integer',
+        'referencia' => 'nullable|string|max:30',
+    ]);
 
-    return view('clienteDelivery.enderecoEditNovo')
-        ->with('title', 'Editar Endereço')
-        ->with('endereco', $endereco)
-        ->with('bairros', $bairros)
-        ->with('config', $config);
+    // Busca o último endereço do cliente para definir a sequência
+    $ultimoEndereco = EnderecoDelivery::where('cliente_id', $request->cliente_id)
+        ->orderBy('id_endere', 'desc')
+        ->first();
+
+    $proximoSequencial = $ultimoEndereco ? $ultimoEndereco->id_endere + 1 : 1;
+
+    EnderecoDelivery::create([
+        'cliente_id' => $request->cliente_id,
+        'rua'        => $request->rua,
+        'numero'     => $request->numero,
+        'bairro'     => $request->bairro ?? '',
+        'bairro_id'  => $request->bairro_id,
+        'referencia' => $request->referencia ?? '',
+        'latitude'   => $request->latitude ?? '',
+        'longitude'  => $request->longitude ?? '',
+        'id_endere'  => $proximoSequencial,           // ← Campo sequencial
+    ]);
+
+    session()->flash('mensagem_sucesso', 'Endereço adicionado com sucesso!');
+
+    return redirect('/clientesDelivery/enderecos/' . $request->cliente_id);
 }
 }
