@@ -690,6 +690,7 @@ Route::group(['prefix' => 'clientesDelivery'],function(){
 	Route::get('/pedidos/{id}', 'ClienteDeliveryController@pedidos');
 	Route::get('/enderecos/{id}', 'ClienteDeliveryController@enderecos');
 	Route::get('/enderecosEdit/{id}', 'ClienteDeliveryController@enderecoEdit');
+	Route::get('/editarEndereco/{id}', 'ClienteDeliveryController@editarEndereco');
 	Route::get('/enderecosMap/{id}', 'ClienteDeliveryController@enderecosMap');
 	Route::get('/favoritos/{id}', 'ClienteDeliveryController@favoritos');
 	Route::get('/push/{id}', 'ClienteDeliveryController@push');
