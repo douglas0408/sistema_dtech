@@ -1,60 +1,149 @@
 @extends('delivery.default')
 @section('content')
 
-<div class="clearfix"></div>
+<style>
+	.prod-page-title {
+		font-size: 22px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		color: #1a1a2e;
+		margin-bottom: 6px;
+	}
+	.prod-page-desc {
+		color: #6c757d;
+		font-size: 14px;
+		margin-bottom: 24px;
+	}
+	.prod-card {
+		background: #fff;
+		border: 1px solid #eee;
+		border-radius: 14px;
+		overflow: hidden;
+		height: 100%;
+		transition: all 0.2s ease;
+		text-decoration: none !important;
+		color: inherit;
+		display: flex;
+		flex-direction: column;
+	}
+	.prod-card:hover {
+		box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+		transform: translateY(-3px);
+		color: inherit;
+	}
+	.prod-card.disabled {
+		opacity: 0.55;
+		pointer-events: none;
+	}
+	.prod-card .img-wrap {
+		width: 100%;
+		aspect-ratio: 1 / 1;
+		overflow: hidden;
+		background: #f5f5f5;
+	}
+	.prod-card .img-wrap img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+	.prod-card .info {
+		padding: 12px 14px 16px;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+	}
+	.prod-card .nome {
+		font-size: 14px;
+		font-weight: 700;
+		color: #1a1a2e;
+		line-height: 1.3;
+		margin-bottom: 6px;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.prod-card .preco {
+		font-size: 16px;
+		font-weight: 700;
+		color: #e74c3c;
+		margin-top: auto;
+	}
+	.prod-card .alerta {
+		font-size: 11px;
+		color: #dc3545;
+		font-weight: 600;
+		margin-top: 4px;
+	}
+	@media (max-width: 575px) {
+		.prod-card .nome { font-size: 13px; }
+		.prod-card .preco { font-size: 14px; }
+		.prod-card .info { padding: 10px; }
+	}
+</style>
 
+<div class="container py-4">
+	<div class="text-center mb-4">
+		<h3 class="prod-page-title">{{ $categoria->nome }}</h3>
+		@if($categoria->descricao)
+		<p class="prod-page-desc">{{ $categoria->descricao }}</p>
+		@endif
+	</div>
 
-<div class="main-banner-2">
+	<?php $ativo = false; ?>
 
-</div>
-
-<section class="portfolio py-5">
-	<div class="container py-xl-5 py-lg-3">
-		<div class="title-section text-center mb-md-5 mb-4">
-			<h3 class="w3ls-title mb-3"><span>Produtos Categoria {{$categoria->nome}}</span></h3>
-			<p class="titile-para-text mx-auto">{{$categoria->descricao}}</p>
-		</div>
-		<?php $ativo = false; ?>
-
-		<div class="row mt-4">
-
-			@foreach($produtos as $p)
+	<div class="row">
+		@foreach($produtos as $p)
 			@if($p->status)
-			<div @if(!$p->itemPedido()) style="opacity: 0.5" @endif class="col-md-4">
-				<div class="gallery-demo">
-					<a @if($p->itemPedido()) 
-						href="/cardapio/acompanhamento/{{$p->id}}"
-						@else
+			<div class="col-6 col-md-4 col-lg-3 mb-3">
+				<a class="prod-card @if(!$p->itemPedido()) disabled @endif"
+					@if($p->itemPedido())
+						href="/cardapio/acompanhamento/{{ $p->id }}"
+					@else
 						href="#!"
-						@endif>
-						@if(count($p->galeria) > 0)
-						<img src="/imagens_produtos/{{$p->galeria[0]->path}}" 
-						alt="" style="height: 300px; width: 100%;" class="img-fluid" />
-						@else
-						<img style="height: 300px; width: 100%" src="/imagens/sem-imagem.png"  class="img-fluid" >
-						@endif
+					@endif>
 
-						<?php $ativo = true; ?>
-						<h4 class="p-mask">{{$p->produto->nome}} - <span>R${{$p->valor}}</span></h4>
-						@if(!$p->itemPedido())
-						<p style="color: red; margin-left: 10px;">Limite diário de vendas atingido</p>
+					<div class="img-wrap">
+						@if(count($p->galeria) > 0)
+						<img src="/imagens_produtos/{{ $p->galeria[0]->path }}"
+							alt="{{ $p->produto->nome }}"
+							loading="lazy"
+							onerror="deliveryImgFail(this)">
+						<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
+						</div>
+						@else
+						<div class="delivery-no-photo">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
+						</div>
 						@endif
-					</a>
-				</div>
+					</div>
+
+					<div class="info">
+						<?php $ativo = true; ?>
+						<div class="nome">{{ $p->produto->nome }}</div>
+						<div class="preco">R$ {{ number_format($p->valor, 2, ',', '.') }}</div>
+						@if(!$p->itemPedido())
+						<div class="alerta">Limite diário atingido</div>
+						@endif
+					</div>
+				</a>
 			</div>
 			@endif
-			@endforeach
-
-
-		</div>
-		@if(!$ativo)
-		<div class="title-section text-center mb-md-5 mb-4">
-			<h4 class="w3ls-title mb-3 "><span>Esta categoria ainda não possui produtos :(</span></h4>
-		</div>
-		@endif
-
+		@endforeach
 	</div>
-</section>
 
-@endsection	
+	@if(!$ativo)
+	<div class="text-center py-5">
+		<h4 style="color:#999; text-transform:uppercase; font-size:15px;">
+			Esta categoria ainda não possui produtos
+		</h4>
+	</div>
+	@endif
+</div>
 
+@endsection

@@ -1,50 +1,107 @@
 @extends('default.layout')
 @section('content')
+
+<style>
+	.categoria-card {
+		border: 1px solid #EBEDF3;
+		border-radius: 12px;
+		background: #fff;
+		padding: 20px;
+		height: 100%;
+		transition: all 0.2s ease;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+	}
+	.categoria-card:hover {
+		border-color: #3699FF;
+		box-shadow: 0 6px 16px rgba(54,153,255,0.12);
+		transform: translateY(-2px);
+	}
+	.categoria-card .nome {
+		font-size: 16px;
+		font-weight: 700;
+		color: #181C32;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		margin-bottom: 15px;
+	}
+	.categoria-card .acoes {
+		display: flex;
+		gap: 8px;
+	}
+	.section-title {
+		font-size: 20px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		color: #181C32;
+	}
+</style>
+
 <div class="card card-custom gutter-b">
-
-
 	<div class="card-body">
-		<div class="">
-			<div class="col-sm-12 col-lg-4 col-md-6 col-xl-4">
 
-				<a href="/categorias/new" class="btn btn-lg btn-success">
-					<i class="fa fa-plus"></i>Nova Categoria
+		{{-- CABEÇALHO --}}
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-5">
+			<div>
+				<h3 class="section-title mb-1">Categorias</h3>
+				<small class="text-muted">Total: <strong>{{ count($categorias) }}</strong></small>
+			</div>
+			<div class="mt-2 mt-md-0">
+				<a href="/categorias/new" class="btn btn-success">
+					<i class="la la-plus"></i> NOVA CATEGORIA
 				</a>
 			</div>
 		</div>
-		<br>
-		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
-			<br>
 
-			<div class="row">
+		{{-- LISTA EM CARDS --}}
+		<div class="row">
+			@forelse($categorias as $c)
+			<div class="col-sm-6 col-md-4 col-xl-3 mb-4">
+				<div class="categoria-card">
+					<div class="nome">{{ $c->nome }}</div>
 
-				@foreach($categorias as $c)
+					<div class="acoes">
+						<a href="/categorias/edit/{{ $c->id }}" class="btn btn-sm btn-primary">
+							<i class="la la-edit"></i> EDITAR
+						</a>
 
-
-				<div class="col-sm-12 col-lg-6 col-md-6 col-xl-4">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-
-							<h3 class="card-title">{{$c->nome}}
-							</h3>
-							<div class="card-toolbar">
-
-								<a href="/categorias/edit/{{$c->id}}" class="btn btn-icon btn-circle btn-sm btn-light-primary mr-1"><i class="la la-pencil"></i></a>
-								<a href="/categorias/delete/{{$c->id}}" class="btn btn-icon btn-circle btn-sm btn-light-danger mr-1"><i class="la la-trash"></i></a>
-								
-
-							</div>
-						</div>
-
+						<a href="#!" class="btn btn-sm btn-danger" onclick="confirmarExclusao({{ $c->id }})">
+							<i class="la la-trash"></i> EXCLUIR
+						</a>
 					</div>
-
 				</div>
-
-				@endforeach
-
 			</div>
+			@empty
+			<div class="col-12">
+				<div class="alert alert-light text-center">
+					Nenhuma categoria cadastrada.
+				</div>
+			</div>
+			@endforelse
 		</div>
+
 	</div>
 </div>
+
+<script>
+	function confirmarExclusao(id) {
+		swal({
+			title: "Atenção!",
+			text: "Deseja realmente excluir esta categoria?",
+			type: "warning",
+			showCancelButton: true,
+			confirmButtonColor: "#d33",
+			cancelButtonColor: "#3085d6",
+			confirmButtonText: "Sim, excluir!",
+			cancelButtonText: "Cancelar"
+		}).then(function(result) {
+			if (result.value || result === true) {
+				location.href = "/categorias/delete/" + id;
+			}
+		});
+	}
+</script>
 
 @endsection

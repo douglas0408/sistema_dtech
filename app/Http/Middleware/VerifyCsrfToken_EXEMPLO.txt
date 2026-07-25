@@ -1,0 +1,6 @@
+// Em app/Http/Middleware/VerifyCsrfToken.php
+// adicione em $except se ainda der erro 419 na assinatura:
+
+protected $except = [
+    'frenteCaixa/qz/sign',
+];

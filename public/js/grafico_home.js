@@ -18,7 +18,6 @@ function montaGraficoFaturamento(modelo, dados){
 	var myChart = new Chart(ctx, {
 		type: modelo,
 		data: {
-
 			labels: constroiLabel(dados),
 			datasets: [{
 				label: 'Valor',
@@ -28,11 +27,26 @@ function montaGraficoFaturamento(modelo, dados){
 			}]
 		},
 		options: {
-			
 			legend: {
 				display: false
 			},
-			
+			scales: {
+				yAxes: [{
+					ticks: {
+						beginAtZero: true,
+						fontSize: 14,          // ← tamanho da fonte aumentado
+						fontStyle: 'bold',     // ← negrito
+						fontColor: '#333',     // ← cor mais escura
+						padding: 10
+					}
+				}],
+				xAxes: [{
+					ticks: {
+						fontSize: 13,
+						fontColor: '#555'
+					}
+				}]
+			}
 		}
 	});
 }
@@ -64,7 +78,6 @@ function constroiColor(dados){
 }
 
 function alteraModeloGrafico(modelo){
-
 	montaGraficoFaturamento(modelo, DADOSFATURAMENTO);
 	MODELO = modelo;
 }
@@ -100,6 +113,3 @@ function filtrar(){
 		alert('Erro ao buscar dados de faturamento')
 	})
 }
-
-
-

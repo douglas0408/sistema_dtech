@@ -4,8 +4,10 @@ var PRODUTOS = [];
 $(function () {
 	CATEGORIAS = JSON.parse($('#categorias').val())
 	PRODUTOS = JSON.parse($('#produtos').val())
-});
 
+	// Ordena as categorias alfabeticamente
+	CATEGORIAS.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+});
 
 $('#kt_select2_3').change(() => {
 	let id = $('#kt_select2_3').val()
@@ -61,7 +63,7 @@ $('#endereco').change(() => {
 })
 
 function categoria(cat){
-	$('#cat_todos').html('Todos')
+	$('#cat_todos').html('TODOS')
 
 	desmarcarCategorias(() => {
 		$('#cat_' + cat).addClass('ativo')
@@ -77,12 +79,14 @@ function categoria(cat){
 
 function desmarcarCategorias(call){
 	console.log(CATEGORIAS)
+
 	CATEGORIAS.map((v) => {
 		$('#cat_' + v.id).removeClass('ativo')
-		$('#cat_' + v.id).removeClass('desativo')
+		$('#cat_' + v.id).addClass('desativo')
 	})
-	$('#cat_todos').removeClass('desativo')
+
 	$('#cat_todos').removeClass('ativo')
+	$('#cat_todos').addClass('desativo')
 
 	call(true)
 }
@@ -98,6 +102,14 @@ function produtosDaCategoria(cat, call){
 	}else{
 		temp = PRODUTOS
 	}
+
+	// Ordena os produtos alfabeticamente pelo nome
+	temp.sort((a, b) => {
+		let nomeA = a.produto && a.produto.nome ? a.produto.nome : '';
+		let nomeB = b.produto && b.produto.nome ? b.produto.nome : '';
+		return nomeA.localeCompare(nomeB, 'pt-BR');
+	});
+
 	call(temp)
 }
 
@@ -106,23 +118,18 @@ function montaProdutosPorCategoria(produtos, call){
 
 	let html = '';
 	produtos.map((p) => {
-		console.log(p)
-		html += '<div class="col-sm-12 col-lg-6 col-md-6 col-xl-3" id="atalho_add" '
-		html += 'onclick="adicionarProdutoRapido(\''+ p.id +'\')">'
-		html += '<div class="card card-custom gutter-b example example-compact">'
-		html += '<div class="card-header" style="height: 180px;">'
-		if(p.produto.imagem == ''){
-			html += '<img class="img-prod" src="/imgs/no_image.png">'
-		}else{
-			html += '<img class="img-prod" src="/imgs_produtos/'+p.produto.imagem+'">'
-		}
-		html += '<h6 style="font-size: 12px; width: 100%" class="kt-widget__label">'
-		html += p.produto.nome + '</h6>'
-		html += '<h6 style="font-size: 12px;" class="text-danger" class="kt-widget__label">'
-
-		html += formatReal(p.valor) + '</h6>'
+		html += '<div class="col-4 col-sm-3 col-md-2 col-lg-2 col-xl-1 mb-2" id="atalho_add" onclick="adicionarProdutoRapido(\''+ p.id +'\')">';
+		html += '<div class="produto-card">';
 		
-		html += '</div></div></div>'
+		if(p.produto.imagem == '' || p.produto.imagem == null){
+			html += '<img src="/imgs/no_image.png" alt="Sem imagem">';
+		}else{
+			html += '<img src="/imgs_produtos/'+p.produto.imagem+'" alt="'+p.produto.nome+'">';
+		}
+
+		html += '<div class="nome">'+ p.produto.nome +'</div>';
+		html += '<div class="preco">'+ formatReal(p.valor) +'</div>';
+		html += '</div></div>';
 	})
 
 	if(html != ""){

@@ -50,7 +50,27 @@
 											</div>
 										</div>
 
-										<div class="form-group validated col-sm-4 col-lg-4">
+										<div class="form-group validated col-sm-3 col-lg-2">
+											<label class="col-form-label">Qtd. mínima</label>
+											<div class="">
+												<input type="number" min="0" max="99" class="form-control @if($errors->has('quantidade_minima')) is-invalid @endif" name="quantidade_minima" value="@isset($complemento){{ $complemento->quantidade_minima ?? 0 }}@else{{ old('quantidade_minima', 0) }}@endisset">
+												@if($errors->has('quantidade_minima'))
+												<div class="invalid-feedback">{{ $errors->first('quantidade_minima') }}</div>
+												@endif
+												<small class="form-text text-muted">0 = opcional</small>
+											</div>
+										</div>
+										<div class="form-group validated col-sm-3 col-lg-2">
+											<label class="col-form-label">Qtd. máxima</label>
+											<div class="">
+												<input type="number" min="1" max="99" class="form-control @if($errors->has('quantidade_maxima')) is-invalid @endif" name="quantidade_maxima" value="@isset($complemento){{ $complemento->quantidade_maxima ?? 10 }}@else{{ old('quantidade_maxima', 10) }}@endisset">
+												@if($errors->has('quantidade_maxima'))
+												<div class="invalid-feedback">{{ $errors->first('quantidade_maxima') }}</div>
+												@endif
+												<small class="form-text text-muted">Limite no pedido</small>
+											</div>
+										</div>
+<div class="form-group validated col-sm-4 col-lg-4">
 											<label class="col-form-label">Categoria</label>
 											<div class="">
 												

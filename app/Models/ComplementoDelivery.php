@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class ComplementoDelivery extends Model
 {
     protected $fillable = [
-		'nome', 'valor', 'categoria_id'
+		'nome', 'valor', 'categoria_id', 'quantidade_minima', 'quantidade_maxima'
 	];
 
 	public function nome(){

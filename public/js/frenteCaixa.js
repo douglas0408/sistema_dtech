@@ -1,4 +1,39 @@
 
+// Garante PDV utilizável ao carregar (após devolução / voltar de outra tela)
+$(function(){
+	try{
+		document.body.classList.remove('pdv-modo-pagamento');
+		$('#pdv-painel-pagamento').hide();
+		$('#pdv-painel-itens').show();
+		$('#codBarras').prop('readonly', false).prop('disabled', false).val('');
+		$('#pdv-pay-valor').prop('disabled', false);
+		if(typeof PDV_FINALIZANDO !== 'undefined') PDV_FINALIZANDO = false;
+		setTimeout(function(){
+			try{ focarCodigoBarras(); }catch(e){}
+			// restaura aviso de troco da venda anterior (10s)
+			try{
+				var t = parseFloat(sessionStorage.getItem('pdv_ultimo_troco') || '0');
+				if(t > 0.009 && typeof pdvMostrarTrocoNoBotao === 'function'){
+					pdvMostrarTrocoNoBotao(t, 10);
+				}
+			}catch(err){}
+		}, 250);
+	}catch(e){}
+});
+
+
+// Garante que Ctrl+F5 / Cmd+F5 sempre possam recarregar a página
+(function(){
+	document.addEventListener('keydown', function (e) {
+		var isF5 = (e.key === 'F5' || e.keyCode === 116);
+		if (isF5 && (e.ctrlKey || e.metaKey)) {
+			// não impede o refresh do navegador
+			return;
+		}
+	}, true);
+})();
+
+
 var TOTAL = 0;
 var ITENS = [];
 var caixaAberto = false;
@@ -27,13 +62,29 @@ var ID_COD_BARRAS_BALANCA = 0;
 var IMPRIMIR_CUPOM_AUTOMATICO = 0;
 var ORCAMENTOID = 0;
 var ATALHOS = null;
+var FORMAS_PAGAMENTO = [];
+var QZ_ATIVO = 0;
+var IMPRESSORA_NOME = '';
+var IMPRESSORA_MODELO = 80;
+var IMPRESSORA_MARCA = 'generica';
 
 $(function () {
 	try{
 		ATALHOS = JSON.parse($('#ATALHOS').val())
 	}catch{}
+	try{
+		FORMAS_PAGAMENTO = JSON.parse($('#FORMAS_PAGAMENTO').val() || '[]');
+		if(!Array.isArray(FORMAS_PAGAMENTO)) FORMAS_PAGAMENTO = [];
+	}catch(e){ FORMAS_PAGAMENTO = []; }
+	try{
+		QZ_ATIVO = parseInt($('#QZ_ATIVO').val() || '0', 10) || 0;
+		IMPRESSORA_NOME = ($('#IMPRESSORA_NOME').val() || '').trim();
+		IMPRESSORA_MODELO = parseInt($('#IMPRESSORA_MODELO').val() || '80', 10) || 80;
+		IMPRESSORA_MARCA = ($('#IMPRESSORA_MARCA').val() || 'generica');
+	}catch(e){}
 
-	montaAtalhos()
+	montaAtalhos();
+	setTimeout(function(){ montaAtalhos(); }, 300);
 	ID_COD_BARRAS_BALANCA = $('#ID_COD_BARRAS_BALANCA').val();
 	IMPRIMIR_CUPOM_AUTOMATICO = $('#IMPRIMIR_CUPOM_AUTOMATICO').val() != null ? $('#IMPRIMIR_CUPOM_AUTOMATICO').val() : false;
 
@@ -207,9 +258,6 @@ function desmarcarCategorias(call){
 		$('#cat_' + v.id).removeClass('ativo')
 		$('#cat_' + v.id).removeClass('desativo')
 	})
-	$('#cat_todos').removeClass('desativo')
-	$('#cat_todos').removeClass('ativo')
-
 	call(true)
 }
 
@@ -231,38 +279,16 @@ function produtosDaCategoria(cat, call){
 
 function montaProdutosPorCategoria(produtos, call){
 	$('#prods').html('')
-	let lista_id = $('#lista_id').val();
-
 	let html = '';
 	produtos.map((p) => {
-		console.log(p)
-		html += '<div class="col-sm-12 col-lg-6 col-md-6 col-xl-4" id="atalho_add" '
-		html += 'onclick="adicionarProdutoRapido2(\''+ p.id +'\')">'
-		html += '<div class="card card-custom gutter-b example example-compact">'
-		html += '<div class="card-header" style="height: 180px;">'
-		if(p.imagem == ''){
-			html += '<img class="img-prod" src="/imgs/no_image.png">'
-		}else{
-			html += '<img class="img-prod" src="/imgs_produtos/'+p.imagem+'">'
-		}
-		html += '<h6 style="font-size: 12px;" class="kt-widget__label">'
-		html += p.nome + '</h6>'
-		html += '<h6 style="font-size: 12px;" class="text-danger" class="kt-widget__label">'
-		if(lista_id == 0){
-			html += formatReal(p.valor_venda) + '</h6>'
-		}else{
-			let v = 0;
-			p.lista_preco.map((l) => {
-				if(lista_id == l.lista_id){
-					html += formatReal(l.valor) + '</h6>'
-
-				}
-			})
-		}
-
-		html += '</div></div></div>'
+		var img = (!p.imagem || p.imagem === '') ? '/imgs/no_image.png' : ('/imgs_produtos/' + p.imagem);
+		html += '<div class="col-6 col-md-4 col-xl-3 pdv-prod-col" id="atalho_add" ';
+		html += 'onclick="adicionarProdutoRapido2(\''+ p.id +'\')">';
+		html += '<div class="pdv-prod-card">';
+		html += '<img class="img-prod" src="'+ img +'" alt="">';
+		html += '<div class="meta"><h6>'+ (p.nome || '') +'</h6></div>';
+		html += '</div></div>';
 	})
-
 	call(html)
 }
 
@@ -386,72 +412,337 @@ function getVendasEmAbertoContaCredito(id, data){
 	});
 }
 
-$('#codBarras').keyup((v) => {
-	setTimeout(() => {
-
-		let cod = v.target.value
-		let tamanho = ITENS.length;
-
-		if(cod.length > 7){
-			$('#codBarras').val('')
-			getProdutoCodBarras(cod, (data) => {
-				if(data){
-					setTimeout(() => {
-						addItem();
-
-					}, 400)
-				}else{
-					let id = parseInt(cod.substring(1,ID_COD_BARRAS_BALANCA));
-
-					$.get(path+'produtos/getProduto/'+id)
-					.done((res) => {
-
-						let dif = 10 - ID_COD_BARRAS_BALANCA;
-						let valor = cod.substring(ID_COD_BARRAS_BALANCA,12);
-
-						let temp = valor.substring(0,dif) + '.' + valor.substring(dif,dif+2);
-						valor = parseFloat(temp)
-
-						PRODUTO = JSON.parse(res);
-
-						$('#nome-produto').html(PRODUTO.nome);
-						let quantidade = 1;
-						if(PRODUTO.unidade_venda == 'KG'){
-							let valor_venda = PRODUTO.valor_venda;
-							quantidade = valor/valor_venda;
-							quantidade = quantidade.toFixed(3);
-							valor = valor_venda;
-						}
-						$('#valor_item').val(valor);
-						$('#quantidade').val(quantidade);
-						let tamanho2 = ITENS.length;
-						if(tamanho2 == tamanho){
-							console.log("inserindo");
-							$('#adicionar-item').trigger('click');
-						}
-
-					})
-					.fail((err) => {
-						alert('err')
-						swal("Erro", 'Produto nao encontrado!', "warning").then(() => {
-							$('#codBarras').focus()
-
-						})
-
-
-
-					})
-				}
-			})
-
+function focarCodigoBarras(){
+	try{
+		var el = document.getElementById('codBarras');
+		if(el){
+			el.focus();
+			if(typeof el.selectionStart === 'number'){
+				el.selectionStart = el.selectionEnd = el.value.length;
+			}
 		}
-	}, 500)
-})
+	}catch(e){}
+}
 
-$('#focus-codigo').click(() => {
-	$('#codBarras').focus()
-})
+function buscarProdutoLocal(cod){
+	if(!cod || !PRODUTOS || !PRODUTOS.length) return null;
+	cod = String(cod).trim();
+	var i, p;
+	// 1) id
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(String(p.id) === cod) return p;
+	}
+	// 2) referencia / codigo interno
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(p.referencia != null && String(p.referencia) === cod) return p;
+	}
+	// 3) codigo de barras
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(p.codBarras && String(p.codBarras) === cod && String(p.codBarras) !== 'SEM GTIN') return p;
+	}
+	// 4) nome exato
+	var codLower = cod.toLowerCase();
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(p.nome && String(p.nome).toLowerCase() === codLower) return p;
+	}
+	// 5) nome começa com
+	var starts = [];
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(p.nome && String(p.nome).toLowerCase().indexOf(codLower) === 0) starts.push(p);
+	}
+	if(starts.length === 1) return starts[0];
+	if(starts.length > 1) return starts[0];
+	// 6) nome contém (só se único)
+	var contains = [];
+	for(i=0;i<PRODUTOS.length;i++){
+		p = PRODUTOS[i];
+		if(p.nome && String(p.nome).toLowerCase().indexOf(codLower) >= 0) contains.push(p);
+	}
+	if(contains.length === 1) return contains[0];
+	return null;
+}
 
+function listarSugestoesProduto(termo){
+	termo = String(termo || '').trim();
+	if(termo.indexOf('*') >= 0){
+		termo = termo.split('*').slice(1).join('*').trim();
+	}
+	if(termo.length < 1) return [];
+	var t = termo.toLowerCase();
+	var out = [];
+	for(var i=0;i<PRODUTOS.length;i++){
+		var p = PRODUTOS[i];
+		var nome = (p.nome || '').toLowerCase();
+		var ref = String(p.referencia || '');
+		var bar = String(p.codBarras || '');
+		var id = String(p.id);
+		var ok = false;
+		if(nome.indexOf(t) === 0) ok = true;
+		else if(ref.indexOf(termo) === 0) ok = true;
+		else if(bar.indexOf(termo) === 0 && bar !== 'SEM GTIN') ok = true;
+		else if(id.indexOf(termo) === 0) ok = true;
+		else if(t.length >= 3 && nome.indexOf(t) >= 0) ok = true;
+		if(ok) out.push(p);
+		if(out.length >= 12) break;
+	}
+	return out;
+}
+
+var PDV_SUG_INDEX = -1;
+
+function esconderSugestoesPdv(){
+	PDV_SUG_INDEX = -1;
+	$('#pdv-sugestoes').hide().empty();
+}
+
+function destacarSugestaoPdv(idx){
+	var items = $('#pdv-sugestoes .sug-item');
+	if(!items.length) return;
+	items.removeClass('ativo');
+	if(idx < 0) idx = items.length - 1;
+	if(idx >= items.length) idx = 0;
+	PDV_SUG_INDEX = idx;
+	var el = items.eq(idx);
+	el.addClass('ativo');
+	// mantém o item visível na lista
+	try{
+		var box = document.getElementById('pdv-sugestoes');
+		if(box && el.length){
+			var top = el[0].offsetTop;
+			var bottom = top + el[0].offsetHeight;
+			if(top < box.scrollTop) box.scrollTop = top;
+			if(bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+		}
+	}catch(e){}
+}
+
+function selecionarSugestaoPdvAtual(){
+	var items = $('#pdv-sugestoes .sug-item');
+	if(!items.length) return false;
+	var idx = PDV_SUG_INDEX >= 0 ? PDV_SUG_INDEX : 0;
+	var el = items.eq(idx);
+	if(!el.length) return false;
+	var id = el.data('id');
+	var raw2 = String($('#codBarras').val() || '');
+	var qtdPart = '';
+	if(raw2.indexOf('*') >= 0) qtdPart = raw2.split('*')[0] + '*';
+	var prod = null;
+	for(var i=0;i<PRODUTOS.length;i++){ if(PRODUTOS[i].id == id){ prod = PRODUTOS[i]; break; } }
+	var code = (prod && prod.referencia) ? prod.referencia : id;
+	esconderSugestoesPdv();
+	// usa o produto direto (mais confiável que reprocessar texto)
+	var qtd = 1;
+	if(qtdPart){
+		qtd = parseFloat(String(qtdPart.replace('*','')).replace(',', '.')) || 1;
+	}
+	if(prod){
+		aplicarProdutoNaVenda(prod, qtd);
+		return true;
+	}
+	$('#codBarras').val(qtdPart + code);
+	processarCodigoVenda($('#codBarras').val());
+	return true;
+}
+
+function renderSugestoesPdv(termo){
+	var box = $('#pdv-sugestoes');
+	if(!box.length) return;
+	var raw = String($('#codBarras').val() || '');
+	if(raw.indexOf('*') >= 0 && raw.split('*').slice(1).join('*').trim().length < 1){
+		esconderSugestoesPdv();
+		return;
+	}
+	var lista = listarSugestoesProduto(termo);
+	if(!lista.length || String(termo).trim().length < 1){
+		esconderSugestoesPdv();
+		return;
+	}
+	var html = '';
+	lista.forEach(function(p, i){
+		html += '<div class="sug-item'+(i===0?' ativo':'')+'" data-id="'+p.id+'" data-idx="'+i+'">'
+			+ '<strong>'+p.nome+'</strong>'
+			+ '<small>Cód: '+(p.referencia || p.id)+' · Barras: '+(p.codBarras && p.codBarras !== 'SEM GTIN' ? p.codBarras : '-')+' · R$ '+formatReal(p.valor_venda)+'</small>'
+			+ '</div>';
+	});
+	box.html(html).show();
+	PDV_SUG_INDEX = 0; // primeiro já destacado
+	box.find('.sug-item').off('mousedown mouseenter').on('mousedown', function(e){
+		e.preventDefault();
+		PDV_SUG_INDEX = parseInt($(this).data('idx'), 10) || 0;
+		selecionarSugestaoPdvAtual();
+	}).on('mouseenter', function(){
+		destacarSugestaoPdv(parseInt($(this).data('idx'), 10) || 0);
+	});
+}
+
+function aplicarProdutoNaVenda(prod, qtd){
+	if(!prod) return false;
+	qtd = parseFloat(String(qtd).replace(',', '.')) || 1;
+	if(qtd <= 0) qtd = 1;
+	PRODUTO = prod;
+	var lista_id = $('#lista_id').val() || 0;
+	var valor = prod.valor_venda;
+	if(lista_id != 0 && prod.lista_preco){
+		prod.lista_preco.map(function(l){
+			if(lista_id == l.lista_id) valor = l.valor;
+		});
+	}
+	$('#valor_item').val(valor);
+	$('#quantidade').val(qtd);
+	$('#codBarras').val('');
+	esconderSugestoesPdv();
+	addItem();
+	setTimeout(focarCodigoBarras, 50);
+	return true;
+}
+
+function processarCodigoVenda(cod){
+	try{ if(typeof pdvLimparAvisoTroco === 'function') pdvLimparAvisoTroco(); }catch(e){}
+	cod = String(cod || '').trim();
+	if(!cod){
+		focarCodigoBarras();
+		return;
+	}
+	if(typeof caixaAberto !== 'undefined' && !caixaAberto){
+		swal("Erro", "Abra o caixa para vender!!", "error");
+		$('#codBarras').val('');
+		focarCodigoBarras();
+		return;
+	}
+
+	// Formato: 2*10 | 2*coca | 3*789123
+	var qtd = 1;
+	var codigo = cod;
+	if(cod.indexOf('*') >= 0){
+		var parts = cod.split('*');
+		qtd = parseFloat(String(parts[0]).replace(',', '.')) || 1;
+		codigo = parts.slice(1).join('*').trim();
+		if(!codigo){
+			swal("Atenção", "Informe o produto após o *  (ex: 2*10)", "warning");
+			return;
+		}
+	}
+
+	// 1) Local (id, referencia, barras, nome)
+	var local = buscarProdutoLocal(codigo);
+	if(local){
+		aplicarProdutoNaVenda(local, qtd);
+		return;
+	}
+
+	// 2) API por código de barras
+	getProdutoCodBarras(codigo, function(data){
+		if(data){
+			PRODUTO = data;
+			$('#valor_item').val(data.valor_venda);
+			$('#quantidade').val(qtd);
+			$('#codBarras').val('');
+			esconderSugestoesPdv();
+			setTimeout(function(){
+				addItem();
+				focarCodigoBarras();
+			}, 120);
+			return;
+		}
+		// 3) API por id
+		if(/^[0-9]+$/.test(codigo)){
+			getProduto(codigo, function(e){
+				if(e){
+					aplicarProdutoNaVenda(e, qtd);
+				}else{
+					swal("Erro", "Produto não encontrado: " + codigo, "warning").then(function(){
+						$('#codBarras').val('');
+						focarCodigoBarras();
+					});
+				}
+			});
+		}else{
+			swal("Erro", "Produto não encontrado: " + codigo, "warning").then(function(){
+				$('#codBarras').val('');
+				focarCodigoBarras();
+			});
+		}
+	});
+}
+
+// Setas + Enter na lista de sugestões / código
+$('#codBarras').off('keydown.pdvEnter').on('keydown.pdvEnter', function(e){
+	var key = e.key || e.keyCode;
+	var box = $('#pdv-sugestoes');
+	var aberta = box.is(':visible') && box.find('.sug-item').length > 0;
+
+	// seta para baixo
+	if(key === 'ArrowDown' || key === 40){
+		if(aberta){
+			e.preventDefault();
+			destacarSugestaoPdv(PDV_SUG_INDEX + 1);
+			return false;
+		}
+	}
+	// seta para cima
+	if(key === 'ArrowUp' || key === 38){
+		if(aberta){
+			e.preventDefault();
+			destacarSugestaoPdv(PDV_SUG_INDEX - 1);
+			return false;
+		}
+	}
+	// Escape fecha sugestões
+	if(key === 'Escape' || key === 27){
+		if(aberta){
+			e.preventDefault();
+			esconderSugestoesPdv();
+			return false;
+		}
+	}
+	// Enter: se lista aberta, escolhe o destacado; senão processa o texto
+	if(key === 'Enter' || key === 13){
+		e.preventDefault();
+		e.stopPropagation();
+		if(aberta){
+			selecionarSugestaoPdvAtual();
+		}else{
+			processarCodigoVenda($(this).val());
+		}
+		return false;
+	}
+});
+
+// Sugestões enquanto digita
+$('#codBarras').off('input.pdvSug').on('input.pdvSug', function(){
+	renderSugestoesPdv($(this).val());
+});
+
+// Leitor de barras longo (EAN) — auto processa
+$('#codBarras').off('keyup.pdvBar').on('keyup.pdvBar', function(v){
+	var cod = String(v.target.value || '').trim();
+	if(cod.length > 7 && cod.indexOf('*') < 0){
+		setTimeout(function(){
+			var atual = String($('#codBarras').val() || '').trim();
+			if(atual.length > 7 && atual.indexOf('*') < 0){
+				processarCodigoVenda(atual);
+			}
+		}, 120);
+	}
+});
+
+$('#focus-codigo').off('click.pdv').on('click.pdv', function(){
+	focarCodigoBarras();
+});
+
+// Foco inicial e após modais
+$(function(){
+	setTimeout(focarCodigoBarras, 200);
+	setTimeout(focarCodigoBarras, 600);
+});
+$(document).on('hidden.bs.modal', function(){
+	setTimeout(focarCodigoBarras, 80);
+});
 
 $('#lista_id').change(() => {
 	let lista = $('#lista_id').val();
@@ -495,11 +786,10 @@ $('#kt_select2_1').change(() => {
 	})
 })
 
-$('#finalizar-venda').click(() => {
-	$('#modal-venda').modal('show')
-})
+/* finalizar-venda: handler unificado em $(function) -> pdvAbrirPagamento */
 
 function addItem(){
+	try{ if(typeof pdvLimparAvisoTroco === 'function') pdvLimparAvisoTroco(); }catch(e){}
 	if(caixaAberto){
 		$('#codBarras').focus();
 		if(PRODUTO != null && $('#valor_item').val() > 0){
@@ -547,17 +837,17 @@ function addItem(){
 								// Materialize.updateTextFields();
 							}
 
-							if(ITENS.length > 0 && ((parseFloat(v) >= TOTAL))){
-								$('#finalizar-venda').attr('disabled');
-							}else{
+							if(ITENS.length > 0){
 								$('#finalizar-venda').removeAttr('disabled');
+							}else{
+								$('#finalizar-venda').attr('disabled', 'disabled');
 							}
 
 							let t = montaTabela();
 
 							$('#body').html(t);
-
-
+							try{ var tw=document.querySelector('.pdv-table-wrap'); if(tw) tw.scrollTop=tw.scrollHeight; }catch(e){}
+							focarCodigoBarras();
 							PRODUTO = null;
 							$('#obs-item').val('');
 							OBSERVACAOITEM = "";
@@ -651,81 +941,43 @@ $('#adicionar-item').click(() => {
 })
 
 function atualizaTotal(){
-
-	let valor_recebido = $('#valor_recebido').val();
-	if(!valor_recebido) valor_recebido = 0;
-	if(valor_recebido > 0){
-		valor_recebido = valor_recebido.replace(",", ".");
-		valor_recebido = parseFloat(valor_recebido)
-	}
-	console.log(TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO)
-	if((TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO) > valor_recebido){
-		$('#finalizar-venda').attr('disabled')
+	var tot = TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO;
+	if(ITENS.length > 0){
+		$('#finalizar-venda').removeAttr('disabled');
 	}else{
-		$('#finalizar-venda').removeAttr('disabled')
+		$('#finalizar-venda').attr('disabled', 'disabled');
 	}
-	console.log(valor_recebido)
-	if(!$('#valor_recebido').val()){
-		$('#finalizar-venda').attr('disabled')
-	}
-	// $('#total-venda').html(formatReal(TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO));
-	console.log(VALORACRESCIMO)
-	$('#total-venda').html(formatReal(TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO));
+	$('#total-venda-btn').html(formatReal(tot));
+	$('#total-venda').html(formatReal(tot));
+	try{
+		if(typeof pdvEmPagamento === 'function' && pdvEmPagamento()){
+			pdvAtualizaResumoPagamento();
+		}
+	}catch(e){}
 }
 
 function montaTabela(){
-	let t = ""; 
+	let t = "";
 	let quantidades = 0;
-
-
 	ITENS.map((v) => {
-		console.log(v)
-
-		t += '<tr class="datatable-row" style="left: 0px;">'
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 50px;">'
-		t += v.cont + '</span>'
-		t += '</td>'
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 50px;">'
-		t += v.id
-		t += '</span></td>'
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 200px;">'
-		t += v.nome + (v.obs ? " [OBS: "+v.obs+"]" : "")
-		t += '</span></td>'
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 120px;">'
-		t += '<div class="form-group mb-2">'
-		t += '<div class="input-group">'
-		t += '<div class="input-group-prepend">'
-		t += '<button onclick="subtraiItem('+v.cont+')" class="btn btn-danger" type="button">-</button>'
-		t += '</div>'
-		t += '<input type="text" readonly class="form-control" value="'+v.quantidade+'">'
-		t += '<div class="input-group-append">'
-		t += '<button onclick="incrementaItem('+v.cont+')" class="btn btn-success" type="button">+</button>'
-		t += '</div></div></div></span></td>'
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 120px;">'
-		t += formatReal(v.valor)
-		t += '</span></td>'
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 120px;">'
-		t += formatReal(v.valor*v.quantidade)
-		t += '</span></td>'
+		let qtd = parseFloat(String(v.quantidade).toString().replace(',','.')) || 0;
+		let val = parseFloat(String(v.valor).toString().replace(',','.')) || 0;
+		t += '<tr class="datatable-row pdv-item-novo">'
+		t += '<td class="datatable-cell"><span style="width:220px;display:inline-block;">' + v.nome + (v.obs ? " [OBS: "+v.obs+"]" : "") + '</span></td>'
+		t += '<td class="datatable-cell"><span style="width:100px;display:inline-block;">'
+		t += '<div class="input-group input-group-sm" style="max-width:120px;">'
+		t += '<div class="input-group-prepend"><button onclick="subtraiItem('+v.cont+')" class="btn btn-danger btn-sm" type="button">-</button></div>'
+		t += '<input type="text" readonly class="form-control form-control-sm text-center" value="'+v.quantidade+'">'
+		t += '<div class="input-group-append"><button onclick="incrementaItem('+v.cont+')" class="btn btn-success btn-sm" type="button">+</button></div>'
+		t += '</div></span></td>'
+		t += '<td class="datatable-cell"><span style="width:100px;display:inline-block;">R$ ' + formatReal(val) + '</span></td>'
+		t += '<td class="datatable-cell"><span style="width:110px;display:inline-block;font-weight:700;">R$ ' + formatReal(val*qtd) + '</span></td>'
 		t += '</tr>'
-
-		quantidades += parseInt(v.quantidade);
+		quantidades += parseFloat(qtd) || 0;
 	});
-
 	$('#qtd-itens').html(ITENS.length);
 	$('#_qtd').html(quantidades);
-	return t
+	return t;
 }
 
 function subtraiItem(id){
@@ -1308,7 +1560,7 @@ $('#autocomplete-produto').on('keyup', () => {
 
 function verificaCliente(){
 	if(CLIENTE == null){
-		$('#modal-venda').modal('hide');
+		pdvFecharPagamento();
 		$('#modal-cpf-nota').modal('show');
 	} 
 	else{ 
@@ -1424,15 +1676,563 @@ $('#tipo-pagamento').change(() => {
 	}
 })
 
+
+// ===== PAGAMENTO PARCIAL / MÚLTIPLO (PDV) =====
+var PAGAMENTOS = []; // {tipo, nome, valor}
+var PDV_FINALIZANDO = false;
+
+
+function pdvMapaAtalhosPagamento(){
+	var map = {};
+	(FORMAS_PAGAMENTO || []).forEach(function(f){
+		var t = String(f.tecla || '').trim().toLowerCase();
+		if(t){
+			map[t] = { tipo: String(f.codigo || '99'), nome: String(f.nome || 'Pagamento') };
+		}
+	});
+	// fallback legado ATALHOS se lista vazia
+	if(Object.keys(map).length === 0){
+		var a = ATALHOS || {};
+		function add(tecla, tipo, nome){
+			tecla = String(tecla || '').trim().toLowerCase();
+			if(tecla.length === 1) map[tecla] = { tipo: tipo, nome: nome };
+		}
+		add(a.forma_pagamento_dinheiro || 'd', '01', 'Dinheiro');
+		add(a.forma_pagamento_debito || 'e', '04', 'Cartão de Débito');
+		add(a.forma_pagamento_credito || 'c', '03', 'Cartão de Crédito');
+		add(a.forma_pagamento_pix || 'p', '17', 'Pagamento Instantâneo (PIX)');
+	}
+	return map;
+}
+
+function pdvAtalhoPagamento(tipo, nome){
+	// Modal aberto: o keydown.pdvPayKey já aplica — evita duplicar via Mousetrap
+	if(pdvEmPagamento()){
+		return;
+	}
+	// Modal fechado: abre e aplica
+	if(ITENS.length > 0){
+		pdvAbrirPagamento();
+		setTimeout(function(){ pdvAddPagamento(tipo, nome); }, 450);
+	}
+}
+
+function pdvFocarValorPagamento(){
+	var el = document.getElementById('pdv-pay-valor');
+	if(!el) return;
+	try{
+		// tira foco do leitor para não roubar teclado
+		var cod = document.getElementById('codBarras');
+		if(cod) cod.blur();
+		el.removeAttribute('readonly');
+		el.disabled = false;
+		el.focus();
+		if(typeof el.select === 'function') el.select();
+	}catch(e){}
+}
+
+function pdvFormatValorInput(n){
+	n = parseFloat(n);
+	if(isNaN(n) || n < 0) n = 0;
+	return n.toFixed(2).replace('.', ',');
+}
+
+function pdvRenderAtalhosNosBotoes(){
+	var map = pdvMapaAtalhosPagamento();
+	// inverso: tipo -> tecla
+	var tipoParaTecla = {};
+	Object.keys(map).forEach(function(tecla){
+		tipoParaTecla[map[tecla].tipo] = tecla.toUpperCase();
+	});
+	$('#pdv-pay-methods .pdv-pay-method').each(function(){
+		var tipo = String($(this).data('tipo'));
+		var tecla = tipoParaTecla[tipo];
+		$(this).find('.pdv-pay-hotkey').remove();
+		if(tecla){
+			$(this).append('<span class="pdv-pay-hotkey">'+tecla+'</span>');
+		}
+	});
+}
+
+function pdvTotalLiquido(){
+	return parseFloat((TOTAL + VALORBAIRRO + VALORACRESCIMO - DESCONTO).toFixed(2));
+}
+
+function pdvSomaPagamentos(){
+	var s = 0;
+	for(var i=0;i<PAGAMENTOS.length;i++) s += parseFloat(PAGAMENTOS[i].valor) || 0;
+	return parseFloat(s.toFixed(2));
+}
+
+function pdvRestante(){
+	var r = pdvTotalLiquido() - pdvSomaPagamentos();
+	if(r < 0.009) r = 0; // cobre troco (dinheiro a mais)
+	return parseFloat(r.toFixed(2));
+}
+
+var PDV_TROCO_TIMER = null;
+var PDV_TROCO_LABEL_ORIGINAL = null;
+
+function pdvCalcularTrocoAtual(){
+	var total = pdvTotalLiquido();
+	var pago = pdvSomaPagamentos();
+	var vr = pdvParseMoney($('#valor_recebido').val());
+	if(vr > pago) pago = vr;
+	var troco = pago - total;
+	if(troco < 0.009) return 0;
+	return parseFloat(troco.toFixed(2));
+}
+
+function pdvRestaurarBotaoFinalizar(){
+	var btn = document.getElementById('finalizar-venda');
+	if(!btn) return;
+	if(PDV_TROCO_LABEL_ORIGINAL != null){
+		btn.innerHTML = PDV_TROCO_LABEL_ORIGINAL;
+	}else{
+		btn.innerHTML = '<i class="la la-check-circle"></i> Finalizar Venda';
+	}
+	btn.classList.remove('pdv-btn-troco');
+	try{ btn.disabled = (typeof ITENS !== 'undefined' && ITENS.length === 0); }catch(e){}
+}
+
+function pdvMostrarTrocoNoBotao(troco, segundos){
+	troco = parseFloat(troco) || 0;
+	if(troco < 0.009) return;
+	segundos = segundos || 10;
+	var btn = document.getElementById('finalizar-venda');
+	if(!btn) return;
+	if(PDV_TROCO_LABEL_ORIGINAL == null){
+		PDV_TROCO_LABEL_ORIGINAL = btn.innerHTML;
+	}
+	if(PDV_TROCO_TIMER){
+		clearTimeout(PDV_TROCO_TIMER);
+		PDV_TROCO_TIMER = null;
+	}
+	var txt = 'TROCO: R$ ' + formatReal(troco);
+	btn.innerHTML = '<i class="la la-money"></i> ' + txt;
+	btn.classList.add('pdv-btn-troco');
+	btn.disabled = false;
+	btn.title = 'Troco da última venda — ' + segundos + 's';
+	try{ sessionStorage.setItem('pdv_ultimo_troco', String(troco)); }catch(e){}
+	PDV_TROCO_TIMER = setTimeout(function(){
+		pdvRestaurarBotaoFinalizar();
+		try{ sessionStorage.removeItem('pdv_ultimo_troco'); }catch(e){}
+		PDV_TROCO_TIMER = null;
+	}, segundos * 1000);
+}
+
+function pdvLimparAvisoTroco(){
+	if(PDV_TROCO_TIMER){
+		clearTimeout(PDV_TROCO_TIMER);
+		PDV_TROCO_TIMER = null;
+	}
+	try{ sessionStorage.removeItem('pdv_ultimo_troco'); }catch(e){}
+	pdvRestaurarBotaoFinalizar();
+}
+
+
+
+function pdvParseMoney(v){
+	if(v == null) return 0;
+	v = String(v).trim();
+	if(!v) return 0;
+	v = v.replace(/R\$\s?/gi, '').replace(/\s/g, '');
+	// 1.234,56
+	if(v.indexOf(',') >= 0 && v.indexOf('.') >= 0){
+		v = v.replace(/\./g, '').replace(',', '.');
+	}else if(v.indexOf(',') >= 0){
+		v = v.replace(',', '.');
+	}
+	var n = parseFloat(v);
+	return isNaN(n) ? 0 : n;
+}
+
+function pdvAtualizaResumoPagamento(){
+	var total = pdvTotalLiquido();
+	var pago = pdvSomaPagamentos();
+	var rest = pdvRestante();
+	$('#pdv-pay-subtotal').html(formatReal(TOTAL));
+	$('#pdv-pay-desconto').html('- R$ ' + formatReal(DESCONTO));
+	$('#pdv-pay-acrescimo').html(formatReal(VALORACRESCIMO + VALORBAIRRO));
+	$('#pdv-pay-total').html(formatReal(total));
+	$('#pdv-pay-restante').html(formatReal(rest));
+
+	var lista = $('#pdv-pay-lista');
+	if(!PAGAMENTOS.length){
+		lista.html('<div class="empty">Nenhum pagamento aplicado</div>');
+	}else{
+		var html = '';
+		PAGAMENTOS.forEach(function(p, idx){
+			html += '<div class="row-pay">'
+				+ '<div><span style="color:#7E8299;margin-right:6px;">'+(idx+1)+'.</span>'+p.nome+'</div>'
+				+ '<div>R$ '+formatReal(p.valor)
+				+ ' <button type="button" class="rm" title="Remover" onclick="pdvRemoverPagamento('+idx+')">&times;</button></div>'
+				+ '</div>';
+		});
+		lista.html(html);
+	}
+
+	if(rest <= 0 && total > 0 && PAGAMENTOS.length > 0){
+		$('#pdv-pay-finalizar-wrap').show();
+		$('#pdv-pay-pendente').hide();
+		$('#pdv-pay-valor').val('');
+	}else{
+		$('#pdv-pay-finalizar-wrap').hide();
+		$('#pdv-pay-pendente').show();
+		if(!PDV_FINALIZANDO && !$('#pdv-pay-valor').val()){
+			$('#pdv-pay-valor').val(pdvFormatValorInput(rest > 0 ? rest : total));
+		}
+	}
+
+	// sincroniza slots legados (máx. 3)
+	pdvSyncSlotsLegados();
+}
+
+function pdvSyncSlotsLegados(){
+	// consolida por tipo e preenche até 3 slots (limite do backend)
+	var map = {};
+	var order = [];
+	PAGAMENTOS.forEach(function(p){
+		if(!map[p.tipo]){
+			map[p.tipo] = {tipo: p.tipo, nome: p.nome, valor: 0};
+			order.push(p.tipo);
+		}
+		map[p.tipo].valor += parseFloat(p.valor) || 0;
+	});
+	var slots = order.map(function(t){ return map[t]; });
+
+	VALORPAG1 = 0; VALORPAG2 = 0; VALORPAG3 = 0;
+	TIPOPAG1 = ''; TIPOPAG2 = ''; TIPOPAG3 = '';
+
+	if(slots[0]){ TIPOPAG1 = slots[0].tipo; VALORPAG1 = parseFloat(slots[0].valor.toFixed(2)); }
+	if(slots[1]){ TIPOPAG2 = slots[1].tipo; VALORPAG2 = parseFloat(slots[1].valor.toFixed(2)); }
+	if(slots[2]){
+		var v3 = slots[2].valor;
+		for(var i=3;i<slots.length;i++){ v3 += slots[i].valor; }
+		TIPOPAG3 = slots[2].tipo;
+		VALORPAG3 = parseFloat(v3.toFixed(2));
+	}
+
+	var totalPago = pdvSomaPagamentos();
+	$('#valor_recebido').val(totalPago > 0 ? totalPago : '');
+	if(TIPOPAG1){
+		$('#tipo-pagamento').val(TIPOPAG1);
+	}
+	try{
+		if(TIPOPAG1) $('#tipo_pagamento_1').val(TIPOPAG1);
+		if(TIPOPAG2) $('#tipo_pagamento_2').val(TIPOPAG2);
+		if(TIPOPAG3) $('#tipo_pagamento_3').val(TIPOPAG3);
+		$('#valor_pagamento_1').val(VALORPAG1 || '');
+		$('#valor_pagamento_2').val(VALORPAG2 || '');
+		$('#valor_pagamento_3').val(VALORPAG3 || '');
+	}catch(e){}
+}
+
+function pdvAddPagamento(tipo, nome){
+	if(PDV_FINALIZANDO) return;
+	var rest = pdvRestante();
+	if(rest <= 0){
+		swal("Atenção", "O valor total já foi coberto.", "info");
+		return;
+	}
+	var valor = pdvParseMoney($('#pdv-pay-valor').val());
+	if(valor <= 0){
+		// se não digitou, usa o restante automaticamente
+		valor = rest;
+	}
+	if(valor <= 0){
+		swal("Atenção", "Informe um valor maior que zero.", "warning");
+		$('#pdv-pay-valor').focus();
+		return;
+	}
+	if(valor > rest + 0.009){
+		// permite troco apenas em dinheiro
+		if(tipo !== '01'){
+			swal("Atenção", "Valor maior que o restante. Para troco use Dinheiro, ou ajuste o valor.", "warning");
+			return;
+		}
+	}
+	// baixa parcial: não ultrapassar restante (exceto dinheiro com troco)
+	var aplicado = valor;
+	if(tipo !== '01' && valor > rest) aplicado = rest;
+	if(tipo === '01' && valor > rest){
+		// dinheiro com troco: registra o valor total recebido, restante zera
+		aplicado = valor;
+	}
+
+	PAGAMENTOS.push({tipo: tipo, nome: nome, valor: parseFloat(aplicado.toFixed(2))});
+
+	var novoRest = pdvRestante();
+	$('#pdv-pay-valor').val(novoRest > 0 ? pdvFormatValorInput(novoRest) : '');
+	pdvAtualizaResumoPagamento();
+
+	// valor completo → finaliza e imprime cupom automaticamente
+	if(novoRest <= 0.009 && pdvTotalLiquido() > 0 && PAGAMENTOS.length > 0){
+		pdvAutoFinalizarVenda();
+	}
+}
+
+function pdvAutoFinalizarVenda(){
+	if(PDV_FINALIZANDO) return;
+	PDV_FINALIZANDO = true;
+	pdvSyncSlotsLegados();
+	try{
+		$('#pdv-pay-finalizar-wrap').show();
+		$('#pdv-pay-pendente').hide();
+		$('#pdv-pay-methods button').prop('disabled', true);
+		$('#pdv-pay-valor').prop('disabled', true);
+	}catch(e){}
+	setTimeout(function(){
+		finalizarVenda('nao_fiscal');
+	}, 150);
+}
+
+function pdvRemoverPagamento(idx){
+	if(idx < 0 || idx >= PAGAMENTOS.length) return;
+	PAGAMENTOS.splice(idx, 1);
+	var rest = pdvRestante();
+	$('#pdv-pay-valor').val(rest > 0 ? pdvFormatValorInput(rest) : '');
+	pdvAtualizaResumoPagamento();
+}
+
+function pdvResetPagamentos(){
+	PAGAMENTOS = [];
+	VALORPAG1 = 0; VALORPAG2 = 0; VALORPAG3 = 0;
+	TIPOPAG1 = ''; TIPOPAG2 = ''; TIPOPAG3 = '';
+	$('#valor_recebido').val('');
+	var total = pdvTotalLiquido();
+	$('#pdv-pay-valor').val(total > 0 ? pdvFormatValorInput(total) : '');
+	pdvAtualizaResumoPagamento();
+}
+
+function pdvPayUsarRestante(){
+	var rest = pdvRestante();
+	if(rest <= 0) rest = pdvTotalLiquido();
+	$('#pdv-pay-valor').val(pdvFormatValorInput(rest));
+	$('#pdv-pay-valor').focus();
+}
+
+
+function pdvAplicarDescontoDoCampo(){
+	var v = pdvParseMoney($('#pdv-pay-valor').val());
+	if(v <= 0){
+		swal("Desconto", "Digite o valor do desconto e pressione −", "info");
+		pdvFocarValorPagamento();
+		return;
+	}
+	var maxDesc = TOTAL + VALORBAIRRO + VALORACRESCIMO;
+	if(v > maxDesc) v = maxDesc;
+	DESCONTO = parseFloat(v.toFixed(2));
+	$('#valor_desconto').html(formatReal(DESCONTO));
+	atualizaTotal();
+	pdvAtualizaResumoPagamento();
+	var rest = pdvRestante();
+	$('#pdv-pay-valor').val(rest > 0 ? pdvFormatValorInput(rest) : '');
+	pdvFocarValorPagamento();
+}
+
+function pdvAplicarAcrescimoDoCampo(){
+	var v = pdvParseMoney($('#pdv-pay-valor').val());
+	if(v <= 0){
+		swal("Acréscimo", "Digite o valor do acréscimo e pressione +", "info");
+		pdvFocarValorPagamento();
+		return;
+	}
+	VALORACRESCIMO = parseFloat(v.toFixed(2));
+	if(typeof $('#valor_acrescimo').html === 'function' || $('#valor_acrescimo').length){
+		$('#valor_acrescimo').html(formatReal(VALORACRESCIMO));
+	}
+	atualizaTotal();
+	pdvAtualizaResumoPagamento();
+	var rest = pdvRestante();
+	$('#pdv-pay-valor').val(rest > 0 ? pdvFormatValorInput(rest) : '');
+	pdvFocarValorPagamento();
+}
+
+function pdvPayDesconto(){
+	setaDesconto();
+	setTimeout(function(){
+		pdvAtualizaResumoPagamento();
+		var rest = pdvRestante();
+		$('#pdv-pay-valor').val(rest > 0 ? pdvFormatValorInput(rest) : '');
+	}, 400);
+}
+
+function pdvPayAcrescimo(){
+	setaAcresicmo();
+	setTimeout(function(){
+		pdvAtualizaResumoPagamento();
+		var rest = pdvRestante();
+		$('#pdv-pay-valor').val(rest > 0 ? pdvFormatValorInput(rest) : '');
+	}, 400);
+}
+
+function pdvAbrirPagamento(){
+	if(!ITENS.length){
+		swal("Atenção", "Adicione itens antes de finalizar.", "warning");
+		return;
+	}
+	if(typeof caixaAberto !== 'undefined' && !caixaAberto){
+		swal("Erro", "Abra o caixa para vender!!", "error");
+		return;
+	}
+	PAGAMENTOS = [];
+	PDV_FINALIZANDO = false;
+	pdvResetPagamentos();
+	pdvAtualizaResumoPagamento();
+	pdvRenderAtalhosNosBotoes();
+	try{
+		$('#pdv-pay-methods button').prop('disabled', false);
+		$('#pdv-pay-valor').prop('disabled', false);
+	}catch(e){}
+	try{ $('#codBarras').blur().prop('readonly', true); }catch(e){}
+	document.body.classList.add('pdv-modo-pagamento');
+	$('#pdv-painel-itens').hide();
+	$('#pdv-painel-pagamento').show();
+	setTimeout(pdvFocarValorPagamento, 30);
+	setTimeout(pdvFocarValorPagamento, 120);
+	setTimeout(pdvFocarValorPagamento, 280);
+}
+
+function pdvFecharPagamento(){
+	document.body.classList.remove('pdv-modo-pagamento');
+	$('#pdv-painel-pagamento').hide();
+	$('#pdv-painel-itens').show();
+	try{ $('#codBarras').prop('readonly', false); focarCodigoBarras(); }catch(e){}
+}
+
+function pdvEmPagamento(){
+	return document.body.classList.contains('pdv-modo-pagamento') || $('#pdv-painel-pagamento').is(':visible');
+}
+
+// Pagamento inline + botão finalizar (atalho vem de /frenteCaixa/config via montaAtalhos)
+$(function(){
+	$('#finalizar-venda').off('click').on('click', function(e){
+		e.preventDefault();
+		pdvAbrirPagamento();
+	});
+
+	// ESC volta aos itens quando estiver no pagamento
+	$(document).off('keydown.pdvEscPay').on('keydown.pdvEscPay', function(e){
+		if((e.key === 'Escape' || e.keyCode === 27) && typeof pdvEmPagamento === 'function' && pdvEmPagamento()){
+			e.preventDefault();
+			pdvFecharPagamento();
+			return false;
+		}
+	});
+
+	$(document).on('click', '#pdv-pay-valor', function(){
+		pdvFocarValorPagamento();
+	});
+
+	// Letras = atalho de pagamento; números digitam o valor (só no modo pagamento)
+	$(document).off('keydown.pdvPayKey').on('keydown.pdvPayKey', function(e){
+		if(typeof pdvEmPagamento !== 'function' || !pdvEmPagamento()) return;
+
+		var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+		var id = e.target ? (e.target.id || '') : '';
+		if(tag === 'textarea' || tag === 'select') return;
+		if(tag === 'input' && id !== 'pdv-pay-valor' && id !== '') return;
+
+		var key = (e.key || '');
+		var keyLow = key.toLowerCase();
+
+		if(e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End'){
+			return;
+		}
+		if(e.key === 'Enter'){
+			e.preventDefault();
+			return false;
+		}
+		if(/^[0-9.,]$/.test(key)){
+			if(id !== 'pdv-pay-valor'){
+				e.preventDefault();
+				var el = document.getElementById('pdv-pay-valor');
+				if(el){
+					el.focus();
+					el.value = String(el.value || '') + key;
+				}
+			}
+			return;
+		}
+		// Desconto (− ou -) e Acréscimo (+)
+		if((key === '-' || key === '_' || key === 'Subtract' || e.keyCode === 109 || e.keyCode === 189) && !e.ctrlKey){
+			e.preventDefault();
+			e.stopPropagation();
+			pdvAplicarDescontoDoCampo();
+			return false;
+		}
+		if((key === '+' || key === '=' || key === 'Add' || e.keyCode === 107 || e.keyCode === 187) && !e.ctrlKey){
+			e.preventDefault();
+			e.stopPropagation();
+			pdvAplicarAcrescimoDoCampo();
+			return false;
+		}
+
+		if(keyLow.length === 1 && /[a-z]/.test(keyLow) && !e.ctrlKey && !e.altKey && !e.metaKey){
+			var map = pdvMapaAtalhosPagamento();
+			if(map[keyLow]){
+				e.preventDefault();
+				e.stopPropagation();
+				pdvAddPagamento(map[keyLow].tipo, map[keyLow].nome);
+				setTimeout(pdvFocarValorPagamento, 50);
+				return false;
+			}
+		}
+	});
+});
+
+function pdvImprimirCupom(vendaId, tipo){
+	tipo = tipo || 'nao_fiscal';
+	var url = path + 'nfce/imprimirNaoFiscal/' + vendaId;
+	if(tipo === 'fiscal') url = path + 'nfce/imprimir/' + vendaId;
+
+	if(QZ_ATIVO && IMPRESSORA_NOME && typeof QzPdv !== 'undefined'){
+		return QzPdv.printCupom(IMPRESSORA_NOME, vendaId, IMPRESSORA_MODELO, tipo)
+			.catch(function(err){
+				console.error('QZ falhou, abrindo PDF', err);
+				window.open(url, '_blank');
+			});
+	}
+	window.open(url, '_blank');
+	return Promise.resolve();
+}
+
 function finalizarVenda(acao) {
+
+	// exige cobertura total (exceto conta crédito)
+	if(acao != 'credito'){
+		pdvSyncSlotsLegados();
+		var restCheck = pdvRestante();
+		var totalCheck = pdvTotalLiquido();
+		if(totalCheck <= 0){
+			swal("Atenção", "Total da venda inválido.", "warning");
+			return;
+		}
+		if(restCheck > 0.009){
+			swal("Atenção", "Ainda resta R$ " + formatReal(restCheck) + " a pagar. Aplique formas de pagamento até zerar o restante.", "warning");
+			return;
+		}
+		if(!PAGAMENTOS.length && !TIPOPAG1){
+			swal("Atenção", "Selecione ao menos uma forma de pagamento.", "warning");
+			return;
+		}
+	}
 
 	let validCpf = validaCpf();
 	if(validCpf == true || acao != 'fiscal'){
 		
 		let valorRecebido = $('#valor_recebido').val();
 		let troco = 0;
-		if(valorRecebido.length > 0 && parseFloat(valorRecebido) > (TOTAL + VALORACRESCIMO + VALORBAIRRO - DESCONTO)){
-			troco = parseFloat(valorRecebido) - (TOTAL + VALORACRESCIMO + VALORBAIRRO - DESCONTO);
+		try{
+			troco = typeof pdvCalcularTrocoAtual === 'function' ? pdvCalcularTrocoAtual() : 0;
+		}catch(e){ troco = 0; }
+		if(!troco && valorRecebido && String(valorRecebido).length > 0){
+			var totLiq = (TOTAL + VALORACRESCIMO + VALORBAIRRO - DESCONTO);
+			var vr = parseFloat(valorRecebido);
+			if(!isNaN(vr) && vr > totLiq){
+				troco = parseFloat((vr - totLiq).toFixed(2));
+			}
 		}
 
 		let desconto = DESCONTO;
@@ -1490,37 +2290,40 @@ function finalizarVenda(acao) {
 						$('#preloader9').css('display', 'block');
 						emitirNFCe(e.id);	
 					} else{
-						swal({
-							title: "Sucesso",
-							text: "Deseja imprimir comprovante?",
-							icon: "success",
-							buttons: ["Não", 'Imprimir'],
-							dangerMode: true,
-						})
-						.then((v) => {
-							if (v) {
-								if(IMPRIMIR_CUPOM_AUTOMATICO == 0){
-									window.open(path + 'nfce/imprimirNaoFiscal/'+e.id, '_blank');
-									location.href=path+'frenteCaixa';
-								}else{
-									gerarArquivoPDV(e.id, 'nao_fiscal');
-
-									setTimeout(() => {
-										location.href=path+'frenteCaixa';
-									}, 1000)
-								}
+						// finalização automática: imprime cupom e reinicia o PDV
+						try {
+							if (typeof pdvImprimirCupom === 'function') {
+								pdvImprimirCupom(e.id, 'nao_fiscal');
 							} else {
-								location.href=path+'frenteCaixa';
+								window.open(path + 'nfce/imprimirNaoFiscal/' + e.id, '_blank');
 							}
-						});
-						
+						} catch (err) {
+							console.error(err);
+						}
+						// guarda troco para exibir 10s no botão após reiniciar o PDV
+						try{
+							if(troco && troco > 0.009){
+								sessionStorage.setItem('pdv_ultimo_troco', String(troco));
+								pdvMostrarTrocoNoBotao(troco, 10);
+							}else{
+								sessionStorage.removeItem('pdv_ultimo_troco');
+							}
+						}catch(errT){}
+						setTimeout(function () {
+							location.href = path + 'frenteCaixa';
+						}, 500);
 					}
 
 				}, error: function(e){
 					console.log(e)
+					PDV_FINALIZANDO = false;
 					$('#preloader2').css('display', 'none');
 					$('#preloader9').css('display', 'none');
-					$('#modal-venda').modal('hide')
+					try{
+						$('#pdv-pay-methods button').prop('disabled', false);
+						$('#pdv-pay-valor').prop('disabled', false);
+					}catch(err){}
+					pdvFecharPagamento();
 				}
 
 			});
@@ -1544,7 +2347,7 @@ function finalizarVenda(acao) {
 						}else{
 							$('#preloader2').css('display', 'none');
 							$('#preloader9').css('display', 'none');
-							$('#modal-venda').modal('hide')
+							pdvFecharPagamento()
 						}
 					});
 
@@ -1572,9 +2375,9 @@ function salvarCredito(js, token){
 			_token: token
 		},
 		success: function(e){
-			$('#modal-venda').modal('hide')
+			pdvFecharPagamento()
 
-			window.open(path + 'nfce/imprimirNaoFiscalCredito/'+e.id, '_blank');
+			pdvImprimirCupom(e.id, 'nao_fiscal');
 			// $('#modal-credito').modal('open');
 			// $('#evento-conta-credito').html('Venda salva na conta crédito do cliente ' +
 			// 	CLIENTE.razao_social)
@@ -1587,7 +2390,7 @@ function salvarCredito(js, token){
 			console.log(e)
 			$('#preloader2').css('display', 'none');
 			$('#preloader9').css('display', 'none');
-			$('#modal-venda').modal('hide')
+			pdvFecharPagamento()
 		}
 
 	});
@@ -1665,14 +2468,14 @@ function emitirNFCe(vendaId){
 				// Materialize.toast($toastContent, 5000);
 			}
 			else{
-				$('#modal-venda').modal('hide')
+				pdvFecharPagamento()
 				swal("Sucesso", "NFCe gerada com sucesso RECIBO: " +recibo, "success")
 				.then(() => {
-					// window.open(path + 'nfce/imprimir/'+vendaId, '_blank');
+					// pdvImprimirCupom(vendaId, 'fiscal');
 					// location.reload()
 
 					if(IMPRIMIR_CUPOM_AUTOMATICO == 0){
-						window.open(path + 'nfce/imprimir/'+vendaId, '_blank');
+						pdvImprimirCupom(vendaId, 'fiscal');
 						location.href=path+'frenteCaixa';
 					}else{
 						gerarArquivoPDV(vendaId, 'fiscal');
@@ -2050,70 +2853,8 @@ $('#btn-plus').click((target) => {
 	$('#quantidade').val(quantidade+1)
 })
 
-$('#click-multi').click(() => {
-	$('#modal-pag-mult').modal('show')
-	$('#v-multi').html(formatReal(TOTAL))
-
-	if(TOTAL <= 0){
-		swal("Erro", "Valor da venda deve ser maior que Zero!!", "error")
-		.then(() => {
-			$('#modal-pag-mult').modal('hide')
-		})
-	}
-	$('#total-multi').html(formatReal(TOTAL))
-})
-
-$('#btn-ok-multi').click(() => {
-
-	VALORPAG1 = $('#valor_pagamento_1').val() ? parseFloat($('#valor_pagamento_1').val()) : 0;
-	VALORPAG2 = $('#valor_pagamento_2').val() ? parseFloat($('#valor_pagamento_2').val()) : 0;
-	VALORPAG3 = $('#valor_pagamento_3').val() ? parseFloat($('#valor_pagamento_3').val()) : 0;
-
-	TIPOPAG1 = $('#tipo_pagamento_1').val()
-	TIPOPAG2 = $('#tipo_pagamento_2').val()
-	TIPOPAG3 = $('#tipo_pagamento_3').val()
-
-	$('#modal-pag-mult').modal('hide')
-	console.log(VALORPAG1, VALORPAG2, VALORPAG3)
-	console.log(TIPOPAG1, TIPOPAG2, TIPOPAG3)
-	$('#modal-venda').modal('show')
-})
-
-$('#valor_pagamento_1').keyup((target) => {
-	somaMultiplo();
-})
-$('#valor_pagamento_2').keyup((target) => {
-	somaMultiplo();
-})
-$('#valor_pagamento_3').keyup((target) => {
-	somaMultiplo();
-})
-
-function somaMultiplo(){
-	let v1 = $('#valor_pagamento_1').val() ? parseFloat($('#valor_pagamento_1').val()) : 0;
-	let v2 = $('#valor_pagamento_2').val() ? parseFloat($('#valor_pagamento_2').val()) : 0;
-	let v3 = $('#valor_pagamento_3').val() ? parseFloat($('#valor_pagamento_3').val()) : 0;
-
-	let soma = v1 + v2 + v3;
-	if(soma == TOTAL){
-		$('#btn-ok-multi').removeAttr('disabled')
-	}else if(soma > TOTAL){
-		// swal("Alerta", "Valor de pagamentos ultrapassou o valor da venda", "warning")
-		$('#btn-ok-multi').attr('disabled')
-	}else{
-		$('#btn-ok-multi').attr('disabled')
-	}
-}
-
-$('#close-multi').click(() => {
-	$('#modal-pag-mult').modal('hide')
-	VALORPAG1 = 0
-	VALORPAG2 = 0
-	VALORPAG3 = 0
-	TIPOPAG1 = ''
-	TIPOPAG2 = ''
-	TIPOPAG3 = ''
-})
+/* Múltiplo removido — pagamento parcial é feito no painel inline do PDV */
+function somaMultiplo(){ /* legado desativado */ }
 //modal-venda
 
 function gerarArquivoPDV(id, tipo){
@@ -2174,65 +2915,12 @@ function buscaOrcamento(id){
 }
 
 var DATAMESA = []
-$('#btn-modal-mesa').click(() => {
-	$.get(path+'mesas/emAberto')
-	.done((data) => {
-		DATAMESA = data
-		let html = ''
-		data.map((rs) => {
-			html += '<button style="margin-left: 5px;" class="btn btn-light-success" onclick="verDetalhes('+rs.id+')">'
-			+rs.nome + ' => R$ ' + rs.soma
-			+'</button>'
-		})
-		setTimeout(() => {
-			$('#body-mesas').html(html)
-		}, 500)
-	})
-	.fail((err) => {
-		console.log(err)
-		swal("Erro", "Erro ao buscar mesas", "error")
-	})
-})
+$('#btn-modal-mesa').click(() => {});
 
 var COMANDASMESA = []
-function verDetalhes(id){
-	let js = DATAMESA.filter((x) => {
-		return x.id == id
-	})
-	js = js[0]
-	let comandas = js.pedidos
-	console.log(comandas)
-	COMANDASMESA = comandas
-	$('#body-mesas').css('display', 'none')
+/* verDetalhes substituido */
 
-	$('#comandas-mesa').css('display', 'block')
-	let html = '<p>Comandas da mesa: '+js.nome+'</p>'
-
-	html += '<button class="btn btn-light-danger" onclick="verMesas()">Ver mesas</button><br>'
-
-	html += '<br><div class="col-12">'
-	comandas.map((mp) => {
-		console.log(mp)
-		if(mp.status == 0 && mp.desativado == 0){
-			html += '<button style="margin-left: 5px;" class="btn btn-light-info" onclick="verPedido('+mp.id+')">Comanda: '
-			+mp.comanda + ' => ' + formatReal(mp.soma)
-			+'</button>'
-		}
-	})
-	html += '</div>'
-	$('#comandas-mesa').html(html)
-
-}
-
-function verMesas(){
-	$('#modal-mesa').modal('hide')
-	$('#comandas-mesa').css('display', 'none')
-	$('#body-mesas').css('display', 'block')
-	setTimeout(() => {
-		$('#btn-modal-mesa').trigger('click')
-	}, 500)
-
-}
+/* verMesas substituido */
 
 var COMANDAID = 0
 function verPedido(id){
@@ -2304,86 +2992,131 @@ function apontarComanda2(){
 }
 
 function montaAtalhos(){
-	if(ATALHOS != null){
-		if(ATALHOS.finalizar != ""){
-			Mousetrap.bind(ATALHOS.finalizar, function(e) {
-				e.preventDefault();
-				let v = $('#valor_recebido').val();
-				v = v.replace(",", ".");
-				if(ITENS.length > 0 && ((parseFloat(v) >= TOTAL))){
-					$('#finalizar-venda').trigger('click');
-				}else{
-					swal("Cuidado", "Venda sem itens, ou valor recebido inferior ao total da venda", "warning")
-				}
-			});
-		}
-		if(ATALHOS.reiniciar != ""){
-			Mousetrap.bind(ATALHOS.reiniciar, function(e) {
-				e.preventDefault();
-				location.href = '/frenteCaixa'
-			});
-		}
-		if(ATALHOS.editar_desconto != ""){
-			Mousetrap.bind(ATALHOS.editar_desconto, function(e) {
-				e.preventDefault();
-				setaDesconto()
-			});
-		}
-		if(ATALHOS.editar_acrescimo != ""){
-			Mousetrap.bind(ATALHOS.editar_acrescimo, function(e) {
-				e.preventDefault();
-				setaAcresicmo()
-			});
-		}
-		if(ATALHOS.editar_observacao != ""){
-			Mousetrap.bind(ATALHOS.editar_observacao, function(e) {
-				e.preventDefault();
-				setaObservacao()
-			});
-		}
-		if(ATALHOS.setar_valor_recebido != ""){
-			Mousetrap.bind(ATALHOS.setar_valor_recebido, function(e) {
-				e.preventDefault();
-				
-				$('#valor_recebido').val(TOTAL)	
-				$('#finalizar-venda').removeAttr('disabled');
-
-			});
-		}
-
-		if(ATALHOS.forma_pagamento_dinheiro != ""){
-			Mousetrap.bind(ATALHOS.forma_pagamento_dinheiro, function(e) {
-				e.preventDefault();
-				$('#tipo-pagamento').val('01').change()
-			});
-		}
-		if(ATALHOS.forma_pagamento_debito != ""){
-			Mousetrap.bind(ATALHOS.forma_pagamento_debito, function(e) {
-				e.preventDefault();
-				$('#tipo-pagamento').val('04').change()
-			});
-		}
-		if(ATALHOS.forma_pagamento_credito != ""){
-			Mousetrap.bind(ATALHOS.forma_pagamento_credito, function(e) {
-				e.preventDefault();
-				$('#tipo-pagamento').val('03').change()
-			});
-		}
-		if(ATALHOS.forma_pagamento_pix != ""){
-			Mousetrap.bind(ATALHOS.forma_pagamento_pix, function(e) {
-				e.preventDefault();
-				$('#tipo-pagamento').val('17').change()
-			});
-		}
-
-		if(ATALHOS.setar_leitor != ""){
-			Mousetrap.bind(ATALHOS.setar_leitor, function(e) {
-				e.preventDefault();
-				$('#codBarras').focus()
-			});
-		}	
+	// Lê config
+	if(ATALHOS == null){
+		try { ATALHOS = JSON.parse($('#ATALHOS').val() || 'null'); } catch(e) { ATALHOS = null; }
 	}
+	if(ATALHOS == null || typeof ATALHOS !== 'object'){
+		console.warn('ATALHOS não carregado');
+		ATALHOS = {};
+	}
+
+	function normalizarTecla(t){
+		t = String(t == null ? '' : t).trim().toLowerCase();
+		if(!t) return '';
+		t = t.replace(/^key/, '');
+		return t;
+	}
+
+	var teclaFinalizar = normalizarTecla(ATALHOS.finalizar);
+	var teclaReiniciar = normalizarTecla(ATALHOS.reiniciar);
+	var teclaDinheiro = normalizarTecla(ATALHOS.forma_pagamento_dinheiro) || 'd';
+	var teclaDebito = normalizarTecla(ATALHOS.forma_pagamento_debito) || 'e';
+	var teclaCredito = normalizarTecla(ATALHOS.forma_pagamento_credito) || 'c';
+	var teclaPix = normalizarTecla(ATALHOS.forma_pagamento_pix) || 'p';
+
+	console.log('Atalhos PDV:', {
+		finalizar: teclaFinalizar,
+		reiniciar: teclaReiniciar,
+		dinheiro: teclaDinheiro,
+		debito: teclaDebito,
+		credito: teclaCredito,
+		pix: teclaPix
+	});
+
+	// Mousetrap: permite F-keys e atalhos mesmo com foco em input (codBarras)
+	if(typeof Mousetrap !== 'undefined'){
+		Mousetrap.prototype.stopCallback = function(e, element, combo){
+			if(combo && /^f\d+$/i.test(combo)){
+				return false; // F1-F12 sempre funcionam
+			}
+			// no modo pagamento, letras também
+			if(typeof pdvEmPagamento === 'function' && pdvEmPagamento()){
+				return false;
+			}
+			var tagName = (element && element.tagName) ? element.tagName.toLowerCase() : '';
+			return tagName === 'input' || tagName === 'select' || tagName === 'textarea' || (element && element.isContentEditable);
+		};
+
+		function bindTecla(tecla, handler){
+			tecla = normalizarTecla(tecla);
+			if(!tecla) return;
+			try { Mousetrap.unbind(tecla); } catch(e) {}
+			Mousetrap.bind(tecla, function(e){
+				if(e.ctrlKey || e.metaKey || e.altKey) return true;
+				if(e.preventDefault) e.preventDefault();
+				handler(e);
+				return false;
+			});
+		}
+
+		for(var i=1;i<=12;i++){
+			try { Mousetrap.unbind('f'+i); } catch(e) {}
+		}
+
+		bindTecla(teclaFinalizar, function(){
+			if(typeof pdvEmPagamento === 'function' && pdvEmPagamento()) return;
+			if(ITENS.length > 0){
+				pdvAbrirPagamento();
+			}else{
+				swal("Cuidado", "Venda sem itens", "warning");
+			}
+		});
+		bindTecla(teclaReiniciar, function(){
+			location.href = '/frenteCaixa';
+		});
+		// Formas cadastradas na config
+		(FORMAS_PAGAMENTO || []).forEach(function(f){
+			var tk = String(f.tecla || '').trim().toLowerCase();
+			if(!tk) return;
+			bindTecla(tk, function(){
+				pdvAtalhoPagamento(String(f.codigo || '99'), String(f.nome || 'Pagamento'));
+			});
+		});
+		// fallback se não houver formas
+		if(!(FORMAS_PAGAMENTO && FORMAS_PAGAMENTO.length)){
+			bindTecla('d', function(){ pdvAtalhoPagamento('01', 'Dinheiro'); });
+			bindTecla('e', function(){ pdvAtalhoPagamento('04', 'Cartão de Débito'); });
+			bindTecla('c', function(){ pdvAtalhoPagamento('03', 'Cartão de Crédito'); });
+			bindTecla('p', function(){ pdvAtalhoPagamento('17', 'Pagamento Instantâneo (PIX)'); });
+		}
+	}
+
+	// Fallback nativo (não depende do Mousetrap) — captura F1-F12 em qualquer foco
+	$(document).off('keydown.pdvAtalhosF').on('keydown.pdvAtalhosF', function(e){
+		if(e.ctrlKey || e.metaKey || e.altKey) return;
+
+		var key = (e.key || '').toLowerCase();
+		// e.key = "F4" em navegadores modernos
+		if(!/^f\d{1,2}$/.test(key)){
+			// fallback keyCode 112-123
+			if(e.keyCode >= 112 && e.keyCode <= 123){
+				key = 'f' + (e.keyCode - 111);
+			}else{
+				return;
+			}
+		}
+
+		if(teclaFinalizar && key === teclaFinalizar){
+			e.preventDefault();
+			e.stopPropagation();
+			if(typeof pdvEmPagamento === 'function' && pdvEmPagamento()) return false;
+			if(ITENS.length > 0){
+				pdvAbrirPagamento();
+			}else{
+				swal("Cuidado", "Venda sem itens", "warning");
+			}
+			return false;
+		}
+		if(teclaReiniciar && key === teclaReiniciar){
+			e.preventDefault();
+			e.stopPropagation();
+			location.href = '/frenteCaixa';
+			return false;
+		}
+	});
 }
+
 
 $('#cancelar-subtituicao').click(() => {
 	$('#modal').modal('hide')
@@ -2404,3 +3137,318 @@ $('#select-doc').change(() => {
 })
 
 
+
+
+$(function(){
+	try{
+		if(typeof CATEGORIAS !== 'undefined' && CATEGORIAS.length && $('#prods').length && !$('#prods').children().length){
+			categoria(CATEGORIAS[0].id);
+		}
+	}catch(e){}
+});
+
+
+
+// ===== Apontar pedido Delivery no PDV =====
+function apontarDelivery(){
+	var cod = ($('#cod-delivery').val() || '').toString().trim();
+	if(!cod){
+		swal("Atenção", "Informe o número do pedido delivery.", "warning");
+		return;
+	}
+	$.get(path + 'pedidosDelivery/itensParaFrenteCaixa', { cod: cod })
+	.done(function(res){
+		if(!res || !res.itens || !res.itens.length){
+			swal("Atenção", "Pedido sem itens ou não encontrado.", "warning");
+			return;
+		}
+		montarPedidoDelivery(res, function(ok){
+			if(ok){
+				$('#modal-delivery').modal('hide');
+				$('#cod-delivery').val('');
+				swal("OK", "Pedido Delivery #" + res.pedido_id + " apontado no PDV!", "success");
+			}
+		});
+	})
+	.fail(function(err){
+		var msg = "Pedido não encontrado.";
+		if(err.status === 404) msg = "Pedido delivery não encontrado.";
+		if(err.responseJSON && err.responseJSON.erro) msg = err.responseJSON.erro;
+		swal("Erro", msg, "error");
+	});
+}
+
+function montarPedidoDelivery(res, call){
+	try{
+		// limpa venda atual
+		ITENS = [];
+		TOTAL = 0;
+		DESCONTO = parseFloat(res.desconto) || 0;
+		VALORACRESCIMO = 0;
+		VALORBAIRRO = parseFloat(res.valor_entrega) || 0;
+		PAGAMENTOS = [];
+		$('#body').html('');
+		$('#valor_desconto').html(formatReal(DESCONTO));
+		$('#valor_acrescimo').html(formatReal(0));
+
+		var cont = 0;
+		(res.itens || []).forEach(function(v){
+			var nome = '';
+			var valorUnit = 0;
+			if(v.sabores && v.sabores.length > 0){
+				var c = 0;
+				v.sabores.forEach(function(sb){
+					c++;
+					nome += (sb.produto && sb.produto.produto ? sb.produto.produto.nome : (sb.nome || '')) + (c == v.sabores.length ? '' : ' | ');
+				});
+				valorUnit = parseFloat(v.maiorValor) || parseFloat(v.valor) || 0;
+			}else if(v.produto){
+				nome = v.produto.nome || (v.produto.produto ? v.produto.produto.nome : '');
+				valorUnit = parseFloat(v.produto.valor_venda != null ? v.produto.valor_venda : v.produto.valor) || 0;
+			}else{
+				nome = v.nome || 'Item';
+				valorUnit = parseFloat(v.valor) || 0;
+			}
+			var adicional = parseFloat(v.valorAdicional) || 0;
+			var item = {
+				cont: ++cont,
+				id: v.produto_id || (v.produto ? v.produto.id : 0),
+				nome: nome,
+				quantidade: parseFloat(v.quantidade) || 1,
+				valor: (valorUnit + adicional),
+				pizza: !!v.maiorValor,
+				itemPedido: v.id || null
+			};
+			ITENS.push(item);
+			TOTAL += parseFloat(item.valor * item.quantidade);
+		});
+
+		$('#delivery_id').val(res.pedido_id || '');
+		if(res.observacao){
+			$('#obs').val(res.observacao);
+		}
+		try{
+			$('#valor_desconto').html(formatReal(DESCONTO));
+		}catch(e){}
+
+		var t = montaTabela();
+		$('#body').html(t);
+		atualizaTotal();
+		if(typeof pdvAtualizaResumoPagamento === 'function'){
+			try{ pdvAtualizaResumoPagamento(); }catch(e){}
+		}
+		call(true);
+	}catch(e){
+		console.error(e);
+		swal("Erro", "Falha ao montar itens do pedido.", "error");
+		call(false);
+	}
+}
+
+$(document).on('shown.bs.modal', '#modal-delivery', function(){
+	setTimeout(function(){ $('#cod-delivery').focus().select(); }, 200);
+});
+$(document).on('keypress', '#cod-delivery', function(e){
+	if(e.which === 13){ e.preventDefault(); apontarDelivery(); }
+});
+
+
+
+
+
+
+// ===== Modais de apontamento: listas + foco + atalhos =====
+function pdvApontUrl(rel){
+	var base = (typeof path !== 'undefined' && path) ? path : '/';
+	if(base.slice(-1) !== '/') base += '/';
+	return base + rel.replace(/^\//,'');
+}
+function pdvApontFormatReal(v){
+	try{ return formatReal(v); }catch(e){
+		v = parseFloat(v)||0;
+		return v.toFixed(2).replace('.',',');
+	}
+}
+function pdvRenderListaVazia(el, msg){
+	$(el).html('<div class="pdv-apont-empty">'+msg+'</div>');
+}
+function pdvFocoCampo(sel){
+	var $el = $(sel);
+	if(!$el.length) return;
+	try{ $(document).off('focusin.bs.modal'); $(document).off('focusin.modal'); }catch(e){}
+	setTimeout(function(){ try{ $el[0].focus(); if($el[0].select) $el[0].select(); }catch(e){} }, 50);
+	setTimeout(function(){ try{ $el[0].focus(); }catch(e){} }, 200);
+	setTimeout(function(){ try{ $el[0].focus(); }catch(e){} }, 400);
+}
+function carregarListaComandas(){
+	var box = '#lista-comandas';
+	$(box).html('<div class="pdv-apont-empty">Carregando comandas...</div>');
+	$.ajax({ url: pdvApontUrl('pedidos/emAbertoComandas'), method: 'GET', dataType: 'json' })
+	.done(function(lista){
+		if(typeof lista === 'string'){ try{ lista = JSON.parse(lista); }catch(e){ lista = []; } }
+		if(!lista || !lista.length){
+			pdvRenderListaVazia(box, 'Nenhuma comanda aberta.<br><small>Digite o número acima e clique em APONTAR.</small>');
+			return;
+		}
+		var html = '';
+		lista.forEach(function(c){
+			var cod = String(c.comanda != null ? c.comanda : c.id);
+			html += '<div class="pdv-apont-item" data-cod="'+ cod.replace(/"/g,'&quot;') +'">';
+			html += '<div class="left"><strong>Comanda '+ cod +'</strong>';
+			html += '<small>'+ (c.itens_count||0) +' item(ns)'+ (c.mesa_nome ? ' · Mesa '+c.mesa_nome : '') +'</small></div>';
+			html += '<div class="right"><div class="val">R$ '+ pdvApontFormatReal(c.soma) +'</div></div></div>';
+		});
+		$(box).html(html);
+		$(box).find('.pdv-apont-item').on('click', function(){
+			$('#cod-comanda').val($(this).attr('data-cod'));
+			apontarComanda();
+		});
+	}).fail(function(xhr){
+		var msg = 'Lista indisponível (HTTP '+(xhr.status||'?')+').';
+		if(xhr.status === 404) msg += ' Falta a rota <b>pedidos/emAbertoComandas</b>.';
+		msg += '<br><small>Digite o número da comanda e use APONTAR.</small>';
+		pdvRenderListaVazia(box, msg);
+	});
+}
+function carregarListaDelivery(){
+	var box = '#lista-delivery';
+	$(box).html('<div class="pdv-apont-empty">Carregando pedidos...</div>');
+	$.ajax({ url: pdvApontUrl('pedidosDelivery/listaParaPdv'), method: 'GET', dataType: 'json' })
+	.done(function(lista){
+		if(typeof lista === 'string'){ try{ lista = JSON.parse(lista); }catch(e){ lista = []; } }
+		if(!lista || !lista.length){
+			pdvRenderListaVazia(box, 'Nenhum pedido delivery aberto.<br><small>Digite o número e use APONTAR.</small>');
+			return;
+		}
+		var html = '';
+		lista.forEach(function(p){
+			html += '<div class="pdv-apont-item" data-id="'+ p.id +'">';
+			html += '<div class="left"><strong>Pedido #'+ p.id +'</strong>';
+			html += '<small>'+ (p.cliente||'Cliente') + (p.estado ? ' · '+p.estado : '') +'</small></div>';
+			html += '<div class="right"><div class="val">R$ '+ pdvApontFormatReal(p.valor_total) +'</div>';
+			html += '<div class="badge-soft">'+(p.itens_count||0)+' itens</div></div></div>';
+		});
+		$(box).html(html);
+		$(box).find('.pdv-apont-item').on('click', function(){
+			$('#cod-delivery').val($(this).data('id'));
+			apontarDelivery();
+		});
+	}).fail(function(xhr){
+		var msg = 'Lista indisponível (HTTP '+(xhr.status||'?')+').';
+		if(xhr.status === 404) msg += ' Falta a rota <b>pedidosDelivery/listaParaPdv</b>.';
+		msg += '<br><small>Digite o número do pedido e use APONTAR.</small>';
+		pdvRenderListaVazia(box, msg);
+	});
+}
+function carregarListaMesas(){
+	var box = '#lista-mesas';
+	$(box).html('<div class="pdv-apont-empty">Carregando mesas...</div>');
+	$.ajax({ url: pdvApontUrl('mesas/emAberto'), method: 'GET', dataType: 'json' })
+	.done(function(data){
+		if(typeof data === 'string'){ try{ data = JSON.parse(data); }catch(e){ data = []; } }
+		DATAMESA = data || [];
+		if(!DATAMESA.length){
+			pdvRenderListaVazia(box, 'Nenhuma mesa aberta.<br><small>Digite o código/nome se souber.</small>');
+			return;
+		}
+		var html = '';
+		DATAMESA.forEach(function(m){
+			html += '<div class="pdv-apont-item" data-id="'+ m.id +'">';
+			html += '<div class="left"><strong>'+ (m.nome || ('Mesa '+m.id)) +'</strong>';
+			html += '<small>'+ ((m.pedidosTemp && m.pedidosTemp.length) || (m.pedidos && m.pedidos.length) || 0) +' comanda(s)</small></div>';
+			html += '<div class="right"><div class="val">R$ '+ pdvApontFormatReal(m.soma) +'</div></div></div>';
+		});
+		$(box).html(html);
+		$(box).find('.pdv-apont-item').on('click', function(){ verDetalhes($(this).data('id')); });
+		$('#body-mesas').show();
+		$('#comandas-mesa').hide();
+	}).fail(function(xhr){
+		pdvRenderListaVazia(box, 'Não carregou mesas (HTTP '+(xhr.status||'?')+').');
+	});
+}
+function apontarMesaPorCodigo(){
+	var cod = ($('#cod-mesa').val()||'').toString().trim().toLowerCase();
+	if(!cod){ swal('Atenção','Informe o código ou nome da mesa.','warning'); return; }
+	if(!DATAMESA || !DATAMESA.length){
+		$.get(pdvApontUrl('mesas/emAberto')).done(function(data){ DATAMESA = data||[]; apontarMesaPorCodigo(); });
+		return;
+	}
+	var found = DATAMESA.filter(function(m){
+		var nome = (m.nome||'').toString().toLowerCase();
+		return String(m.id) === cod || nome === cod || nome.indexOf(cod) >= 0;
+	});
+	if(!found.length){ swal('Atenção','Mesa não encontrada entre as abertas.','warning'); return; }
+	verDetalhes(found[0].id);
+}
+function verDetalhes(id){
+	var js = (DATAMESA||[]).filter(function(x){ return x.id == id; })[0];
+	if(!js){ swal('Erro','Mesa não encontrada.','error'); return; }
+	var comandas = js.pedidos || js.pedidosTemp || [];
+	COMANDASMESA = comandas;
+	$('#body-mesas').hide();
+	$('#comandas-mesa').show();
+	var html = '<p class="pdv-apont-hint">Mesa <strong>'+ (js.nome||id) +'</strong> — escolha a comanda:</p>';
+	html += '<button type="button" class="btn btn-sm btn-light-danger mb-2" onclick="verMesas()">← Voltar às mesas</button>';
+	html += '<div class="pdv-apont-lista">';
+	var algum = false;
+	comandas.forEach(function(mp){
+		if(mp.status == 0 && mp.desativado == 0){
+			algum = true;
+			html += '<div class="pdv-apont-item" onclick="verPedido('+ mp.id +')">';
+			html += '<div class="left"><strong>Comanda '+ mp.comanda +'</strong><small>ID '+ mp.id +'</small></div>';
+			html += '<div class="right"><div class="val">R$ '+ pdvApontFormatReal(mp.soma) +'</div></div></div>';
+		}
+	});
+	if(!algum) html += '<div class="pdv-apont-empty">Nenhuma comanda ativa nesta mesa.</div>';
+	html += '</div>';
+	$('#comandas-mesa').html(html);
+}
+function verMesas(){
+	$('#comandas-mesa').hide().html('');
+	$('#body-mesas').show();
+	carregarListaMesas();
+	pdvFocoCampo('#cod-mesa');
+}
+$(document).on('show.bs.modal', '#modal-comanda', function(){ carregarListaComandas(); });
+$(document).on('shown.bs.modal', '#modal-comanda', function(){ pdvFocoCampo('#cod-comanda'); });
+$(document).on('show.bs.modal', '#modal-delivery', function(){ carregarListaDelivery(); });
+$(document).on('shown.bs.modal', '#modal-delivery', function(){ pdvFocoCampo('#cod-delivery'); });
+$(document).on('show.bs.modal', '#modal-mesa', function(){ carregarListaMesas(); });
+$(document).on('shown.bs.modal', '#modal-mesa', function(){ pdvFocoCampo('#cod-mesa'); });
+$(document).on('keypress', '#cod-comanda', function(e){ if(e.which===13){ e.preventDefault(); apontarComanda(); }});
+$(document).on('keypress', '#cod-mesa', function(e){ if(e.which===13){ e.preventDefault(); apontarMesaPorCodigo(); }});
+$(document).on('keypress', '#cod-delivery', function(e){ if(e.which===13){ e.preventDefault(); apontarDelivery(); }});
+
+function pdvBindAtalhosApontar(){
+	var a = {};
+	try{
+		var raw = $('#ATALHOS').val();
+		if(raw) a = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+	}catch(e){ a = {}; }
+	if(!a || typeof a !== 'object') a = {};
+	function label(k){ return k ? '('+ String(k).toUpperCase() +')' : ''; }
+	$('#lbl-atalho-comanda').text(label(a.atalho_apontar_comanda));
+	$('#lbl-atalho-mesa').text(label(a.atalho_apontar_mesa));
+	$('#lbl-atalho-delivery').text(label(a.atalho_apontar_delivery));
+	function bindOpen(key, modalSel){
+		if(!key || typeof Mousetrap === 'undefined') return;
+		var k = String(key).toLowerCase();
+		Mousetrap.unbind(k);
+		Mousetrap.bind(k, function(e){
+			if(e) e.preventDefault();
+			var tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+			if((tag === 'input' || tag === 'textarea' || tag === 'select') && document.activeElement.id !== 'codBarras'){
+				return true;
+			}
+			if(document.activeElement && document.activeElement.id === 'codBarras'){
+				$(document.activeElement).blur();
+			}
+			$(modalSel).modal('show');
+			return false;
+		});
+	}
+	bindOpen(a.atalho_apontar_comanda, '#modal-comanda');
+	bindOpen(a.atalho_apontar_mesa, '#modal-mesa');
+	bindOpen(a.atalho_apontar_delivery, '#modal-delivery');
+}
+$(function(){ setTimeout(pdvBindAtalhosApontar, 300); });

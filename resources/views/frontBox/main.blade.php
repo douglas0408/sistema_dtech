@@ -1,3 +1,54 @@
+
+<style>
+.pdv-btn-troco{
+	background: linear-gradient(135deg, #1BC5BD 0%, #0BB7AF 100%) !important;
+	color: #fff !important;
+	border: none !important;
+	animation: pdvTrocoPulse 1s ease-in-out infinite alternate;
+	font-weight: 800 !important;
+	letter-spacing: .3px;
+}
+@keyframes pdvTrocoPulse{
+	from{ box-shadow: 0 0 0 0 rgba(27,197,189,.55); }
+	to{ box-shadow: 0 0 0 10px rgba(27,197,189,0); }
+}
+
+.pdv-apont-modal .modal-content{border:none;border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(27,29,41,.2);}
+.pdv-apont-modal .modal-header{border:none;padding:16px 18px;background:#F8F9FC;}
+.pdv-apont-modal .modal-header .modal-title{font-weight:800;font-size:16px;color:#1B1D29;}
+.pdv-apont-modal .modal-body{padding:16px 18px;}
+.pdv-apont-busca{display:flex;gap:8px;align-items:stretch;margin-bottom:14px;}
+.pdv-apont-busca input{
+	flex:1;min-height:48px!important;font-size:18px!important;font-weight:700!important;
+	border-radius:12px!important;border:2px solid #E4E8F0!important;padding:8px 14px!important;
+}
+.pdv-apont-busca input:focus{border-color:#3699FF!important;box-shadow:0 0 0 3px rgba(54,153,255,.15)!important;}
+.pdv-apont-busca .btn-apontar{
+	min-width:120px;border-radius:12px!important;font-weight:800!important;font-size:14px!important;
+}
+.pdv-apont-lista{
+	max-height:340px;overflow-y:auto;border:1px solid #E4E8F0;border-radius:12px;background:#F8F9FC;
+}
+.pdv-apont-item{
+	display:flex;align-items:center;justify-content:space-between;gap:10px;
+	padding:12px 14px;border-bottom:1px solid #E4E8F0;cursor:pointer;background:#fff;
+	transition:background .12s ease;
+}
+.pdv-apont-item:last-child{border-bottom:none;}
+.pdv-apont-item:hover{background:#EEF6FF;}
+.pdv-apont-item .left strong{display:block;font-size:14px;font-weight:800;color:#1B1D29;}
+.pdv-apont-item .left small{display:block;font-size:12px;color:#7E8299;margin-top:2px;}
+.pdv-apont-item .right{text-align:right;white-space:nowrap;}
+.pdv-apont-item .right .val{font-size:14px;font-weight:800;color:#1BC5BD;}
+.pdv-apont-item .right .badge-soft{
+	display:inline-block;font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;
+	background:#E1F0FF;color:#3699FF;margin-top:4px;
+}
+.pdv-apont-empty{padding:28px 16px;text-align:center;color:#7E8299;font-size:13px;}
+.pdv-apont-hint{font-size:12px;color:#7E8299;margin:0 0 10px;}
+.pdv-atalho-lbl{opacity:.85;font-weight:700;font-size:11px;}
+
+</style>
 <!DOCTYPE html>
 
 <html lang="br">
@@ -96,9 +147,10 @@
 			color: #000;
 		}
 		.img-prod{
-			height: 100px;
-			border-radius: 50%;
-			margin-top: 5px;
+			/* estilo base; cards PDV sobrescrevem */
+			height: auto;
+			border-radius: 0;
+			margin-top: 0;
 		}
 		@media only screen and (max-width: 1000px) {
 			#div-categorias{
@@ -138,7 +190,286 @@
 			border-left: 4px solid transparent;
 			border-right: 4px solid transparent;
 		}
-	</style>
+	
+/* painel logo (modo cardápio desligado) */
+.pdv-logo-panel{
+	height:100%;min-height:480px;display:flex;align-items:center;justify-content:center;
+	background:#fff;border-radius:12px;padding:16px;
+}
+.pdv-logo-panel img{
+	max-width:100%;max-height:460px;width:auto;height:auto;object-fit:contain;
+}
+.pdv-logo-panel .pdv-logo-empty{
+	text-align:center;color:#7E8299;font-size:13px;padding:24px;
+}
+
+</style>
+
+<style id="pdv-fix-enter-css">
+
+.pdv-painel-pagamento{
+	display:none;
+	padding:4px 2px 8px;
+}
+.pdv-pay-header{
+	display:flex;align-items:center;justify-content:space-between;gap:10px;
+	margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #E4E8F0;
+}
+.pdv-pay-header strong{display:block;font-size:16px;font-weight:800;color:#1B1D29;}
+.pdv-pay-header small{display:block;font-size:12px;color:#7E8299;}
+body.pdv-modo-pagamento #pdv-painel-itens{display:none!important;}
+body.pdv-modo-pagamento #pdv-painel-pagamento{display:block!important;}
+body.pdv-modo-pagamento #codBarras{pointer-events:none;}
+
+
+.pdv-lista-row{
+	display:flex;align-items:center;gap:8px;margin-top:8px;
+}
+.pdv-lista-label{font-size:11px;font-weight:700;color:#7E8299;white-space:nowrap;margin:0;}
+.pdv-lista-select{
+	max-width:220px;min-height:34px!important;padding:4px 8px!important;font-size:12px!important;
+	border-radius:8px!important;border:1.5px solid #E4E8F0!important;
+}
+/* mais altura na tabela de itens (liberou espaço da mini-bar) */
+.pdv-table-wrap,
+#kt_datatable.pdv-table-wrap{
+	height:460px!important;
+	min-height:460px!important;
+	max-height:460px!important;
+}
+/* altura controlada no bloco de cards */
+.pdv-paybar-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.pdv-paybar-actions .pdv-btn{padding:10px 14px;font-size:13px;}
+
+.pdv-table-wrap,
+#kt_datatable.pdv-table-wrap{
+	height:420px!important;
+	min-height:420px!important;
+	max-height:420px!important;
+	overflow-y:auto!important;
+	overflow-x:hidden!important;
+	border:1px solid #E4E8F0;
+	border-radius:12px;
+	background:#fff;
+}
+.pdv-codigo-total-row{
+	display:flex;align-items:stretch;gap:10px;margin:10px 0 8px;
+}
+.pdv-codigo-wrap{position:relative;flex:1 1 auto;max-width:420px;}
+.pdv-codigo-wrap .input-group-text{
+	border-radius:10px 0 0 10px;border:1.5px solid #E4E8F0;background:#F8F9FC;padding:0 10px;
+}
+#codBarras.pdv-codigo-input, .pdv-codigo-input{
+	height:40px!important;min-height:40px!important;
+	border:1.5px solid #E4E8F0!important;border-radius:0 10px 10px 0!important;
+	padding:6px 12px!important;font-size:16px!important;font-weight:700!important;
+	background:#fff!important;
+}
+.pdv-codigo-input:focus{border-color:#3699FF!important;box-shadow:0 0 0 3px rgba(54,153,255,.15)!important;}
+.pdv-total-box{
+	min-width:160px;padding:6px 14px;border-radius:10px;
+	background:linear-gradient(135deg,#E8FFF3,#F0FFF8);
+	border:1.5px solid #B5F0D3;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;
+}
+.pdv-total-box span{font-size:10px;font-weight:800;color:#7E8299;letter-spacing:.4px;}
+.pdv-total-box strong{font-size:20px;font-weight:800;color:#0BB783;line-height:1.1;}
+.pdv-mini-bar{
+	display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+	padding:8px 10px;background:#F8F9FC;border:1px solid #E4E8F0;border-radius:10px;
+}
+.pdv-mini-bar .item{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#3F4254;}
+.pdv-mini-bar .btn-edit{border:none;background:transparent;color:#3699FF;padding:2px 4px;cursor:pointer;}
+.pdv-mini-bar select{min-height:34px!important;padding:4px 8px!important;font-size:12px!important;max-width:180px;}
+.pdv-sugestoes{
+	position:absolute;left:0;right:0;bottom:100%;z-index:50;margin-bottom:4px;
+	background:#fff;border:1px solid #E4E8F0;border-radius:10px;
+	box-shadow:0 8px 20px rgba(0,0,0,.12);max-height:220px;overflow-y:auto;
+}
+.pdv-sugestoes .sug-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid #F1F3F8;font-size:13px;font-weight:600;}
+.pdv-sugestoes .sug-item:hover{background:#F1F8FF;color:#3699FF;}
+
+.pdv-sugestoes .sug-item.ativo{
+	background:#E8F4FF!important;color:#1B1D29!important;
+	border-left:3px solid #3699FF;
+}
+.pdv-sugestoes .sug-item.ativo small{color:#5E6278!important;}
+
+.pdv-sugestoes .sug-item small{display:block;font-weight:500;color:#7E8299;font-size:11px;}
+tr.pdv-item-novo{animation:pdvFlash .45s ease;}
+@keyframes pdvFlash{0%{background:#E8FFF3;}100%{background:transparent;}}
+
+/* coluna direita alinhada com a esquerda */
+.pdv-main-row{align-items:stretch!important;}
+#div-categorias > .card{
+	height:100%;
+	display:flex;
+	flex-direction:column;
+	margin-bottom:8px;
+}
+.pdv-cat-header{
+	padding:8px 10px!important;
+	min-height:auto!important;
+	border-bottom:1px solid #E4E8F0;
+	overflow:visible!important;
+}
+.pdv-cats-wrap{
+	display:flex;flex-wrap:wrap;gap:5px 6px;
+	max-height:58px; /* ~2 linhas de categorias */
+	overflow-y:auto;
+	overflow-x:hidden;
+	align-content:flex-start;
+	padding:2px 0;
+}
+.pdv-cat{
+	display:inline-flex;align-items:center;justify-content:center;
+	padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;
+	border:1.5px solid #E4E8F0;background:#fff;color:#7E8299;
+	text-decoration:none!important;white-space:nowrap;
+	line-height:1.2;max-width:100%;
+}
+.pdv-cat.ativo, .pdv-cat:hover{
+	background:#3699FF!important;color:#fff!important;border-color:#3699FF!important;
+}
+.pdv-produtos-body{
+	/* altura para ~4 linhas de cards (16 itens em 4 colunas) sem cortar */
+	height:480px!important;
+	max-height:480px!important;
+	min-height:480px!important;
+	overflow-y:auto!important;
+	overflow-x:hidden!important;
+	padding:8px 6px!important;
+	flex:1 1 auto;
+}
+/* grid: 4 colunas — 16 itens = 4 linhas */
+.pdv-produtos-body > .row{
+	margin-left:-4px!important;
+	margin-right:-4px!important;
+	display:flex;
+	flex-wrap:wrap;
+	align-content:flex-start;
+}
+.pdv-prod-col{
+	padding:4px!important;
+	margin-bottom:0!important;
+	flex:0 0 25%;
+	max-width:25%;
+}
+@media (max-width: 1200px){
+	.pdv-prod-col{flex:0 0 33.333%;max-width:33.333%;}
+}
+.pdv-prod-card{
+	border:1px solid #E4E8F0;border-radius:10px;overflow:hidden;cursor:pointer;
+	background:#E8ECF3;height:112px;
+	position:relative;
+	display:block;
+	transition:transform .12s ease, box-shadow .12s ease;
+}
+.pdv-prod-card:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.1);}
+/* foto ocupa o card inteiro */
+.pdv-prod-card .img-prod,
+.pdv-produtos-body .img-prod,
+.pdv-prod-card img.img-prod{
+	position:absolute!important;
+	inset:0!important;
+	width:100%!important;
+	height:100%!important;
+	object-fit:cover!important;
+	object-position:center!important;
+	background:#E8ECF3!important;
+	display:block!important;
+	margin:0!important;
+	border-radius:0!important;
+	z-index:1;
+}
+/* nome bem embaixo, sobre a foto */
+.pdv-prod-card .meta{
+	position:absolute;
+	left:0;right:0;bottom:0;
+	z-index:2;
+	padding:18px 6px 6px;
+	text-align:center;
+	display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+	/* degradê sutil para leitura */
+	background:linear-gradient(to top, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 55%, transparent 100%);
+	pointer-events:none;
+}
+.pdv-prod-card .meta h6{
+	font-size:11px;font-weight:800;margin:0;color:#fff;
+	line-height:1.2;
+	max-height:2.5em;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	display:-webkit-box;
+	-webkit-line-clamp:2;
+	-webkit-box-orient:vertical;
+	width:100%;
+	text-align:center;
+	word-break:break-word;
+	/* contorno para o nome não sumir na foto */
+	text-shadow:
+		0 0 2px rgba(0,0,0,.95),
+		0 1px 2px rgba(0,0,0,.9),
+		1px 0 2px rgba(0,0,0,.9),
+		-1px 0 2px rgba(0,0,0,.9),
+		0 -1px 2px rgba(0,0,0,.9),
+		1px 1px 2px rgba(0,0,0,.85),
+		-1px 1px 2px rgba(0,0,0,.85);
+}
+/* preço oculto no card */
+.pdv-prod-card .meta .preco{
+	display:none!important;
+}
+.pdv-card{height:100%;}
+
+
+/* barra inferior moderna */
+.pdv-paybar{
+	position:relative;z-index:20;
+	background:rgba(255,255,255,.98);
+	border:1px solid #E4E8F0;border-radius:14px;
+	box-shadow:0 -4px 18px rgba(27,29,41,.08);
+	padding:12px 14px;margin-top:10px;margin-bottom:8px;
+}
+.pdv-actions-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.pdv-btn{
+	display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+	border:none!important;border-radius:10px!important;font-weight:800!important;
+	padding:8px 12px!important;min-height:40px;font-size:12px;letter-spacing:.2px;
+	box-shadow:0 4px 12px rgba(0,0,0,.08);text-decoration:none!important;color:#fff!important;
+	transition:transform .12s ease, filter .12s ease;white-space:nowrap;cursor:pointer;
+}
+.pdv-btn:hover{transform:translateY(-1px);filter:brightness(1.05);color:#fff!important;}
+.pdv-btn-success{background:linear-gradient(135deg,#0BB783,#089A6E)!important;}
+.pdv-btn-primary{background:linear-gradient(135deg,#3699FF,#2A7DE1)!important;}
+.pdv-btn-danger{background:linear-gradient(135deg,#F64E60,#E03A4C)!important;}
+.pdv-btn-info{background:linear-gradient(135deg,#8950FC,#6F42C1)!important;}
+.pdv-btn-warning{background:linear-gradient(135deg,#FFA800,#F1A000)!important;}
+.pdv-btn-teal{background:linear-gradient(135deg,#1BC5BD,#0BB7AF)!important;}
+.pdv-btn-light{background:#EEF0F8!important;color:#3F4254!important;box-shadow:none!important;}
+.pdv-btn-finalizar{
+	background:linear-gradient(135deg,#0BB783,#07A56F)!important;color:#fff!important;
+	font-size:15px!important;min-height:52px!important;border-radius:12px!important;
+	box-shadow:0 8px 22px rgba(11,183,131,.4)!important;width:100%;
+	letter-spacing:.3px;text-transform:uppercase;
+}
+.pdv-btn-finalizar:not(:disabled){animation:pdvPulse 2s infinite;}
+.pdv-btn-finalizar:disabled{opacity:.45;box-shadow:none!important;animation:none;cursor:not-allowed;}
+@keyframes pdvPulse{
+	0%,100%{box-shadow:0 8px 22px rgba(11,183,131,.35);}
+	50%{box-shadow:0 8px 28px rgba(11,183,131,.55);}
+}
+/* cards gerais */
+.pdv-card{border:1px solid #E4E8F0!important;border-radius:14px!important;box-shadow:0 8px 24px rgba(27,29,41,.06)!important;}
+body#kt_body{background:#F4F6FB!important;}
+.pdv-shell-pad{padding:8px 12px;}
+
+/* esconde select2 residual de produto */
+.pdv-itens-body > .select2-container,
+span.select2-container[data-select2-id] + #kt_datatable{ }
+#kt_select2_1, #kt_select2_1 + .select2-container{display:none!important;}
+.select2-container .select2-selection__placeholder{ }
+</style>
+
 </head>
 
 
@@ -168,7 +499,16 @@
 	<input type="hidden" id="codigo_comanda_hidden" @if(isset($cod_comanda)) value="{{$cod_comanda}}" @else value='0' @endif name="">
 
 	<input type="hidden" id="PDV_VALOR_RECEBIDO" @if(isset($atalhos)) value="{{$atalhos->valor_recebido_automatico}}" @else value='0' @endif>
-	<input type="hidden" id="ATALHOS" value="{{ json_encode($atalhos) }}">
+	<input type="hidden" id="ATALHOS" value='{!! json_encode($atalhos ?? (object)[]) !!}'>
+	<input type="hidden" id="FORMAS_PAGAMENTO" value='{!! json_encode(isset($formasPagamento) ? $formasPagamento->map(function($f){ return ["id"=>$f->id,"nome"=>$f->nome,"codigo"=>$f->codigo,"tecla"=>$f->tecla]; })->values() : []) !!}'>
+
+	<input type="hidden" id="QZ_ATIVO" value="{{ isset($atalhos) && !empty($atalhos->qz_ativo) ? 1 : 0 }}">
+	<input type="hidden" id="IMPRESSORA_NOME" value="{{ isset($atalhos) ? ($atalhos->impressora_nome ?? '') : '' }}">
+	<input type="hidden" id="IMPRESSORA_MODELO" value="{{ isset($atalhos) ? ($atalhos->impressora_modelo ?? 80) : 80 }}">
+	<input type="hidden" id="MODO_CARDAPIO" value="{{ isset($atalhos) && isset($atalhos->modo_cardapio) ? (int)$atalhos->modo_cardapio : 1 }}">
+	<input type="hidden" id="LOGO_PDV" value="{{ isset($atalhos) && !empty($atalhos->logo_pdv) ? $atalhos->logo_pdv : '' }}">
+	<input type="hidden" id="IMPRESSORA_MARCA" value="{{ isset($atalhos) ? ($atalhos->impressora_marca ?? 'generica') : 'generica' }}">
+
 
 	<input type="hidden" id="ID_COD_BARRAS_BALANCA" value="{{ getenv('ID_COD_BARRAS_BALANCA') }}">
 	<input type="hidden" id="IMPRIMIR_CUPOM_AUTOMATICO" value="{{ getenv('IMPRIMIR_CUPOM_AUTOMATICO') }}">
@@ -176,374 +516,284 @@
 	<div class="card card-custom gutter-b example example-compact">
 		<div class="col-lg-12">
 			<div class="container">
-				<div class="row" style="margin-top: 10px;">
-
-					<div class="col-sm-2 col-lg-2 col-xl-4 col-md-6 col-6">
-
-						<h4><strong id="timer">00:00:00</strong></h4>
-					</div>
-
-					<div class="col-sm-4 col-lg-4 col-md-6 col-xl-6 col-6">
-						<h4>Ambiente: <strong class="text-success">{{session('user_logged')['ambiente']}}</strong>
-						</h4>
-					</div>
-
-					<div class="col-sm-6 col-lg-6 col-xl-2 col-md-12 col-12">
-
-						<div class="dropdown dropdown-inline show" data-toggle="tooltip" title="" data-placement="left">
-							<a href="/frenteCaixa/list" class="btn btn-light-danger">
-								<i class="la la-angle-double-left"></i>
-								
-								Sair
-								<!--end::Svg Icon-->
-							</a>
-							<a href="#" class="btn btn-light-info" data-toggle="dropdown" aria-haspopup="true" aria-expanded="true">
-								Açoes
-								<i class="la la-angle-down"></i>
-								<!--end::Svg Icon-->
-
-							</a>
-
-							<div class="dropdown-menu dropdown-menu-md dropdown-menu-right p-0 m-0 " style="position: absolute; will-change: transform; top: 0px; left: 0px; transform: translate3d(-211px, 39px, 0px);" x-placement="bottom-end">
-								<!--begin::Navigation-->
-								<ul class="navi navi-hover">
-									<li class="navi-header font-weight-bold py-4">
-										<span class="font-size-lg">Selecione:</span>
-									</li>
-									<li class="navi-separator mb-3 opacity-70"></li>
-
-									<li class="navi-item">
-										<a href="/frenteCaixa/list" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-success">Lista de vendas</span>
-											</span>
-										</a>
-									</li>
-									<li class="navi-item">
-										<a href="/frenteCaixa/devolucao" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-danger">Devolução</span>
-											</span>
-										</a>
-									</li>
-									<li class="navi-item">
-										<a data-toggle="modal" href="#!" data-target="#modal2" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-dark">Sangria</span>
-											</span>
-										</a>
-									</li>
-
-									<li class="navi-item">
-										<a data-toggle="modal" href="#!" data-target="#modal-supri" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-warning">Suprimento de Caixa</span>
-											</span>
-										</a>
-									</li>
-									<li class="navi-item">
-										<a data-toggle="modal" href="#!" data-target="#modal3" onclick="fluxoDiario()" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-primary">
-													Fluxo Diário
-												</span>
-											</span>
-										</a>
-									</li>
-									<li class="navi-item">
-										<a data-toggle="modal" href="#!" data-target="#modal-comanda" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-success">Apontar Comanda</span>
-											</span>
-										</a>
-									</li>
-									@if(getenv("APONTARMENSA") == 1)
-									<li class="navi-item">
-										<a data-toggle="modal" id="btn-modal-mesa" data-target="#modal-mesa" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-success">Apontar Mesa</span>
-											</span>
-										</a>
-									</li>
-									@endif
-
-									<li class="navi-item">
-										<a href="/frenteCaixa/fechar" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-danger">
-													Fechar Caixa
-												</span>
-											</span>
-										</a>
-									</li>
-
-									<li class="navi-item">
-										<a href="/frenteCaixa/config" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-dark">
-													Configuração
-												</span>
-											</span>
-										</a>
-									</li>
-
-									<li class="navi-item">
-										<a href="/frenteCaixa/list" class="navi-link">
-											<span class="navi-text">
-												<span class="label label-xl label-inline label-light-info">
-													Sair
-												</span>
-											</span>
-										</a>
-									</li>
-								</ul>
-
-							</div>
-						</div>
-					</div>
-
-				</div>
-
-
-			</div>
-			<input autofocus type="" style="border: none; width: 0px; height: 0px; " id="codBarras" name="">
-
-			<hr>
-			<div class="row">
+				
+			<span id="timer" style="display:none;">00:00:00</span>
+			<div class="row pdv-main-row">
 
 				<div class="col-sm-12 col-lg-7 col-md-12 col-12">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-							<div class="row align-items-center" style="margin-top: 10px;">
-								<div class="form-group validated col-sm-6 col-lg-6 col-12 col-sm-12">
+					<div class="card card-custom gutter-b example example-compact pdv-card" style="margin-bottom:8px;height:100%;">
+						<div class="card-body pdv-itens-body" style="padding:12px;">
+							<input type="hidden" id="valor_item" value="0.00">
+							<input type="hidden" id="quantidade" value="1">
+							<button type="button" id="adicionar-item" style="display:none;"></button>
+
+							<div id="pdv-painel-itens">
+							<div id="kt_datatable" class="datatable pdv-table-wrap datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded">
+								<table class="datatable-table" style="max-width:100%;">
+									<thead class="datatable-head">
+										<tr class="datatable-row">
+											<th class="datatable-cell"><span style="width:220px;">PRODUTO</span></th>
+											<th class="datatable-cell"><span style="width:100px;">QTD</span></th>
+											<th class="datatable-cell"><span style="width:100px;">VALOR</span></th>
+											<th class="datatable-cell"><span style="width:110px;">SUBTOTAL</span></th>
+										</tr>
+									</thead>
+									<tbody class="datatable-body" id="body"></tbody>
+								</table>
+							</div>
+
+							<div class="pdv-codigo-total-row">
+								<div class="pdv-codigo-wrap">
 									<div class="input-group">
 										<div class="input-group-prepend">
-											<span class="input-group-text" id="focus-codigo">
-												<li class="la la-barcode"></li>
-											</span>
+											<span class="input-group-text" id="focus-codigo"><i class="la la-barcode"></i></span>
 										</div>
-										<select class="form-control select2" id="kt_select2_1" name="produto">
-											<option>Selecione um produto, ou use código de barra</option>
-											@foreach($produtos as $p)
-											<option value="{{$p->id}}">{{$p->id}} - {{$p->nome}}</option>
-											@endforeach
-										</select>
-
+										<input type="text" id="codBarras" class="form-control pdv-codigo-input" autocomplete="off" autofocus placeholder="">
 									</div>
+									<div id="pdv-sugestoes" class="pdv-sugestoes" style="display:none;"></div>
 								</div>
-
-								<div class="form-group validated col-sm-2 col-lg-2 col-5 col-sm-5">
-									<div class="">
-										<input id="valor_item" placeholder="Valor" type="text" class="form-control" name="valor" value="0.00">
-
-									</div>
-								</div>
-
-								<div class="form-group validated col-sm-2 col-lg-2 col-5 col-sm-5">
-									<div class="">
-										<input id="quantidade" placeholder="QTD" type="text" class="form-control" name="quantidade" value="1">
-
-									</div>
-								</div>
-
-								<div class="form-group validated col-sm-2 col-lg-2 col-6 col-sm-6">
-									<button id="adicionar-item" type="submit" class="btn btn-success">Adicionar</button>
+								<div class="pdv-total-box">
+									<span>TOTAL</span>
+									<strong id="total-venda">R$ 0,00</strong>
 								</div>
 							</div>
-						</div>
-						<div class="card-body" style="height: 445px;">
 
-							<div class="col-xl-12">
-								<div class="row">
-									<div class="col-xl-12">
-										<div id="kt_datatable" class="datatable datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded" >
+							<div class="pdv-lista-row">
+								<span style="display:none;">
+									<strong id="valor_desconto">0,00</strong>
+									<strong id="valor_acrescimo">0,00</strong>
+								</span>
+								<label class="pdv-lista-label">Lista de preços</label>
+								@if(isset($listaPreco))
+								<select class="custom-select form-control pdv-lista-select" id="lista_id" name="lista_id">
+									<option value="0">Padrão</option>
+									@foreach($listaPreco as $l)
+									<option value="{{$l->id}}">{{$l->nome}} - {{$l->percentual_alteracao}}%</option>
+									@endforeach
+								</select>
+								@else
+								<select class="custom-select form-control pdv-lista-select" id="lista_id" name="lista_id">
+									<option value="0">Padrão</option>
+								</select>
+								@endif
+							</div>
+							</div>
 
-											<table class="datatable-table" style="max-width: 100%; overflow: scroll; max-height: 420px;">
-												<thead class="datatable-head">
-													<tr class="datatable-row" style="left: 0px;">
-														<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 50px;">ITEM</span></th>
-														<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 50px;">ID</span></th>
-														<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">PRODUTO</span></th>
-														<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 120px;">QTD</span></th>
-														<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 120px;">VALOR</span></th>
-														<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 120px;">SUBTOTAL</span></th>
-													</tr>
-												</thead>
-												<tbody class="datatable-body" id="body">
+							<!-- PAINEL PAGAMENTO INLINE -->
+							<div id="pdv-painel-pagamento" class="pdv-painel-pagamento" style="display:none;">
+								<div class="pdv-pay-header">
+									<div>
+										<strong>Pagamento da venda</strong>
+										<small>Digite o valor + tecla da forma | número + (−) desconto | número + (+) acréscimo</small>
+									</div>
+									<button type="button" class="btn btn-sm btn-light-danger" onclick="pdvFecharPagamento()">
+										<i class="la la-arrow-left"></i> Voltar aos itens
+									</button>
+								</div>
 
-
-												</tbody>
-
-											</table>
-
-										</div>
+								<div class="pdv-pay-resumo">
+									<div class="item">
+										<span>Subtotal</span>
+										<strong id="pdv-pay-subtotal">R$ 0,00</strong>
+									</div>
+									<div class="item">
+										<span>Desconto</span>
+										<strong id="pdv-pay-desconto" class="text-danger">- R$ 0,00</strong>
+									</div>
+									<div class="item">
+										<span>Acréscimo</span>
+										<strong id="pdv-pay-acrescimo">R$ 0,00</strong>
+									</div>
+									<div class="item total">
+										<span>Total</span>
+										<strong id="pdv-pay-total">R$ 0,00</strong>
+									</div>
+									<div class="item restante">
+										<span>Restante</span>
+										<strong id="pdv-pay-restante">R$ 0,00</strong>
 									</div>
 								</div>
 
-							</div>
-						</div>
-
-					</div>
-
-					<div class="card card-custom gutter-b example example-compact" style="margin-top: -20px; height: auto;">
-						<div class="card-body">
-							<div class="row align-items-center">
-
-								<div class="col-sm-3 col-lg-3 col-6">
-									<label>Desconto: R$ <strong id="valor_desconto">0,00</strong></label>
-									<button onclick="setaDesconto()" style="margin-left: 4px; margin-top: -10px;" class="btn btn-link-primary">
-										<i class="la la-edit"></i>
-									</button>
-								</div>
-								<div class="col-sm-3 col-lg-3 col-6">
-
-									<label>Acrescimo: R$ <strong id="valor_acrescimo">0,00</strong></label>
-									<button onclick="setaAcresicmo()" style="margin-left: 4px; margin-top: -10px;" class="btn btn-link-primary">
-										<i class="la la-edit"></i>
-									</button>
-								</div>
-								<div class="col-sm-2 col-lg-2 col-3">
-									<label>Lista de Preços</label>
+								<div class="pdv-pay-actions-top">
+									<button type="button" class="btn btn-sm btn-light-primary" onclick="pdvPayDesconto()"><i class="la la-percent"></i> Desconto</button>
+									<button type="button" class="btn btn-sm btn-light-warning" onclick="pdvPayAcrescimo()"><i class="la la-plus"></i> Acréscimo</button>
+									<button type="button" class="btn btn-sm btn-light-danger" onclick="pdvResetPagamentos()"><i class="la la-undo"></i> Limpar pagamentos</button>
 								</div>
 
-								<div class="col-sm-4 col-lg-4 col-6" style="margin-top: -8px;">
-									@if(isset($listaPreco))
+								<div class="pdv-pay-input-row">
+									<div class="form-group mb-0" style="flex:1;">
+										<label class="font-weight-bold mb-1">Valor a pagar agora</label>
+										<input type="text" id="pdv-pay-valor" class="form-control form-control-lg" inputmode="decimal" autocomplete="off" placeholder="0,00" style="font-size:22px;font-weight:800;height:52px;">
+									</div>
+									<div class="form-group mb-0" style="min-width:140px;">
+										<label class="font-weight-bold mb-1">&nbsp;</label>
+										<button type="button" class="btn btn-secondary btn-block" style="height:52px;" onclick="pdvPayUsarRestante()">Usar restante</button>
+									</div>
+								</div>
 
-									<select class="custom-select form-control" id="lista_id" name="lista_id">
-
-										<option value="0">Padrão</option>
-										@foreach($listaPreco as $l)
-										<option value="{{$l->id}}">{{$l->nome}} - {{$l->percentual_alteracao}}%
-										</option>
+								<label class="font-weight-bold mt-3 mb-2 d-block">Forma de pagamento</label>
+								<div class="pdv-pay-methods" id="pdv-pay-methods">
+									@if(isset($formasPagamento) && count($formasPagamento) > 0)
+										@foreach($formasPagamento as $fp)
+										<button type="button" class="pdv-pay-method" data-tipo="{{ $fp->codigo }}" data-nome="{{ $fp->nome }}" data-tecla="{{ $fp->tecla }}" onclick="pdvAddPagamento('{{ $fp->codigo }}','{{ $fp->nome }}')">
+											<span class="code">@if($fp->tecla){{ strtoupper($fp->tecla) }}@else{{ $fp->codigo }}@endif</span>
+											<span class="name">{{ $fp->nome }}</span>
+										</button>
 										@endforeach
-									</select>
-
 									@else
-
-
-									<select class="custom-select form-control" id="lista_id" name="lista_id">
-
-										<option value="0">Padrão</option>
-									</select>
-
-
+										@foreach(App\Models\VendaCaixa::tiposPagamento() as $key => $t)
+											@if($key != '90')
+											<button type="button" class="pdv-pay-method" data-tipo="{{$key}}" data-nome="{{$t}}" onclick="pdvAddPagamento('{{$key}}','{{$t}}')">
+												<span class="code">{{$key}}</span>
+												<span class="name">{{$t}}</span>
+											</button>
+											@endif
+										@endforeach
 									@endif
 								</div>
+
+								<label class="font-weight-bold mt-3 mb-2 d-block">Pagamentos aplicados</label>
+								<div id="pdv-pay-lista" class="pdv-pay-lista">
+									<div class="empty">Nenhum pagamento aplicado</div>
+								</div>
+
+								<div id="pdv-pay-finalizar-wrap" style="display:none;margin-top:12px;">
+									<div class="alert alert-success py-2 px-3 mb-0" style="font-weight:700;">
+										<i class="la la-check-circle"></i> Valor coberto — finalizando e imprimindo cupom...
+									</div>
+									<button type="button" id="btn_nao_fiscal" style="display:none;"></button>
+								</div>
+								<div id="pdv-pay-pendente" class="alert alert-warning py-2 px-3 mt-2 mb-0" style="font-weight:600;">
+									Informe o valor e a forma de pagamento. Ao completar o total, a venda finaliza e imprime automaticamente.
+								</div>
 							</div>
+
 						</div>
 					</div>
 				</div>
 
 				<div class="col-sm-5 col-lg-5 col-md-12 col-12" id="div-categorias">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-							<div class="row" style="height: 72px; overflow-x: auto; width: auto; white-space: nowrap">
-								<div class="form-group validated col-sm-12 col-lg-12 col-12 col-sm-12" style="margin-top: 10px;">
-									<a href="#!" id="cat_todos" onclick="categoria('todos')" style="height: 40px; min-width: 80px;" class="label label-xl label-inline label-light-muted ativo">Todos</a>
-									@foreach($categorias as $c)
-									<a href="#!" id="cat_{{$c->id}}" onclick="categoria('{{$c->id}}')" style="height: 40px; min-width: 80px;" class="label label-xl label-inline desativo">{{$c->nome}}</a>
-									@endforeach
-
-								</div>
-
+					@php
+						$modoCardapio = isset($atalhos) ? (int)($atalhos->modo_cardapio ?? 1) : 1;
+						$logoPdv = isset($atalhos) && !empty($atalhos->logo_pdv) ? $atalhos->logo_pdv : '';
+						$primeiraCat = (isset($categorias) && count($categorias)) ? $categorias[0] : null;
+					@endphp
+					@if($modoCardapio)
+					<div class="card card-custom gutter-b pdv-card">
+						<div class="card-header pdv-cat-header">
+							<div class="pdv-cats-wrap">
+								@foreach($categorias as $i => $c)
+								<a href="#!" id="cat_{{$c->id}}" onclick="categoria('{{$c->id}}')" class="pdv-cat {{ $i === 0 ? 'ativo' : '' }}">{{$c->nome}}</a>
+								@endforeach
 							</div>
 						</div>
-						<div class="card-body" style="height: 533px; overflow-y: auto; ">
+						<div class="card-body pdv-produtos-body">
 							<div class="row" id="prods">
-								@foreach($produtos as $p)
-								<div class="col-sm-12 col-lg-6 col-md-6 col-xl-4" id="atalho_add" onclick="adicionarProdutoRapido('{{$p}}')">
-									<div class="card card-custom gutter-b example example-compact">
-										<div class="card-header" style="height: 180px;">
-											@if($p->imagem)
-											<img class="img-prod" src="/imgs_produtos/{{$p->imagem}}">
-											@else
-											<img class="img-prod" src="/imgs/no_image.png">
-											@endif
-
-											<h6 style="font-size: 12px;" class="kt-widget__label">
-												{{$p->nome}}
-											</h6>
-											<h6 style="font-size: 12px;" class="text-danger" class="kt-widget__label">
-												R$ {{number_format($p->valor_venda, 2)}}
-											</h6>
-
-
+								@php
+									$prodsIni = isset($atalhos) && $primeiraCat
+										? $atalhosProdutos = collect($produtos ?? [])->filter(function($p) use ($primeiraCat){ return (int)$p->categoria_id === (int)$primeiraCat->id; })
+										: collect($produtos ?? []);
+								@endphp
+								@foreach(($produtos ?? []) as $p)
+									@if($primeiraCat && (int)$p->categoria_id !== (int)$primeiraCat->id)
+										@continue
+									@endif
+								<div class="col-6 col-md-4 col-xl-3 pdv-prod-col" id="atalho_add" onclick="adicionarProdutoRapido('{{$p}}')">
+									<div class="pdv-prod-card">
+										@if($p->imagem)
+										<img class="img-prod" src="/imgs_produtos/{{$p->imagem}}" alt="">
+										@else
+										<img class="img-prod" src="/imgs/no_image.png" alt="">
+										@endif
+										<div class="meta">
+											<h6>{{$p->nome}}</h6>
 										</div>
-
 									</div>
 								</div>
 								@endforeach
-
 							</div>
 						</div>
 					</div>
+					@else
+					<div class="card card-custom gutter-b pdv-card">
+						<div class="card-body pdv-logo-panel">
+							@if($logoPdv)
+							<img src="{{ $logoPdv }}" alt="Logo">
+							@else
+							<div class="pdv-logo-empty">
+								<strong>Modo cardápio desativado</strong><br>
+								Configure o logotipo em <em>Configuração do PDV</em>.
+							</div>
+							@endif
+						</div>
+					</div>
+					@endif
 				</div>
+
 
 			</div>
 
 			<div class="row">
-				<div class="col-sm-12 col-lg-12 col-md-12 col-12">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-body">
-
-							<div class="row">
-								<div class="form-group validated col-sm-2 col-lg-2 col-6 col-md-6" style="margin-top: 5px;">
-									<div class="">
-										<input type="text" placeholder="Valor recebido" id="valor_recebido" name="valor_recebido" class="form-control money" value="">
-									</div>
-								</div>
-								<div class="form-group validated col-sm-3 col-lg-3 col-6 col-md-6" style="margin-top: 5px;">
-									<div class="">
-										<select class="custom-select form-control" id="tipo-pagamento" name="tipo-pagamento">
-											<option value="--">Selecione o Tipo de pagamento</option>
-											@foreach($tiposPagamento as $key => $t)
-											<option 
-											@if($config->tipo_pagamento_padrao == $key)
-											selected
-											@endif
-											value="{{$key}}">{{$key}} - {{$t}}</option>
-											@endforeach
-										</select>
-									</div>
-
-
-								</div>
-
-
-								<div class="form-group validated col-sm-7 col-lg-3 col-12 col-md-12">
-									<button id="click-client" class="btn btn-danger btn-lg">
-										<i class="la la-user"></i>
+				<div class="col-12">
+					<div class="pdv-paybar">
+						<div class="row align-items-center no-gutters" style="margin:0 -4px;">
+							<div class="col-12 col-lg-7 px-1 mb-1 mb-lg-0">
+								<div class="pdv-actions-wrap">
+									<button id="click-client" type="button" class="pdv-btn pdv-btn-danger">
+										<i class="la la-user"></i> Cliente
 									</button>
-									<button id="click-multi" class="btn btn-info btn-lg">
-										<i class="la la-list"></i>
+									<button type="button" onclick="setaObservacao()" class="pdv-btn pdv-btn-primary">
+										<i class="la la-edit"></i> Obs.
 									</button>
-									<button onclick="setaObservacao()" class="btn btn-primary btn-lg">
-										<i class="la la-marker"></i>
-									</button>
+									<a data-toggle="modal" href="#!" data-target="#modal-comanda" class="pdv-btn pdv-btn-teal">
+										<i class="la la-clipboard-list"></i> Apontar Comanda <span class="pdv-atalho-lbl" id="lbl-atalho-comanda"></span>
+									</a>
+									<a data-toggle="modal" id="btn-modal-mesa" data-target="#modal-mesa" class="pdv-btn pdv-btn-info">
+										<i class="la la-table"></i> Apontar Mesa <span class="pdv-atalho-lbl" id="lbl-atalho-mesa"></span>
+									</a>
+									<a data-toggle="modal" href="#!" data-target="#modal-delivery" class="pdv-btn pdv-btn-warning">
+										<i class="la la-motorcycle"></i> Apontar Delivery <span class="pdv-atalho-lbl" id="lbl-atalho-delivery"></span>
+									</a>
 									@isset($orcamentos)
-									<button data-toggle="modal" data-target="#modal-orcamento"  class="btn btn-warning btn-lg">
-										<i class="las la-clipboard-list"></i>
+									<button type="button" data-toggle="modal" data-target="#modal-orcamento" class="pdv-btn pdv-btn-warning">
+										<i class="las la-clipboard-list"></i> Orçam.
 									</button>
 									@endisset
-								</div>
-
-								<div class="col-sm-1">
-
-								</div>
-								<div class="form-group validated col-sm-6 col-lg-3 col-12 col-md-12">
-									<div class="">
-
-										<button id="finalizar-venda" style="width: 100%" class="btn btn-success btn-lg" disabled>
-											<i class="la la-check"></i>
-											Finalizar
-											<strong id="total-venda">R$ 0,00</strong>
-										</button>
+									<div class="dropdown dropdown-inline">
+										<a href="#" class="pdv-btn pdv-btn-light" data-toggle="dropdown" style="color:#3F4254!important;">
+											Menu Administrativo <i class="la la-angle-down"></i>
+										</a>
+										<div class="dropdown-menu dropdown-menu-md dropdown-menu-right p-0 m-0">
+											<ul class="navi navi-hover">
+												<li class="navi-item"><a href="/frenteCaixa/list" class="navi-link"><span class="navi-text">Lista de vendas</span></a></li>
+												<li class="navi-item"><a href="/frenteCaixa/devolucao" class="navi-link"><span class="navi-text">Devolução</span></a></li>
+												<li class="navi-item"><a data-toggle="modal" href="#!" data-target="#modal2" class="navi-link"><span class="navi-text">Sangria</span></a></li>
+												<li class="navi-item"><a data-toggle="modal" href="#!" data-target="#modal-supri" class="navi-link"><span class="navi-text">Suprimento</span></a></li>
+												<li class="navi-item"><a data-toggle="modal" href="#!" data-target="#modal3" onclick="fluxoDiario()" class="navi-link"><span class="navi-text">Fluxo Diário</span></a></li>
+												<li class="navi-item"><a href="/frenteCaixa/fechar" class="navi-link"><span class="navi-text">Fechar Caixa</span></a></li>
+												<li class="navi-item"><a href="/frenteCaixa/config" class="navi-link"><span class="navi-text">Configuração</span></a></li>
+											</ul>
+										</div>
 									</div>
+									<a href="/frenteCaixa/list" class="pdv-btn pdv-btn-danger">
+										<i class="la la-arrow-left"></i> Voltar ao Painel
+									</a>
 								</div>
-
-
 							</div>
-
+							<div class="col-12 col-lg-5 px-1">
+								<button id="finalizar-venda" type="button" class="pdv-btn pdv-btn-finalizar" disabled>
+									<i class="la la-check-circle"></i>
+									FINALIZAR VENDA
+									<strong id="total-venda-btn" style="margin-left:8px;">R$ 0,00</strong>
+								</button>
+								<input type="hidden" id="valor_recebido" name="valor_recebido" value="">
+								<select id="tipo-pagamento" name="tipo-pagamento" style="display:none;">
+									<option value="--">Selecione</option>
+									@foreach($tiposPagamento as $key => $tp)
+									<option @if($config->tipo_pagamento_padrao == $key) selected @endif value="{{$key}}">{{$key}} - {{$tp}}</option>
+									@endforeach
+								</select>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -582,105 +832,19 @@
 			</div>
 		</div>
 
-		<div class="modal fade" id="modal-pag-mult" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
-			<div class="modal-dialog modal-lg" role="document">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h5 class="modal-title">PAGAMENTO MULTIPLO R$ <strong class="text-danger" id="v-multi"></strong></h5>
-						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
-							x
-						</button>
-					</div>
-					<div class="modal-body">
-						<div class="row">
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Tipo de pagamento 1</label>
-								<select class="custom-select form-control" id="tipo_pagamento_1" name="tipo_pagamento_1">
-									@foreach(App\Models\VendaCaixa::tiposPagamento() as $key => $t)
-									<option value="{{$key}}">{{$t}}</option>
-									@endforeach
-								</select>
-							</div>
+		
+		<!-- campos legados de pagamento (invisíveis) — preenchidos pelo pagamento inline -->
+		<input type="hidden" id="tipo_pagamento_1" value="">
+		<input type="hidden" id="tipo_pagamento_2" value="">
+		<input type="hidden" id="tipo_pagamento_3" value="">
+		<input type="hidden" id="valor_pagamento_1" value="">
+		<input type="hidden" id="valor_pagamento_2" value="">
+		<input type="hidden" id="valor_pagamento_3" value="">
+		<input type="hidden" id="v-multi" value="">
 
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Valor de pagamento 1</label>
-								<input type="text" placeholder="Valor" id="valor_pagamento_1" name="valor_pagamento_1" class="form-control money" value="">
-							</div>
-						</div>
-
-						<div class="row">
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Tipo de pagamento 2</label>
-								<select class="custom-select form-control" id="tipo_pagamento_2" name="tipo_pagamento_2">
-									@foreach(App\Models\VendaCaixa::tiposPagamento() as $key => $t)
-									<option value="{{$key}}">{{$t}}</option>
-									@endforeach
-								</select>
-							</div>
-
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Valor de pagamento 2</label>
-								<input type="text" placeholder="Valor" id="valor_pagamento_2" name="valor_pagamento_2" class="form-control money" value="">
-							</div>
-						</div>
-
-						<div class="row">
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Tipo de pagamento 3</label>
-								<select class="custom-select form-control" id="tipo_pagamento_3" name="tipo_pagamento_3">
-									@foreach(App\Models\VendaCaixa::tiposPagamento() as $key => $t)
-									<option value="{{$key}}">{{$t}}</option>
-									@endforeach
-								</select>
-							</div>
-
-							<div class="form-group validated col-sm-6 col-lg-6">
-								<label class="col-form-label" id="">Valor de pagamento 3</label>
-								<input type="text" placeholder="Valor" id="valor_pagamento_3" name="valor_pagamento_3" class="form-control money" value="">
-							</div>
-						</div>
-
-					</div>
-					<div class="modal-footer">
-						<button type="button" class="btn btn-light-danger font-weight-bold" data-dismiss="modal">Fechar</button>
-						<button type="button" id="btn-ok-multi" class="btn btn-light-success font-weight-bold" disabled="">OK</button>
-					</div>
-				</div>
-			</div>
 		</div>
 
-		<div class="modal fade" id="modal-venda" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
-			<div class="modal-dialog modal-lg" role="document">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h5 class="modal-title">FINALIZAR VENDA</h5>
-						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
-							x
-						</button>
-					</div>
-					<div class="modal-body">
-							@if($usuario->venda_nao_fiscal == 1)
-							<div class="form-group validated col-sm-12 col-lg-12 col-12">
-								<button class="btn btn-info" id="btn_nao_fiscal" onclick="finalizarVenda('nao_fiscal')" style="height: 100px; width: 100%">
-									COMPROVANTE
-								</button>
-							</div>
-							@endif
-
-							<div class="form-group validated col-sm-12 col-lg-12 col-12">
-								<button class="btn btn-warning disabled" id="conta_credito-btn" onclick="finalizarVenda('credito')" style="height: 100px; width: 100%">
-									CONTA CRÉDITO
-								</button>
-							</div>
-
-
-						</div>
-
-
-					</div>
-				</div>
-			</div>
-		</div>
+				<!-- modal-venda removido: pagamento inline no PDV -->
 
 		<div class="modal fade" id="modal-cpf-nota" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
 			<div class="modal-dialog modal-md" role="document">
@@ -1162,29 +1326,58 @@
 			</div>
 		</div>
 
-		<div class="modal fade" id="modal-comanda" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
-			<div class="modal-dialog modal-sm" role="document">
+		
+		<div class="modal fade pdv-apont-modal" id="modal-comanda" data-backdrop="static" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered" role="document" style="max-width:520px;">
 				<div class="modal-content">
 					<div class="modal-header">
-						<h5 class="modal-title">INFORME O CÓDIGO DA COMANDA</h5>
-						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
-							x
-						</button>
+						<h5 class="modal-title"><i class="la la-clipboard-list"></i> Apontar comanda</h5>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">×</button>
 					</div>
 					<div class="modal-body">
-						<div class="row">
-							<div class="form-group validated col-sm-12 col-lg-12 col-12">
-								<label class="col-form-label" id="">Código da comanda</label>
-								<input type="text" placeholder="Comanda" id="cod-comanda" name="cod-comanda" class="form-control" value="">
-							</div>
+						<p class="pdv-apont-hint">Digite o código e pressione Enter, ou selecione na lista abaixo.</p>
+						<div class="pdv-apont-busca">
+							<input type="text" id="cod-comanda" autofocus class="form-control" placeholder="Nº da comanda" autocomplete="off">
+							<button type="button" class="btn btn-success btn-apontar" onclick="apontarComanda()">APONTAR</button>
 						</div>
-
+						<div class="pdv-apont-lista" id="lista-comandas">
+							<div class="pdv-apont-empty">Carregando...</div>
+						</div>
 					</div>
+				</div>
+			</div>
+		</div>
+
 					<div class="modal-footer">
 						<button style="width: 100%" type="button" onclick="apontarComanda()" class="btn btn-success font-weight-bold">APONTAR</button>
 					</div>
 				</div>
 			</div>
+		</div>
+
+		
+		
+		<div class="modal fade pdv-apont-modal" id="modal-delivery" data-backdrop="static" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered" role="document" style="max-width:520px;">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title"><i class="la la-motorcycle"></i> Apontar pedido Delivery</h5>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">×</button>
+					</div>
+					<div class="modal-body">
+						<p class="pdv-apont-hint">Digite o código e pressione Enter, ou selecione na lista abaixo.</p>
+						<div class="pdv-apont-busca">
+							<input type="text" id="cod-delivery" autofocus class="form-control" placeholder="Nº do pedido" autocomplete="off">
+							<button type="button" class="btn btn-warning btn-apontar" onclick="apontarDelivery()">APONTAR</button>
+						</div>
+						<div class="pdv-apont-lista" id="lista-delivery">
+							<div class="pdv-apont-empty">Carregando...</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		</div>
 
 		<div class="modal fade" id="modal-itens" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
@@ -1228,35 +1421,27 @@
 			</div>
 		</div>
 
-		<div class="modal fade" id="modal-mesa" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
-			<div class="modal-dialog modal-lg" role="document">
+		
+		<div class="modal fade pdv-apont-modal" id="modal-mesa" data-backdrop="static" tabindex="-1" role="dialog" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered" role="document" style="max-width:560px;">
 				<div class="modal-content">
 					<div class="modal-header">
-						<h5 class="modal-title">MESAS ABERTAS</h5>
-						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
-							x
-						</button>
+						<h5 class="modal-title"><i class="la la-table"></i> Apontar mesa</h5>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">×</button>
 					</div>
 					<div class="modal-body">
-						<div class="row">
-
-							<div class="col-6">
-								<input placeholder="pesquise a mesa..." type="" class="form-control" id="pesquisa-mesa" name="">
+						<p class="pdv-apont-hint">Digite o código da mesa e pressione Enter, ou selecione na lista.</p>
+						<div class="pdv-apont-busca">
+							<input type="text" id="cod-mesa" autofocus class="form-control" placeholder="Código / nome da mesa" autocomplete="off">
+							<button type="button" class="btn btn-info btn-apontar" onclick="apontarMesaPorCodigo()">APONTAR</button>
+						</div>
+						<div id="body-mesas">
+							<div class="pdv-apont-lista" id="lista-mesas">
+								<div class="pdv-apont-empty">Carregando mesas...</div>
 							</div>
 						</div>
-
-						<br>
-						<div class="row">
-							<div class="col-12" id="body-mesas">
-
-							</div>
-
-							<div class="col-12" id="comandas-mesa">
-
-							</div>
-						</div>
+						<div id="comandas-mesa" style="display:none;"></div>
 					</div>
-					
 				</div>
 			</div>
 		</div>
@@ -1405,12 +1590,30 @@
 		</script>
 
 		<script type="text/javascript" src="/js/mousetrap.js"></script>
-		<script type="text/javascript" src="/js/frenteCaixa.js"></script>
+		
+<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>
+<script src="/js/qz-pdv.js"></script>
+
+<script type="text/javascript" src="/js/frenteCaixa.js"></script>
 
 		<script>
 
 			jQuery(document).ready(function() {
 				KTSelect2.init();
+				try{
+					if($('#kt_select2_1').length){
+						try{ $('#kt_select2_1').select2('destroy'); }catch(e){}
+						$('#kt_select2_1').remove();
+					}
+					$('.select2-container').each(function(){
+						var txt = ($(this).find('.select2-selection__placeholder').text() || '');
+						if(txt.indexOf('Select a state') >= 0 && !$(this).closest('.modal').length){
+							$(this).remove();
+						}
+					});
+				}catch(e){}
+				setTimeout(function(){ if(typeof focarCodigoBarras==='function') focarCodigoBarras(); }, 300);
+
 				$('.select2-selection__arrow').addClass('select2-selection__arroww')
 
 				$('.select2-selection__arrow').removeClass('select2-selection__arrow')

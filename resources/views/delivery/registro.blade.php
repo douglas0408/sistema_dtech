@@ -40,7 +40,7 @@
 
 					<div class="form-group">
 						<label>Celular</label>
-						<input type="text" value="{{old('celular')}}" id="telefone" class="form-control" name="celular" placeholder="">
+						<input type="text" value="{{old('celular')}}" id="telefone" class="form-control" name="celular" placeholder="(00) 99999-9999" maxlength="15" inputmode="numeric">
 						@if($errors->has('celular'))
 						<div class="center-align red lighten-2">
 							<span class="text-danger">{{ $errors->first('celular') }}</span>
@@ -50,7 +50,7 @@
 
 					<div class="form-group">
 						<label>Email</label>
-						<input type="text" value="{{old('email')}}" class="form-control" name="email" placeholder="">
+						<input type="email" value="{{old('email')}}" class="form-control" name="email" placeholder="nome@gmail.com" autocomplete="email">
 						@if($errors->has('email'))
 						<div class="center-align red lighten-2">
 							<span class="text-danger">{{ $errors->first('email') }}</span>
@@ -88,5 +88,7 @@
 	</div>
 </div>
 
+
+<script src="/js/delivery_auth.js"></script>
 @endsection	
 

@@ -1,328 +1,330 @@
-<?php
-
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
-use App\Models\ClienteDelivery;
-use App\Models\EnderecoDelivery;
-use App\Models\BairroDelivery;
-use App\Rules\CelularDup;
-use App\Models\DeliveryConfig;
-use App\Models\ProdutoFavoritoDelivery;
-
-class ClienteDeliveryController extends Controller
-{
-    public function __construct(){
-        $this->middleware(function ($request, $next) {
-            $value = session('user_logged');
-            if(!$value){
-                return redirect("/login");
-            }
-            return $next($request);
-        });
-    }
-
-    public function index(){
-        $clientes = ClienteDelivery::orderBy('id', 'desc')->paginate(20);
-        return view('clienteDelivery/list')
-            ->with('title', 'Clientes')
-            ->with('clientes', $clientes)
-            ->with('links', true);
-    }
-
-    public function favoritos($id){
-        $cliente = ClienteDelivery::find($id);
-        return view('clienteDelivery/favoritos')
-            ->with('title', 'Produtos favoritos')
-            ->with('cliente', $cliente)
-            ->with('favoritos', $cliente->favoritos);
-    }
-
-    public function push($id){
-        $favorito = ProdutoFavoritoDelivery::find($id);
-        return view('push/new')
-            ->with('pushJs', true)
-            ->with('titulo', $this->randomTitles())
-            ->with('mensagem', $this->randomMensagem($favorito->produto))
-            ->with('imagem', $favorito->produto->galeria[0]->path)
-            ->with('referencia', $favorito->produto->id)
-            ->with('cliente', $favorito->cliente->id." - ".$favorito->cliente->nome)
-            ->with('title', 'Nova Push');
-    }
-
-    private function randomTitles(){
-        $titles = [
-            'Oferta especial para voc¨º',
-            'N0Š0o perca isso',
-            'N0Š0o deixe de comprar'
-        ];
-        return $titles[rand(0,2)];
-    }
-
-    private function randomMensagem($produto){
-        $messages = [
-            'Seu produto favorito '.$produto->produto->nome . ' est¨¢ te aguardando',
-            $produto->produto->nome . ' seu produto favorito com a gente',
-            'Hoje ¨¦ dia de comprar seu produto favorito '.$produto->produto->nome,
-        ];
-        return $messages[rand(0,2)];
-    }
-
-    public function pesquisa(Request $request){
-        $pesquisa = $request->input('pesquisa');
-        $clientes = ClienteDelivery::where('nome', 'LIKE', "%$pesquisa%")->get();
-        return view('clienteDelivery/list')
-            ->with('clientes', $clientes)
-            ->with('title', 'Filtro Clientes');
-    }
-
-    public function edit($id){
-        $cliente = ClienteDelivery::where('id', $id)->first();
-        return view('clienteDelivery/register')
-            ->with('title', 'Editar Cliente')
-            ->with('cliente', $cliente);
-    }
-
-    public function delete($id){
-        $cliente = ClienteDelivery::where('id', $id)->first();
-        if($cliente->delete()){
-            session()->flash("mensagem_sucesso", "Cliente removido com sucesso!");
-        }else{
-            session()->flash('mensagem_erro', 'Erro ao remover cliente!');
-        }
-        return redirect('/clientesDelivery');
-    }
-
-    public function update(Request $request){
-        $cliente = ClienteDelivery::where('id', $request->id)->first();
-        $this->_validate($request, $cliente->celular);
-
-        $celular = str_replace("(", "", $request->celular);
-        $celular = str_replace(")", "", $celular);
-        $celular = str_replace(" ", "", $celular);
-        $celular = str_replace("-", "", $celular);
-
-        $cliente->celular = $request->celular;
-        $cliente->email = $request->email;
-        $cliente->nome = $request->nome;
-        $cliente->sobre_nome = $request->sobre_nome;
-
-        if($cliente->save()){
-            session()->flash("mensagem_sucesso", "Cliente editado com sucesso!");
-        }else{
-            session()->flash('mensagem_erro', 'Erro ao editar cliente!');
-        }
-        return redirect('/clientesDelivery');
-    }
-
-    public function pedidos($id){
-        $cliente = ClienteDelivery::where('id', $id)->first();
-        $temp = $cliente->pedidos;
-        $pedidos = [];
-        foreach($temp as $p){
-            if($p->valor_total > 0){
-                array_push($pedidos, $p);
-            }
-        }
-        return view('clienteDelivery/vendas')
-            ->with('title', 'Pedidos de Cliente')
-            ->with('cliente', $cliente)
-            ->with('pedidos', $pedidos);
-    }
-
-    public function enderecos($id){
-        $cliente = ClienteDelivery::where('id', $id)->first();
-        return view('clienteDelivery/enderecos')
-            ->with('title', 'Endere0Š4os do Cliente')
-            ->with('cliente', $cliente);
-    }
-
-    public function enderecoEdit($id){
-        $endereco = EnderecoDelivery::where('id', $id)->first();
-        $bairros = BairroDelivery::orderBy('nome')->get();
-        $config = DeliveryConfig::first();
-        return view('clienteDelivery/enderecoEdit')
-            ->with('title', 'Editar endere0Š4o')
-            ->with('bairros', $bairros)
-            ->with('config', $config)
-            ->with('endereco', $endereco);
-    }
-
-    public function enderecosMap($id){
-        $endereco = EnderecoDelivery::where('id', $id)->first();
-        $config = DeliveryConfig::first();
-        return view('clienteDelivery/enderecoMap')
-            ->with('title', 'ver Mapa')
-            ->with('mapJs', true)
-            ->with('config', $config)
-            ->with('endereco', $endereco);
-    }
-
-    public function updateEndereco(Request $request){
-        $end = EnderecoDelivery::where('id', $request->id)->first();
-        $this->_validateEnd($request);
-
-        $end->rua = $request->rua;
-        $end->numero = $request->numero;
-        $end->bairro = $request->bairro ?? '';
-        $end->referencia = $request->referencia;
-        $end->bairro_id = $request->bairro_id;
-        $end->latitude = $request->latitude ?? '';
-        $end->longitude = $request->longitude ?? '';
-
-        if($end->save()){
-            session()->flash("mensagem_sucesso", "Endere0Š4o editado com sucesso!");
-        }else{
-            session()->flash('mensagem_erro', 'Erro ao editar endere0Š4o!');
-        }
-        return redirect('clientesDelivery/enderecos/'.$end->cliente->id);
-    }
-
-    // =============================================
-    // M0‡7TODOS PARA ADICIONAR ENDERE0‡5O (COM SEQUENCIAL)
-    // =============================================
-
-    public function enderecosCreate($cliente_id)
-    {
-        $cliente = ClienteDelivery::findOrFail($cliente_id);
-        $bairros = BairroDelivery::orderBy('nome')->get();
-
-        return view('clienteDelivery.enderecosCreate')
-            ->with('title', 'Adicionar Endere0Š4o')
-            ->with('cliente', $cliente)
-            ->with('bairros', $bairros);
-    }
-
-    public function enderecosStore(Request $request)
-    {
-        $request->validate([
-            'cliente_id' => 'required|exists:cliente_deliveries,id',
-            'rua'        => 'required|string|max:50',
-            'numero'     => 'required|string|max:10',
-            'bairro_id'  => 'required|integer',
-            'referencia' => 'nullable|string|max:30',
-        ]);
-
-        // Define o pr¨®ximo n¨²mero sequencial do endere0Š4o para o cliente
-        $ultimo = EnderecoDelivery::where('cliente_id', $request->cliente_id)
-            ->orderBy('id_endere', 'desc')
-            ->first();
-
-        $proximoSequencial = $ultimo ? $ultimo->id_endere + 1 : 1;
-
-        EnderecoDelivery::create([
-            'cliente_id' => $request->cliente_id,
-            'rua'        => $request->rua,
-            'numero'     => $request->numero,
-            'bairro'     => $request->bairro ?? '',
-            'bairro_id'  => $request->bairro_id,
-            'referencia' => $request->referencia ?? '',
-            'latitude'   => $request->latitude ?? '',
-            'longitude'  => $request->longitude ?? '',
-            'id_endere'  => $proximoSequencial,
-        ]);
-
-        session()->flash('mensagem_sucesso', 'Endere0Š4o adicionado com sucesso!');
-
-        return redirect('/clientesDelivery/enderecos/' . $request->cliente_id);
-    }
-
-    private function _validate(Request $request, $celularAnterior){
-        $rules = [
-            'nome' => 'required|max:30',
-            'sobre_nome' => 'required|max:30',
-            'celular' => ['required','min:13', 'max:15',
-                $request->celular == $celularAnterior ? null : new CelularDup ],
-            'email' => 'required|max:50|email',
-        ];
-        $messages = [
-            'nome.required' => 'O campo nome ¨¦ obrigat¨®rio.',
-            'nome.max' => 'M¨¢ximo de 30 caracteres',
-            'sobre_nome.required' => 'O campo sobre nome ¨¦ obrigat¨®rio.',
-            'sobre_nome.max' => 'M¨¢ximo de 30 caracteres',
-            'celular.required' => 'O campo celular ¨¦ obrigat¨®rio.',
-            'celular.min' => 'M¨ªnimo de 13 caracteres',
-            'celular.max' => 'M¨¢ximo de 15 caracteres',
-            'email.required' => 'O campo email ¨¦ obrigat¨®rio.',
-            'email.max' => 'M¨¢ximo de 50 caracteres',
-            'email.email' => 'Email inv¨¢lido'
-        ];
-        $this->validate($request, $rules, $messages);
-    }
-
-    private function _validateEnd(Request $request){
-        $rules = [
-            'rua' => 'required|max:50',
-            'numero' => 'required|max:10',
-            'bairro' => $request->bairro ? 'required|max:30' : '',
-            'referencia' => 'required|max:30',
-        ];
-        $messages = [
-            'rua.required' => 'O campo rua ¨¦ obrigat¨®rio.',
-            'rua.max' => 'M¨¢ximo de 50 caracteres',
-            'numero.required' => 'O campo n¨²mero ¨¦ obrigat¨®rio.',
-            'numero.max' => 'M¨¢ximo de 10 caracteres',
-            'bairro.required' => 'O campo bairro ¨¦ obrigat¨®rio.',
-            'bairro.max' => 'M¨¢ximo de 30 caracteres',
-            'referencia.required' => 'O campo refer¨ºncia ¨¦ obrigat¨®rio.',
-            'referencia.max' => 'M¨¢ximo de 30 caracteres',
-        ];
-        $this->validate($request, $rules, $messages);
-    }
-
-    public function alterarStatus($id){
-        $cliente = ClienteDelivery::find($id);
-        $cliente->ativo = !$cliente->ativo;
-        if($cliente->save()){
-            session()->flash("mensagem_sucesso", "Status de cliente $cliente->nome alterado!");
-        }else{
-            session()->flash('mensagem_erro', 'Erro!');
-        }
-        return redirect('/clientesDelivery');
-    }
-
-    public function alterarSenha($id){
-        $cliente = ClienteDelivery::find($id);
-        return view('clienteDelivery/alterar_senha')
-            ->with('title', 'Alterar senha')
-            ->with('cliente', $cliente);
-    }
-
-    public function alterarSenhaStore(Request $request){
-        $senha = $request->senha;
-        $repitaSenha = $request->repita_senha;
-
-        if(strlen($senha) == 0){
-            session()->flash('mensagem_erro', 'Digite a senha!');
-            return redirect()->back();
-        }
-
-        if($senha != $repitaSenha){
-            session()->flash('mensagem_erro', 'Senhas n0Š0o coincidem!');
-            return redirect()->back();
-        }
-
-        $cliente = ClienteDelivery::find($request->id);
-        $cliente->senha = md5($senha);
-        $cliente->save();
-
-        session()->flash("mensagem_sucesso", "Senha de cliente $cliente->nome alterada!");
-        return redirect('/clientesDelivery');
-    }
-
-    // =============================================
-    // NOVO M0‡7TODO DE EDI0‡50‡1O DE ENDERE0‡5O (PARA A LISTAGEM)
-    // =============================================
-    public function editarEndereco($id)
-    {
-        $endereco = EnderecoDelivery::where('id', $id)->first();
-        $bairros = BairroDelivery::orderBy('nome')->get();
-        $config = DeliveryConfig::first() ?? (object)['usar_bairros' => 0];
-
-        return view('clienteDelivery.enderecoEditNovo')
-            ->with('title', 'Editar Endere0Š4o')
-            ->with('endereco', $endereco)
-            ->with('bairros', $bairros)
-            ->with('config', $config);
-    }
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\ClienteDelivery;
+use App\Models\EnderecoDelivery;
+use App\Models\BairroDelivery;
+use App\Rules\CelularDup;
+use App\Models\DeliveryConfig;
+use App\Models\ProdutoFavoritoDelivery;
+
+class ClienteDeliveryController extends Controller
+{
+    public function __construct(){
+        $this->middleware(function ($request, $next) {
+            $value = session('user_logged');
+            if(!$value){
+                return redirect("/login");
+            }
+            return $next($request);
+        });
+    }
+
+    public function index(){
+        $clientes = ClienteDelivery::orderBy('id', 'desc')->paginate(20);
+        return view('clienteDelivery/list')
+            ->with('title', 'Clientes')
+            ->with('clientes', $clientes)
+            ->with('links', true);
+    }
+
+    public function favoritos($id){
+        $cliente = ClienteDelivery::find($id);
+        return view('clienteDelivery/favoritos')
+            ->with('title', 'Produtos favoritos')
+            ->with('cliente', $cliente)
+            ->with('favoritos', $cliente->favoritos);
+    }
+
+    public function push($id){
+        $favorito = ProdutoFavoritoDelivery::find($id);
+        return view('push/new')
+            ->with('pushJs', true)
+            ->with('titulo', $this->randomTitles())
+            ->with('mensagem', $this->randomMensagem($favorito->produto))
+            ->with('imagem', $favorito->produto->galeria[0]->path)
+            ->with('referencia', $favorito->produto->id)
+            ->with('cliente', $favorito->cliente->id." - ".$favorito->cliente->nome)
+            ->with('title', 'Nova Push');
+    }
+
+    private function randomTitles(){
+        $titles = [
+            'Oferta especial para vocï¿½ï¿½',
+            'Nï¿½0ï¿½0o perca isso',
+            'Nï¿½0ï¿½0o deixe de comprar'
+        ];
+        return $titles[rand(0,2)];
+    }
+
+    private function randomMensagem($produto){
+        $messages = [
+            'Seu produto favorito '.$produto->produto->nome . ' estï¿½ï¿½ te aguardando',
+            $produto->produto->nome . ' seu produto favorito com a gente',
+            'Hoje ï¿½ï¿½ dia de comprar seu produto favorito '.$produto->produto->nome,
+        ];
+        return $messages[rand(0,2)];
+    }
+
+    public function pesquisa(Request $request){
+        $pesquisa = $request->input('pesquisa');
+        $clientes = ClienteDelivery::where('nome', 'LIKE', "%$pesquisa%")->get();
+        return view('clienteDelivery/list')
+            ->with('clientes', $clientes)
+            ->with('title', 'Filtro Clientes');
+    }
+
+    public function edit($id){
+        $cliente = ClienteDelivery::where('id', $id)->first();
+        return view('clienteDelivery/register')
+            ->with('title', 'Editar Cliente')
+            ->with('cliente', $cliente);
+    }
+
+    public function delete($id){
+        $cliente = ClienteDelivery::where('id', $id)->first();
+        if($cliente->delete()){
+            session()->flash("mensagem_sucesso", "Cliente removido com sucesso!");
+        }else{
+            session()->flash('mensagem_erro', 'Erro ao remover cliente!');
+        }
+        return redirect('/clientesDelivery');
+    }
+
+    private function apenasDigitos($valor){
+        return preg_replace('/\D+/', '', $valor ?? '');
+    }
+
+    public function update(Request $request){
+        $cliente = ClienteDelivery::where('id', $request->id)->first();
+        if(!$cliente){
+            session()->flash('mensagem_erro', 'Cliente nÃ£o encontrado!');
+            return redirect('/clientesDelivery');
+        }
+        $this->_validate($request, $cliente->celular);
+
+        // Grava somente dÃ­gitos â€” evita divergÃªncia com o login do webapp
+        $celular = $this->apenasDigitos($request->celular);
+        $email = strtolower(trim($request->email ?? ''));
+
+        $cliente->celular = $celular;
+        $cliente->email = $email;
+        $cliente->nome = $request->nome;
+        $cliente->sobre_nome = $request->sobre_nome;
+
+        if($cliente->save()){
+            session()->flash("mensagem_sucesso", "Cliente editado com sucesso!");
+        }else{
+            session()->flash('mensagem_erro', 'Erro ao editar cliente!');
+        }
+        return redirect('/clientesDelivery');
+    }
+
+    public function pedidos($id){
+        $cliente = ClienteDelivery::where('id', $id)->first();
+        $temp = $cliente->pedidos;
+        $pedidos = [];
+        foreach($temp as $p){
+            if($p->valor_total > 0){
+                array_push($pedidos, $p);
+            }
+        }
+        return view('clienteDelivery/vendas')
+            ->with('title', 'Pedidos de Cliente')
+            ->with('cliente', $cliente)
+            ->with('pedidos', $pedidos);
+    }
+
+    public function enderecos($id){
+        $cliente = ClienteDelivery::where('id', $id)->first();
+        return view('clienteDelivery/enderecos')
+            ->with('title', 'Endereï¿½0ï¿½4os do Cliente')
+            ->with('cliente', $cliente);
+    }
+
+    public function enderecoEdit($id){
+        $endereco = EnderecoDelivery::where('id', $id)->first();
+        $bairros = BairroDelivery::orderBy('nome')->get();
+        $config = DeliveryConfig::first();
+        return view('clienteDelivery/enderecoEdit')
+            ->with('title', 'Editar endereï¿½0ï¿½4o')
+            ->with('bairros', $bairros)
+            ->with('config', $config)
+            ->with('endereco', $endereco);
+    }
+
+    public function enderecosMap($id){
+        $endereco = EnderecoDelivery::where('id', $id)->first();
+        $config = DeliveryConfig::first();
+        return view('clienteDelivery/enderecoMap')
+            ->with('title', 'ver Mapa')
+            ->with('mapJs', true)
+            ->with('config', $config)
+            ->with('endereco', $endereco);
+    }
+
+    public function updateEndereco(Request $request){
+        $end = EnderecoDelivery::where('id', $request->id)->first();
+        $this->_validateEnd($request);
+
+        $end->rua = $request->rua;
+        $end->numero = $request->numero;
+        $end->bairro = $request->bairro ?? '';
+        $end->referencia = $request->referencia;
+        $end->bairro_id = $request->bairro_id;
+        $end->latitude = $request->latitude ?? '';
+        $end->longitude = $request->longitude ?? '';
+
+        if($end->save()){
+            session()->flash("mensagem_sucesso", "Endereï¿½0ï¿½4o editado com sucesso!");
+        }else{
+            session()->flash('mensagem_erro', 'Erro ao editar endereï¿½0ï¿½4o!');
+        }
+        return redirect('clientesDelivery/enderecos/'.$end->cliente->id);
+    }
+
+    // =============================================
+    // Mï¿½0ï¿½7TODOS PARA ADICIONAR ENDEREï¿½0ï¿½5O (COM SEQUENCIAL)
+    // =============================================
+
+    public function enderecosCreate($cliente_id)
+    {
+        $cliente = ClienteDelivery::findOrFail($cliente_id);
+        $bairros = BairroDelivery::orderBy('nome')->get();
+
+        return view('clienteDelivery.enderecosCreate')
+            ->with('title', 'Adicionar Endereï¿½0ï¿½4o')
+            ->with('cliente', $cliente)
+            ->with('bairros', $bairros);
+    }
+
+    public function enderecosStore(Request $request)
+    {
+        $request->validate([
+            'cliente_id' => 'required|exists:cliente_deliveries,id',
+            'rua'        => 'required|string|max:50',
+            'numero'     => 'required|string|max:10',
+            'bairro_id'  => 'required|integer',
+            'referencia' => 'nullable|string|max:30',
+        ]);
+
+        // Define o prï¿½ï¿½ximo nï¿½ï¿½mero sequencial do endereï¿½0ï¿½4o para o cliente
+        $ultimo = EnderecoDelivery::where('cliente_id', $request->cliente_id)
+            ->orderBy('id_endere', 'desc')
+            ->first();
+
+        $proximoSequencial = $ultimo ? $ultimo->id_endere + 1 : 1;
+
+        EnderecoDelivery::create([
+            'cliente_id' => $request->cliente_id,
+            'rua'        => $request->rua,
+            'numero'     => $request->numero,
+            'bairro'     => $request->bairro ?? '',
+            'bairro_id'  => $request->bairro_id,
+            'referencia' => $request->referencia ?? '',
+            'latitude'   => $request->latitude ?? '',
+            'longitude'  => $request->longitude ?? '',
+            'id_endere'  => $proximoSequencial,
+        ]);
+
+        session()->flash('mensagem_sucesso', 'Endereï¿½0ï¿½4o adicionado com sucesso!');
+
+        return redirect('/clientesDelivery/enderecos/' . $request->cliente_id);
+    }
+
+        private function _validate(Request $request, $celularAnterior){
+        $digits = preg_replace('/\D+/', '', $request->celular ?? '');
+        $digitsAnterior = preg_replace('/\D+/', '', $celularAnterior ?? '');
+
+        $rules = [
+            'nome' => 'required|max:30',
+            'sobre_nome' => 'required|max:30',
+            'celular' => ['required', function ($attribute, $value, $fail) use ($digits) {
+                if(strlen($digits) < 10 || strlen($digits) > 11){
+                    $fail('Celular deve ter DDD + nÃºmero (10 ou 11 dÃ­gitos). Ex: (43) 99999-9999');
+                }
+            }, $digits == $digitsAnterior ? null : new CelularDup],
+            'email' => 'required|max:50|email',
+        ];
+        $messages = [
+            'nome.required' => 'O campo nome Ã© obrigatÃ³rio.',
+            'nome.max' => 'MÃ¡ximo de 30 caracteres',
+            'sobre_nome.required' => 'O campo sobre nome Ã© obrigatÃ³rio.',
+            'sobre_nome.max' => 'MÃ¡ximo de 30 caracteres',
+            'celular.required' => 'O campo celular Ã© obrigatÃ³rio.',
+            'email.required' => 'O campo e-mail Ã© obrigatÃ³rio.',
+            'email.max' => 'MÃ¡ximo de 50 caracteres',
+            'email.email' => 'E-mail invÃ¡lido (ex: nome@gmail.com)',
+        ];
+        // CelularDup rule receives original - merge digits for uniqueness check
+        $request->merge(['celular' => $digits]);
+        $this->validate($request, $rules, $messages);
+    }
+
+    public function alterarStatus($id){
+        $cliente = ClienteDelivery::find($id);
+        if(!$cliente){
+            session()->flash('mensagem_erro', 'Cliente nÃ£o encontrado!');
+            return redirect('/clientesDelivery');
+        }
+        // 1 = ativo (pode logar no webapp) | 0 = inativo
+        $cliente->ativo = $cliente->ativo ? 0 : 1;
+        if($cliente->save()){
+            $lbl = $cliente->ativo ? 'ATIVADO' : 'DESATIVADO';
+            session()->flash("mensagem_sucesso", "Cliente $cliente->nome $lbl com sucesso!");
+        }else{
+            session()->flash('mensagem_erro', 'Erro ao alterar status!');
+        }
+        return redirect('/clientesDelivery');
+    }
+
+    public function alterarSenha($id){
+        $cliente = ClienteDelivery::find($id);
+        return view('clienteDelivery/alterar_senha')
+            ->with('title', 'Alterar senha')
+            ->with('cliente', $cliente);
+    }
+
+        public function alterarSenhaStore(Request $request){
+        $senha = (string)($request->senha ?? '');
+        $repitaSenha = (string)($request->repita_senha ?? '');
+
+        if(strlen($senha) < 4){
+            session()->flash('mensagem_erro', 'Digite a senha (mÃ­nimo 4 caracteres)!');
+            return redirect()->back();
+        }
+
+        if($senha !== $repitaSenha){
+            session()->flash('mensagem_erro', 'Senhas nÃ£o coincidem!');
+            return redirect()->back();
+        }
+
+        $cliente = ClienteDelivery::find($request->id);
+        if(!$cliente){
+            session()->flash('mensagem_erro', 'Cliente nÃ£o encontrado!');
+            return redirect('/clientesDelivery');
+        }
+
+        // Mesmo algoritmo do login do webapp (md5)
+        $cliente->senha = md5($senha);
+        $cliente->save();
+
+        session()->flash("mensagem_sucesso", "Senha de cliente $cliente->nome alterada! O cliente jÃ¡ pode entrar no webapp com a nova senha.");
+        return redirect('/clientesDelivery');
+    }
+
+public function editarEndereco($id)
+    {
+        $endereco = EnderecoDelivery::where('id', $id)->first();
+        $bairros = BairroDelivery::orderBy('nome')->get();
+        $config = DeliveryConfig::first() ?? (object)['usar_bairros' => 0];
+
+        return view('clienteDelivery.enderecoEditNovo')
+            ->with('title', 'Editar Endereï¿½0ï¿½4o')
+            ->with('endereco', $endereco)
+            ->with('bairros', $bairros)
+            ->with('config', $config);
+    }
 }

@@ -334,6 +334,14 @@ class PedidoDeliveryController extends Controller
 
 		$pedido->save();
 
+		// Ao APROVAR: itens ficam pendentes para a cozinha (status = 0)
+		if($tipo == 'ap'){
+			foreach($pedido->itens as $item){
+				$item->status = false;
+				$item->save();
+			}
+		}
+
 		$observacao = "Pedido: " . $pedido->id . ", Cliente: " . $pedido->cliente->nome . " " 
 		.$pedido->cliente->sobre_nome .
 		($pedido->endereco_id !=  NULL ? 
@@ -1132,6 +1140,12 @@ class PedidoDeliveryController extends Controller
 		$pedido->data_registro = date('Y-m-d H:i:s');
 		$pedido->save();
 
+		// Itens ficam pendentes para a cozinha (status = 0)
+		foreach($pedido->itens as $item){
+			$item->status = false;
+			$item->save();
+		}
+
 		session()->flash('mensagem_sucesso', 'Pedido realizado!');
 
 		echo "<script>window.open('". getenv('PATH_URL') . '/pedidosDelivery/print/' . $pedido->id ."', '_blank');</script>";
@@ -1217,4 +1231,112 @@ class PedidoDeliveryController extends Controller
 		->with('tipo', $tipo)
 		->with('config', $config);
 	}
+
+	/**
+	 * Itens do pedido delivery para o PDV (apontar por número)
+	 * GET /pedidosDelivery/itensParaFrenteCaixa?cod=ID
+	 */
+	public function itensParaFrenteCaixa(Request $request)
+	{
+		$cod = (int) $request->cod;
+		if ($cod <= 0) {
+			return response()->json(['erro' => 'Informe o número do pedido'], 400);
+		}
+
+		$pedido = PedidoDelivery::with(['itens.sabores', 'itens.itensAdicionais', 'itens.produto.produto', 'cliente', 'endereco'])
+			->where('id', $cod)
+			->first();
+
+		if (!$pedido) {
+			return response()->json(['erro' => 'Pedido não encontrado'], 404);
+		}
+
+		if (count($pedido->itens) === 0) {
+			return response()->json(['erro' => 'Pedido sem itens'], 404);
+		}
+
+		$itens = $this->addAtributes($pedido->itens);
+
+		// taxa de entrega
+		$valorEntrega = 0;
+		if ($pedido->endereco_id) {
+			try {
+				$semFrete = method_exists($pedido, 'somaItensSemFrete') ? (float) $pedido->somaItensSemFrete() : 0;
+				$total = method_exists($pedido, 'somaItens') ? (float) $pedido->somaItens() : (float) $pedido->valor_total;
+				$valorEntrega = max(0, round($total - $semFrete + (float)($pedido->desconto ?? 0), 2));
+			} catch (\Exception $e) {
+				$valorEntrega = 0;
+			}
+			if ($valorEntrega <= 0) {
+				try {
+					$config = \App\Models\DeliveryConfig::first();
+					$valorEntrega = $config ? (float) $config->valor_entrega : 0;
+				} catch (\Exception $e) {}
+			}
+		}
+
+		$clienteNome = '';
+		if ($pedido->cliente) {
+			$clienteNome = trim(($pedido->cliente->nome ?? '') . ' ' . ($pedido->cliente->sobre_nome ?? ''));
+		}
+
+		$obs = 'Pedido Delivery #' . $pedido->id;
+		if ($clienteNome) {
+			$obs .= ' | Cliente: ' . $clienteNome;
+		}
+		if ($pedido->endereco_id && $pedido->endereco) {
+			$obs .= ' | ' . ($pedido->endereco->rua ?? '') . ', ' . ($pedido->endereco->numero ?? '');
+		}
+		if (!empty($pedido->observacao)) {
+			$obs .= ' | OBS: ' . $pedido->observacao;
+		}
+
+		return response()->json([
+			'pedido_id' => $pedido->id,
+			'itens' => $itens,
+			'valor_entrega' => $valorEntrega,
+			'desconto' => (float) ($pedido->desconto ?? 0),
+			'observacao' => $obs,
+			'cliente' => $clienteNome,
+			'troco_para' => (float) ($pedido->troco_para ?? 0),
+			'forma_pagamento' => $pedido->forma_pagamento ?? '',
+		]);
+	}
+
+
+
+
+	public function listaParaPdv()
+	{
+		try {
+			$pedidos = PedidoDelivery::with(['cliente', 'itens'])
+				->where('valor_total', '>', 0)
+				->where(function($q){
+					$q->whereIn('estado', ['nv', 'ap', 'rp', 'novo', 'aprovado'])
+					  ->orWhereNull('estado');
+				})
+				->orderBy('id', 'desc')
+				->limit(100)
+				->get();
+			$lista = [];
+			foreach ($pedidos as $p) {
+				$cliente = '';
+				if ($p->cliente) {
+					$cliente = trim(($p->cliente->nome ?? '') . ' ' . ($p->cliente->sobre_nome ?? ''));
+				}
+				$lista[] = [
+					'id' => $p->id,
+					'cliente' => $cliente,
+					'valor_total' => (float) $p->valor_total,
+					'estado' => $p->estado,
+					'itens_count' => $p->itens ? count($p->itens) : 0,
+				];
+			}
+			return response()->json($lista);
+		} catch (\Exception $e) {
+			return response()->json(['erro' => $e->getMessage()], 500);
+		}
+	}
+
+	
 }

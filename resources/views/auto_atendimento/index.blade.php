@@ -126,7 +126,14 @@
 					<div class="card border med-blog">
 						<div class="card-header p-0">
 							<a href="/atendimento/cardapio/{{$c->id}}">
-								<img style="height: 200px; width: 100%; border-radius: 5px;" class="card-img-bottom" src="imagens_categorias/{{$c->path}}" alt="Card image cap">
+								@if(!empty($c->path))
+								<img loading="lazy" style="height: 200px; width: 100%; border-radius: 5px; object-fit: cover;" class="card-img-bottom" src="/imagens_categorias/{{$c->path}}" alt="{{$c->nome}}">
+								@else
+								<div class="delivery-no-photo" style="height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">CATEGORIA SEM FOTO</span>
+						</div>
+								@endif
 							</a>
 						</div>
 						<div class="card-body border-top-0">

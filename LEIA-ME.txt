@@ -1,0 +1,16 @@
+Adicionais Delivery — tela única
+================================
+Em /deliveryComplemento agora:
+- Cadastrar, editar, listar e excluir na MESMA tela
+- Busca e filtro por categoria
+- Campos: nome, categoria, valor, qtd mínima, qtd máxima
+- /new e /edit redirecionam para a listagem
+
+Arquivos:
+  resources/views/complementoDelivery/list.blade.php
+  app/Http/Controllers/DeliveryComplementoController.php
+  app/Models/ComplementoDelivery.php
+
+Se ainda não rodou as colunas min/max:
+ALTER TABLE complemento_deliveries ADD COLUMN quantidade_minima INT NOT NULL DEFAULT 0;
+ALTER TABLE complemento_deliveries ADD COLUMN quantidade_maxima INT NOT NULL DEFAULT 10;

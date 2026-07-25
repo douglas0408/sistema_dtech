@@ -29,9 +29,12 @@
 						@endif>
 						@if(count($p->galeria) > 0)
 						<img loading="lazy" src="/imagens_produtos/{{$p->galeria[0]->path}}" 
-						alt="" style="height: 300px; width: 100%;" class="img-fluid" />
+						alt="" style="height: 300px; width: 100%; object-fit: cover;" class="img-fluid" />
 						@else
-						<img style="height: 300px; width: 100%" src="/imagens/sem-imagem.png"  class="img-fluid" >
+<div class="delivery-no-photo" style="height:300px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
+						</div>
 						@endif
 
 						<?php $ativo = true; ?>

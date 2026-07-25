@@ -1,244 +1,299 @@
 @extends('default.layout')
 @section('content')
 
-<div class="card card-custom gutter-b">
+@php
+	$qNovos = count($pedidosNovo ?? []);
+	$qAprov = count($pedidosAprovado ?? []);
+	$qRecus = count($pedidosRecusado ?? []);
+	$qRepro = count($pedidosReprovaco ?? []);
+	$qFinal = count($pedidosFinalizado ?? []);
+	$qTotal = $qNovos + $qAprov + $qRecus + $qRepro + $qFinal;
+@endphp
+
+<style>
+.dl-wrap{padding:4px 6px 24px;}
+.dl-hero{
+	background:linear-gradient(135deg,#1B1D29 0%,#2A2E45 55%,#3699FF 160%);
+	border-radius:16px;color:#fff;padding:20px 24px;margin-bottom:16px;
+	display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.dl-hero h3{margin:0;font-weight:800;font-size:22px;}
+.dl-hero p{margin:4px 0 0;opacity:.85;font-size:13px;}
+.dl-hero .actions{display:flex;gap:8px;flex-wrap:wrap;}
+.dl-hero .btn{border-radius:10px;font-weight:700;}
+.dl-filter{
+	background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:14px 16px;margin-bottom:16px;
+	box-shadow:0 2px 10px rgba(0,0,0,.03);
+}
+.dl-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;}
+@media(max-width:1200px){.dl-stats{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:768px){.dl-stats{grid-template-columns:repeat(2,1fr);}}
+.dl-stat{
+	background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:14px 16px;
+	box-shadow:0 2px 10px rgba(0,0,0,.03);cursor:pointer;transition:.15s;
+	text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.dl-stat:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08);}
+.dl-stat .label{font-size:11px;font-weight:700;color:#7E8299;text-transform:uppercase;letter-spacing:.4px;text-align:center;width:100%;}
+.dl-stat .value{font-size:20px;font-weight:800;color:#1B1D29;margin-top:4px;text-align:center;width:100%;}
+.dl-stat .money{font-size:12px;font-weight:600;color:#3F4254;margin-top:2px;text-align:center;}
+.dl-stat .count{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:800;text-align:center;}
+.dl-stat.novos .count{background:#E1F0FF;color:#3699FF;}
+.dl-stat.aprovados .count{background:#C9F7F5;color:#1BC5BD;}
+.dl-stat.recusados .count{background:#FFF4DE;color:#FFA800;}
+.dl-stat.reprovados .count{background:#FFE2E5;color:#F64E60;}
+.dl-stat.finalizados .count{background:#EEE5FF;color:#8950FC;}
+.dl-stat.carrinho .count{background:#E4E6EF;color:#3F4254;}
+.dl-stat.active{border-color:#3699FF;box-shadow:0 0 0 3px rgba(54,153,255,.15);}
 
 
-	<div class="card-body">
+.dl-panel{display:none;}
+.dl-panel.active{display:block;}
 
-		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.dl-card{
+	background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:14px 16px;
+	box-shadow:0 2px 10px rgba(0,0,0,.03);transition:.15s;text-decoration:none!important;color:inherit;
+	display:block;height:100%;
+}
+.dl-card:hover{border-color:#3699FF;box-shadow:0 8px 20px rgba(54,153,255,.12);transform:translateY(-2px);}
+.dl-card .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.dl-card .id{font-weight:800;font-size:15px;color:#1B1D29;}
+.dl-card .hora{font-size:12px;font-weight:700;color:#7E8299;background:#F3F6F9;padding:3px 8px;border-radius:8px;}
+.dl-card .cliente{font-size:14px;font-weight:700;color:#3F4254;margin-bottom:6px;}
+.dl-card .valor{font-size:18px;font-weight:800;color:#1BC5BD;}
+.dl-card .meta{font-size:12px;color:#7E8299;margin-top:6px;}
+.dl-empty{
+	background:#fff;border:1px dashed #D1D5DB;border-radius:14px;padding:28px;text-align:center;color:#7E8299;
+}
+.dl-empty i{font-size:32px;display:block;margin-bottom:8px;opacity:.5;}
+</style>
 
+<div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+	<div class="container @if(getenv('ANIMACAO')) animate__animated @endif animate__fadeIn">
+		<div class="dl-wrap">
 
-			<form method="get" action="/pedidosDelivery/filtro">
-				<div class="row align-items-center">
-
-
-					<div class="form-group col-lg-3 col-md-4 col-sm-6">
-						<label class="col-form-label">Data Inicial</label>
-						<div class="">
-							<div class="input-group date">
-								<input type="text" name="data_inicial" class="form-control" readonly value="{{{isset($dataInicial) ? $dataInicial : ''}}}" id="kt_datepicker_3" />
-								<div class="input-group-append">
-									<span class="input-group-text">
-										<i class="la la-calendar"></i>
-									</span>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<div class="form-group col-lg-3 col-md-4 col-sm-6">
-						<label class="col-form-label">Data Final</label>
-						<div class="">
-							<div class="input-group date">
-								<input type="text" name="data_final" class="form-control" readonly value="{{{isset($dataFinal) ? $dataFinal : ''}}}" id="kt_datepicker_3" />
-								<div class="input-group-append">
-									<span class="input-group-text">
-										<i class="la la-calendar"></i>
-									</span>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					
-
-					<div class="col-lg-2 col-xl-2 mt-2 mt-lg-0">
-						<button style="margin-top: 15px;" class="btn btn-light-primary px-6 font-weight-bold">Pesquisa</button>
-					</div>
+			<div class="dl-hero">
+				<div>
+					<h3><i class="la la-motorcycle"></i> Pedidos Delivery</h3>
+					<p>{{ $tipo ?? 'Acompanhe e organize os pedidos do dia' }} · Total: <strong>{{ $qTotal }}</strong></p>
 				</div>
-			</form>
-			<br>
-			<h2>{{$tipo}}</h2>
-
-			<a target="_blank" href="{{$rota}}" class="btn btn-lg btn-info">
-				<i class="la la-map"></i>
-				Ver no Mapa
-			</a>
-			<h4>Total de Pedidos: <strong class="text-info">
-				{{
-					count($pedidosNovo) + count($pedidosAprovado) +
-					count($pedidosRecusado) + count($pedidosReprovaco) + 
-					count($pedidosFinalizado)
-
-				}}
-			</strong></h4>
-
-
-
-			<div class="col-lg-12 col-xl-12">
-				<div class="row">
-
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-primary">Valor de Pedidos Novos: R$ {{number_format($somaNovos, 2, ',', '.')}}</span>
-					</div>
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-success">Valor de Pedidos Aprovados: R$ {{number_format($somaAprovados, 2, ',', '.')}}</span>
-					</div>
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-warning">Valor de Pedidos Recusados: R$ {{number_format($somaRecusados, 2, ',', '.')}}</span>
-					</div>
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-danger">Valor de Pedidos Reprovados: R$ {{number_format($somaReprovados, 2, ',', '.')}}</span>
-					</div>
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-info">Valor de Pedidos Finalizados: R$ {{number_format($somaFinalizados, 2, ',', '.')}}</span>
-					</div>
-					<div class="col-lg-6 col-xl-4 col-sm-6 col-md-6 col-12">
-						<span style="width: 100%; margin-top: 5px;" class="label label-xl label-inline label-light-dark">Carrinho: R$ {{number_format($carrinho, 2, ',', '.')}}</span>
-					</div>
-
+				<div class="actions">
+					<a target="_blank" href="{{ $rota }}" class="btn btn-light-info">
+						<i class="la la-map"></i> Ver no Mapa
+					</a>
+					<a href="/pedidosDelivery/frente" class="btn btn-success">
+						<i class="la la-plus"></i> Novo pedido
+					</a>
 				</div>
-
 			</div>
-			<br>
 
-
-			<div class="col-lg-12 col-xl-12">
-				<div class="accordion accordion-toggle-arrow" id="accordionExample1">
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseOne1">
-								Pedidos Novos <i class="la la-angle-double-down"></i>
+			<div class="dl-filter">
+				<form method="get" action="/pedidosDelivery/filtro">
+					<div class="row align-items-end">
+						<div class="form-group col-lg-3 col-md-4 col-sm-6 mb-md-0 mb-3">
+							<label class="font-weight-bold">Data inicial</label>
+							<div class="input-group date">
+								<input type="text" name="data_inicial" class="form-control" readonly value="{{ isset($dataInicial) ? $dataInicial : '' }}" id="kt_datepicker_3">
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="la la-calendar"></i></span>
+								</div>
 							</div>
 						</div>
-						<div id="collapseOne1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(count($pedidosNovo) > 0)
-								@foreach($pedidosNovo as $p)
-
-								<a style="margin-top: 5px;" href="/pedidosDelivery/verPedido/{{$p->id}}" class="btn btn-primary">
-									Pedido N: {{$p->id}}, Cliente: {{$p->cliente->nome}}, Valor do pedido R$ 
-									{{number_format($p->somaItens(), 2, ',', '.')}}, 
-									Horario: {{ \Carbon\Carbon::parse($p->data_registro)->format('H:i:s')}}
-								</a>
-								@endforeach
-								@else
-								<h5>Nenhum pedido neste estado!</h5>
-								@endif
+						<div class="form-group col-lg-3 col-md-4 col-sm-6 mb-md-0 mb-3">
+							<label class="font-weight-bold">Data final</label>
+							<div class="input-group date">
+								<input type="text" name="data_final" class="form-control" readonly value="{{ isset($dataFinal) ? $dataFinal : '' }}" id="kt_datepicker_3">
+								<div class="input-group-append">
+									<span class="input-group-text"><i class="la la-calendar"></i></span>
+								</div>
 							</div>
 						</div>
-					</div>
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseTwo1">
-								Pedidos Aprovados <i class="la la-angle-double-down"></i>
-							</div>
-						</div>
-						<div id="collapseTwo1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(count($pedidosAprovado) > 0)
-								@foreach($pedidosAprovado as $p)
-
-								<a style="margin-top: 5px;" href="/pedidosDelivery/verPedido/{{$p->id}}" class="btn btn-light-success">
-									Pedido N: {{$p->id}}, Cliente: {{$p->cliente->nome}}, Valor R$ 
-									{{number_format($p->somaItens(), 2, ',', '.')}}, 
-									Horario: {{ \Carbon\Carbon::parse($p->data_registro)->format('H:i:s')}}
-								</a>
-
-								@endforeach
-								@else
-								<h5>Nenhum pedido neste estado!</h5>
-								@endif
-							</div>
+						<div class="col-lg-2 col-md-4 col-sm-6">
+							<button type="submit" class="btn btn-primary btn-block font-weight-bold">
+								<i class="la la-search"></i> Filtrar
+							</button>
 						</div>
 					</div>
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseThree1">
-								Pedidos Recusados <i class="la la-angle-double-down"></i>
-							</div>
-						</div>
-						<div id="collapseThree1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(count($pedidosRecusado) > 0)
-								@foreach($pedidosRecusado as $p)
+				</form>
+			</div>
 
-								<a style="margin-top: 5px;" href="/pedidosDelivery/verPedido/{{$p->id}}" class="btn btn-light-warning">
-									Pedido N: {{$p->id}}, Cliente: {{$p->cliente->nome}}, Valor R$ 
-									{{number_format($p->somaItens(), 2, ',', '.')}}, 
-									Horario: {{ \Carbon\Carbon::parse($p->data_registro)->format('H:i:s')}}
-								</a>
-
-								@endforeach
-								@else
-								<h5>Nenhum pedido neste estado!</h5>
-								@endif
-							</div>
-						</div>
-					</div>
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseFour1">
-								Pedidos Reprovados <i class="la la-angle-double-down"></i>
-							</div>
-						</div>
-						<div id="collapseFour1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(count($pedidosReprovaco) > 0)
-								@foreach($pedidosReprovaco as $p)
-								<a style="margin-top: 5px;" href="/pedidosDelivery/verPedido/{{$p->id}}" class="btn btn-light-danger">
-									Pedido N: {{$p->id}}, Cliente: {{$p->cliente->nome}}, Valor R$ 
-									{{number_format($p->somaItens(), 2, ',', '.')}}, 
-									Horario: {{ \Carbon\Carbon::parse($p->data_registro)->format('H:i:s')}}
-								</a>
-
-								@endforeach
-								@else
-								<h5>Nenhum pedido neste estado!</h5>
-								@endif
-							</div>
-						</div>
-					</div>
-
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseFive1">
-								Pedidos Finalizados <i class="la la-angle-double-down"></i>
-							</div>
-						</div>
-						<div id="collapseFive1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(count($pedidosFinalizado) > 0)
-								@foreach($pedidosFinalizado as $p)
-								<a style="margin-top: 5px;" href="/pedidosDelivery/verPedido/{{$p->id}}" class="btn btn-light-info">
-									Pedido N: {{$p->id}}, Cliente: {{$p->cliente->nome}}, Valor R$ 
-									{{number_format($p->somaItens(), 2, ',', '.')}}, 
-									Horario: {{ \Carbon\Carbon::parse($p->data_registro)->format('H:i:s')}}
-								</a>
-
-								@endforeach
-								@else
-								<h5>Nenhum pedido neste estado!</h5>
-								@endif
-							</div>
-						</div>
-					</div>
-
-					<div class="card">
-						<div class="card-header">
-							<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseSix1">
-								Pedidos do Carrinho/A Finalizar <i class="la la-angle-double-down"></i>
-							</div>
-						</div>
-						<div id="collapseSix1" class="collapse" data-parent="#accordionExample1">
-							<div class="card-body">
-								@if(!empty($carrinho))
-								<a href="/pedidosDelivery/verCarrinhos" class="btn btn-dark">
-									Ver carrinhos em aberto
-								</a>
-								@else
-								<h5>Nenhum carrinho em aberto!</h5>
-								@endif
-							</div>
-						</div>
-					</div>
-
+			<div class="dl-stats">
+				<div class="dl-stat novos" data-tab="novos" onclick="dlShowTab('novos')">
+					<div class="label">Novos</div>
+					<div class="value">R$ {{ number_format($somaNovos ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qNovos }} pedidos</span>
 				</div>
+				<div class="dl-stat aprovados" data-tab="aprovados" onclick="dlShowTab('aprovados')">
+					<div class="label">Aprovados</div>
+					<div class="value">R$ {{ number_format($somaAprovados ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qAprov }} pedidos</span>
+				</div>
+				<div class="dl-stat recusados" data-tab="recusados" onclick="dlShowTab('recusados')">
+					<div class="label">Recusados</div>
+					<div class="value">R$ {{ number_format($somaRecusados ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qRecus }} pedidos</span>
+				</div>
+				<div class="dl-stat reprovados" data-tab="reprovados" onclick="dlShowTab('reprovados')">
+					<div class="label">Reprovados</div>
+					<div class="value">R$ {{ number_format($somaReprovados ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qRepro }} pedidos</span>
+				</div>
+				<div class="dl-stat finalizados" data-tab="finalizados" onclick="dlShowTab('finalizados')">
+					<div class="label">Finalizados</div>
+					<div class="value">R$ {{ number_format($somaFinalizados ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qFinal }} pedidos</span>
+				</div>
+				<div class="dl-stat carrinho" data-tab="carrinho" onclick="dlShowTab('carrinho')">
+					<div class="label">Carrinho</div>
+					<div class="value">R$ {{ number_format($carrinho ?? 0, 2, ',', '.') }}</div>
+					<span class="count">em aberto</span>
+				</div>
+			</div>
+
+			{{-- NOVOS --}}
+			<div class="dl-panel active" id="panel-novos">
+				@if($qNovos > 0)
+				<div class="dl-grid">
+					@foreach($pedidosNovo as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">#{{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido novo neste período.</div>
+				@endif
+			</div>
+
+			{{-- APROVADOS --}}
+			<div class="dl-panel" id="panel-aprovados">
+				@if($qAprov > 0)
+				<div class="dl-grid">
+					@foreach($pedidosAprovado as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">#{{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido aprovado neste período.</div>
+				@endif
+			</div>
+
+			{{-- RECUSADOS --}}
+			<div class="dl-panel" id="panel-recusados">
+				@if($qRecus > 0)
+				<div class="dl-grid">
+					@foreach($pedidosRecusado as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">#{{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido recusado neste período.</div>
+				@endif
+			</div>
+
+			{{-- REPROVADOS --}}
+			<div class="dl-panel" id="panel-reprovados">
+				@if($qRepro > 0)
+				<div class="dl-grid">
+					@foreach($pedidosReprovaco as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">#{{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido reprovado neste período.</div>
+				@endif
+			</div>
+
+			{{-- FINALIZADOS --}}
+			<div class="dl-panel" id="panel-finalizados">
+				@if($qFinal > 0)
+				<div class="dl-grid">
+					@foreach($pedidosFinalizado as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">#{{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido finalizado neste período.</div>
+				@endif
+			</div>
+
+			{{-- CARRINHO --}}
+			<div class="dl-panel" id="panel-carrinho">
+				@if(!empty($carrinho))
+				<div class="dl-grid">
+					<a href="/pedidosDelivery/verCarrinhos" class="dl-card">
+						<div class="top">
+							<span class="id">Carrinhos em aberto</span>
+						</div>
+						<div class="cliente">Pedidos ainda não finalizados pelo cliente</div>
+						<div class="valor">R$ {{ number_format($carrinho, 2, ',', '.') }}</div>
+						<div class="meta">Clique para ver a lista de carrinhos</div>
+					</a>
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-shopping-cart"></i>Nenhum carrinho em aberto.</div>
+				@endif
 			</div>
 
 		</div>
 	</div>
 </div>
 
-@endsection	
+<script>
+function dlShowTab(name){
+	document.querySelectorAll('.dl-panel').forEach(function(p){ p.classList.remove('active'); });
+	document.querySelectorAll('.dl-tab').forEach(function(t){ t.classList.remove('active'); });
+	document.querySelectorAll('.dl-stat').forEach(function(s){ s.classList.remove('active'); });
+	var panel = document.getElementById('panel-' + name);
+	if(panel) panel.classList.add('active');
+	document.querySelectorAll('.dl-tab[data-tab="'+name+'"]').forEach(function(t){ t.classList.add('active'); });
+	document.querySelectorAll('.dl-stat[data-tab="'+name+'"]').forEach(function(s){ s.classList.add('active'); });
+}
+// abre na aba com mais urgência: novos, senão aprovados
+document.addEventListener('DOMContentLoaded', function(){
+	var prefer = 'novos';
+	if({{ $qNovos }} === 0 && {{ $qAprov }} > 0) prefer = 'aprovados';
+	dlShowTab(prefer);
+});
+</script>
+
+@endsection

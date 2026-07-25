@@ -607,32 +607,51 @@ class DeliveryController extends Controller
     }
 
     private function setaMascaraPhone($phone){
-        $n = substr($phone, 0, 2) . " ";
-        $n .= substr($phone, 2, 5)."-";
-        $n .= substr($phone, 7, 4);
-        return $n;
+        $d = preg_replace('/\D+/', '', $phone ?? '');
+        if(strlen($d) <= 10){
+            return substr($d, 0, 2) . ' ' . substr($d, 2, 4) . '-' . substr($d, 6, 4);
+        }
+        return substr($d, 0, 2) . ' ' . substr($d, 2, 5) . '-' . substr($d, 7, 4);
+    }
+
+    private function apenasDigitos($valor){
+        return preg_replace('/\D+/', '', $valor ?? '');
+    }
+
+    private function celularSqlNormalizado(){
+        // remove (, ), espaço, hífen e ponto do campo celular no SQL
+        return "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(celular,'(',''),')',''),' ',''),'-',''),'.','')";
     }
 
     public function autenticar(Request $request){
 
-        $mailPhone = $request->mail_phone;
-        $mailPhone = str_replace(" ", "", $mailPhone);
+        $mailPhone = trim($request->mail_phone ?? '');
         $senha = md5($request->senha);
         $cliente = null;
-        if(is_numeric($mailPhone)){
 
-            if(strlen($mailPhone) != 11){
-                session()->flash('message_erro_telefone', 'Digite o telefone seguindo este padrao de exemplo 43999998888 - 11 Digitos.');
+        if(strpos($mailPhone, '@') !== false){
+            // Login por e-mail
+            if(!filter_var($mailPhone, FILTER_VALIDATE_EMAIL)){
+                session()->flash('message_erro_telefone', 'Informe um e-mail válido (ex: nome@gmail.com).');
+                return redirect("/autenticar");
+            }
+            $cliente = ClienteDelivery::where('email', $mailPhone)
+            ->where('senha', $senha)
+            ->first();
+        }else{
+            // Login por telefone (aceita máscara ou só dígitos)
+            $digits = $this->apenasDigitos($mailPhone);
+            if(strlen($digits) < 10 || strlen($digits) > 11){
+                session()->flash('message_erro_telefone', 'Telefone inválido. Use DDD + número, ex: (43) 9999-9999 ou (43) 99999-9999.');
                 return redirect("/autenticar");
             }
 
-            $cliente = ClienteDelivery::where('celular', $mailPhone)
-            ->where('senha', $senha)
-            ->first();
-
-        }else{
-            $cliente = ClienteDelivery::where('email', $mailPhone)
-            ->where('senha', $senha)
+            $norm = $this->celularSqlNormalizado();
+            $cliente = ClienteDelivery::where('senha', $senha)
+            ->where(function($q) use ($digits, $norm){
+                $q->where('celular', $digits)
+                  ->orWhereRaw("$norm = ?", [$digits]);
+            })
             ->first();
         }
         if($cliente == null){
@@ -656,9 +675,7 @@ class DeliveryController extends Controller
 
             if($cliente->ativo == 0){
 
-                $celular = $cliente->celular;
-                $celular = str_replace("-", "", $celular);
-                $celular = str_replace(" ", "", $celular);
+                $celular = $this->apenasDigitos($cliente->celular);
                 if(getenv("AUTENTICACAO_SMS") == 1) $this->sendSms($celular, $cliente->token);
 
                 if(getenv("AUTENTICACAO_EMAIL") == 1) $this->sendEmailLink($cliente->email, $cliente->token);
@@ -686,9 +703,7 @@ class DeliveryController extends Controller
         ->first();
         $cod = rand(100000, 888888);
 
-        $celular = $cliente->celular;
-        $celular = str_replace(" ", "", $celular);
-        $celular = str_replace("-", "", $celular);
+        $celular = $this->apenasDigitos($cliente->celular);
         if(getenv("AUTENTICACAO_SMS") == 1) $this->sendSms($celular, $cod);
     // $this->sendEmailCod($cliente->email, $cod);
         if(getenv("AUTENTICACAO_EMAIL") == 1 && getenv("SERVIDOR_WEB") == 1) $this->sendEmailLink($cliente->email, $cod);
@@ -724,18 +739,18 @@ class DeliveryController extends Controller
 
     public function salvarRegistro(Request $request){
 
+        // Normaliza celular antes da validação/gravação
+        $celular = $this->apenasDigitos($request->celular);
+        $request->merge([
+            'celular' => $celular,
+            'email' => strtolower(trim($request->email ?? '')),
+        ]);
+
         $this->_validate($request);
         $cod = rand(100000, 888888);
         $request->merge([ 'senha' => md5($request->senha)]);
         $request->merge([ 'ativo' => false]);
         $request->merge([ 'token' => $cod]);
-
-        $celular = str_replace("(", "", $request->celular);
-        $celular = str_replace(")", "", $celular);
-        $celular = str_replace(" ", "", $celular);
-        $celular = str_replace("-", "", $celular);
-
-        $request->merge([ 'celular' => $celular]);
 
         $result = ClienteDelivery::create($request->all());
         if($result){
@@ -793,11 +808,12 @@ class DeliveryController extends Controller
 
     public function validaToken(Request $request){
         $token = $request->codToken;
-        $celular = $request->celular;
-
+        $celular = $this->apenasDigitos($request->celular);
         $validCelular = $celular;
+        $norm = $this->celularSqlNormalizado();
 
         $cliente = ClienteDelivery::where('celular', $validCelular)
+            ->orWhereRaw("$norm = ?", [$validCelular])
         ->first();
 
         if($cliente->token == $token){
@@ -827,7 +843,7 @@ class DeliveryController extends Controller
             'nome' => 'required|max:30',
             'sobre_nome' => 'required|max:30',
             'senha' => 'required|min:4|max:10|same:senha_confirma',
-            'celular' => ['required','min:13', 'max:15', new CelularDup],
+            'celular' => ['required', 'min:10', 'max:11', new CelularDup],
             'email' => ['required', 'max:50','email', new EmailDup],
             'senha_confirma' => 'required'
 
@@ -844,8 +860,8 @@ class DeliveryController extends Controller
             'senha.same' => 'Senhas não coincidem',
             'senha_confirma.required' => 'O campo confirma senha é obrigatório',
             'celular.required' => 'O campo celular é obrigatório.',
-            'celular.min' => 'Minimo de 15 caracteres',
-            'celular.max' => 'Maximo de 15 caracteres',
+            'celular.min' => 'Informe DDD + número',
+            'celular.max' => 'Telefone muito longo',
             'email.required' => 'O campo email é obrigatório.',
             'email.max' => 'Maximo de 50 caracteres',
             'email.email' => 'Email inválido'
@@ -860,24 +876,24 @@ class DeliveryController extends Controller
     }
 
     public function enviarSenha(Request $request){
-        $mailPhone = $request->mail_phone;
-
-        $mailPhone = str_replace(" ", "", $mailPhone);
-
+        $mailPhone = trim($request->mail_phone ?? '');
         $cliente = null;
-        if(is_numeric($mailPhone)){
 
-            if(strlen($mailPhone) != 11){
-                session()->flash('message_erro_telefone', 'Digite o telefone seguindo este padrao de exemplo 43999998888 - 11 Digitos.');
+        if(strpos($mailPhone, '@') !== false){
+            if(!filter_var($mailPhone, FILTER_VALIDATE_EMAIL)){
+                session()->flash('message_erro_telefone', 'Informe um e-mail válido.');
                 return redirect("/autenticar/esqueceu_a_senha");
             }
-
-            $cliente = ClienteDelivery::where('celular', $mailPhone)
-            ->first();
-
+            $cliente = ClienteDelivery::where('email', $mailPhone)->first();
         }else{
-            $cliente = ClienteDelivery::where('email', $mailPhone)
-            ->first();
+            $digits = $this->apenasDigitos($mailPhone);
+            if(strlen($digits) < 10 || strlen($digits) > 11){
+                session()->flash('message_erro_telefone', 'Telefone inválido. Ex: (43) 99999-9999');
+                return redirect("/autenticar/esqueceu_a_senha");
+            }
+            $norm = $this->celularSqlNormalizado();
+            $cliente = ClienteDelivery::whereRaw("$norm = ?", [$digits])->first();
+            $mailPhone = $digits; // SMS usa dígitos
         }
 
         if($cliente == null){

@@ -205,7 +205,7 @@
 											</td>
 											<td class="datatable-cell">
 												<span class="codigo" style="width: 100px;" id="id">
-													@if($i->status)
+													@if((int)$i->status === 1)
 													<span class="label label-xl label-inline label-light-success">OK</span>
 													@else
 													<span class="label label-xl label-inline label-light-danger">Pendente</span>
@@ -256,7 +256,7 @@
 														<i class="la la-trash"></i>				
 													</a>
 
-													@if(!$i->status)
+													@if((int)$i->status !== 1)
 													<a class="btn btn-success" onclick='swal("Atenção!", "Deseja marcar este item como concluido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/alterarStatus/{{ $i->id }}" }else{return false} })' href="#!">
 														<i class="la la-check"></i>				
 													</a>

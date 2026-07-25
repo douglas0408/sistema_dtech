@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class ItemPedido extends Model
 {
     protected $fillable = [
-        'pedido_id', 'produto_id', 'quantidade', 'status', 'tamanho_pizza_id', 'observacao', 'valor', 'impresso', 'usuario_id'
+        'pedido_id', 'produto_id', 'quantidade', 'status', 'tamanho_pizza_id', 'observacao', 'valor', 'impresso', 'usuario_id', 'enviado_producao', 'lote_producao'
     ];
 
     public function pedido(){

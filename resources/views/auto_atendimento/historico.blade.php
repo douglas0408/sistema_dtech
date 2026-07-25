@@ -45,7 +45,10 @@
 							@if(isset($i->produto->galeria[0]))
 							<img src="/imagens_produtos/{{$i->produto->galeria[0]->path}}" alt="..." class="img-responsive mini"/>
 							@else
-							<img src="/imgs/no_image.png" alt="..." class="img-responsive mini"/>
+							<div class="delivery-no-photo" style="height:60px;width:60px;gap:2px;padding:4px;">
+								<span class="delivery-no-photo-icon" style="font-size:16px;"><i class="fa fa-image"></i></span>
+								<span class="delivery-no-photo-text" style="font-size:7px;">SEM FOTO</span>
+							</div>
 							@endif
 
 						</div>

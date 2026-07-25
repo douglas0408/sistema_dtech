@@ -184,6 +184,8 @@ Route::group(['prefix' => '/pedidosDelivery'], function(){
 	Route::post('/sendPush', 'PedidoDeliveryController@sendPush');
 	Route::post('/sendPushWeb', 'PedidoDeliveryController@sendPushWeb');
 	Route::post('/sendSms', 'PedidoDeliveryController@sendSms');
+	Route::get('/listaParaPdv', 'PedidoDeliveryController@listaParaPdv');
+    Route::get('/itensParaFrenteCaixa', 'PedidoDeliveryController@itensParaFrenteCaixa');
 
 	//para frente de pedido
 	Route::get('/frente', 'PedidoDeliveryController@frente');
@@ -200,9 +202,8 @@ Route::group(['prefix' => '/pedidosDelivery'], function(){
 	Route::get('/getProdutoDelivery/{id}', 'PedidoDeliveryController@getProdutoDelivery');
 	Route::get('/frenteComPedidoFinalizar', 'PedidoDeliveryController@frenteComPedidoFinalizar');
 	Route::get('/removerCarrinho/{id}', 'PedidoDeliveryController@removerCarrinho');
-
 	Route::get('/mapa', 'PedidoDeliveryController@mapa');
-
+	Route::get('/itensParaFrenteCaixa', 'PedidoDeliveryController@itensParaFrenteCaixa');
 	
 });
 
@@ -307,6 +308,7 @@ Route::get('/app', 'PedidoRestController@apk');
 
 Route::group(['prefix' => 'pedidos'], function(){
 	Route::get('/', 'PedidoController@index');
+	Route::get('/emAbertoComandas', 'PedidoController@emAbertoComandas');
 	Route::post('/abrir', 'PedidoController@abrir');
 	Route::get('/ver/{id}', 'PedidoController@ver');
 	Route::get('/deleteItem/{id}', 'PedidoController@deleteItem');
@@ -315,6 +317,7 @@ Route::group(['prefix' => 'pedidos'], function(){
 	Route::get('/finalizar/{id}', 'PedidoController@finalizar');
 	Route::get('/itensPendentes', 'PedidoController@itensPendentes');
 	Route::post('/saveItem', 'PedidoController@saveItem');
+	Route::get('/confirmarProducao/{id}', 'PedidoController@confirmarProducao');
 
 	Route::get('/emAberto', 'PedidoController@emAberto');
 	Route::post('/sms', 'PedidoController@sms');
@@ -977,6 +980,9 @@ Route::group(['prefix' => 'frenteCaixa'],function(){
 	Route::post('/saveItemPedido', 'FrontBoxController@saveItemPedido');
 	Route::get('/deleteItemPedido/{item_id}', 'FrontBoxController@deleteItemPedido');
 	Route::get('/deletePedido/{item_id}', 'FrontBoxController@deletePedido');
+Route::get('/frenteCaixa/qz/certificate', 'FrontBoxController@qzCertificate');
+Route::post('/frenteCaixa/qz/sign', 'FrontBoxController@qzSign');
+Route::post('/frenteCaixa/qz/gerarCertificado', 'FrontBoxController@qzGerarCertificado');
 });
 
 
@@ -1068,11 +1074,20 @@ Route::group(['prefix' => 'devolucao'],function(){
 	
 });
 
+
+Route::group(['prefix' => 'configPedido'], function(){
+	Route::get('/', 'ConfigPedidoController@index');
+	Route::post('/save', 'ConfigPedidoController@save');
+});
+
 Route::group(['prefix' => 'controleCozinha'],function(){
 	Route::get('/controle/{tela?}', 'CozinhaController@index');
 	Route::get('/selecionar', 'CozinhaController@selecionar');
 	Route::get('/buscar', 'CozinhaController@buscar');
 	Route::get('/concluido', 'CozinhaController@concluido');
+	Route::get('/concluidoPedido', 'CozinhaController@concluidoPedido');
+	Route::get('/desfazer', 'CozinhaController@desfazer');
+	Route::post('/desfazer', 'CozinhaController@desfazer');
 });
 
 Route::group(['prefix' => 'graficos'],function(){
@@ -1297,6 +1312,7 @@ Route::group(['prefix' => 'telasPedido'], function(){
 Route::group(['prefix' => 'geraArquivo'], function(){
 	Route::get('/pedidos', 'GeraArquivoController@pedidos');
 	Route::get('/pedidosDelivery', 'GeraArquivoController@pedidosDelivery');
+	Route::get('/emAbertoComandas', 'PedidoController@emAbertoComandas');
 });
 
 Route::group(['prefix' => 'configEcommerce'], function(){

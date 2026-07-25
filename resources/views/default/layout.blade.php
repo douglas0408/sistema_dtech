@@ -995,11 +995,7 @@
 		@endif
 
 		<script src="/js/bootstrap-datepicker.pt-BR.min.js"></script>
-		<script src="/js/bootstrap-tour-standalone.js"></script>
-		@if($rotaAtiva == 'Financeiro')
-		<script src="/js/tour.js"></script>
-		@endif
-		@yield('javascript')
+@yield('javascript')
 		
 
 		<script>

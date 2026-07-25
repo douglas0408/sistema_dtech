@@ -89,9 +89,16 @@
 					<div @if(session('tamanho_pizza')['sabores'] == count($saboresIncluidos))style="opacity: 0.3" @endif class="gallery-demo" id="pizza_{{$p->produto->id}}">
 						@if(count($p->produto->galeria) > 0)
 						<img loading="lazy" src="/imagens_produtos/{{$p->produto->galeria[0]->path}}" 
-						alt="" style="height: 200px; width: 100%" class="img-fluid" />
+						alt="" style="height: 200px; width: 100%; object-fit: cover;" class="img-fluid" onerror="deliveryImgFail(this)" />
+						<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;height:200px;min-height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
+						</div>
 						@else
-						<img style="height: 200px; width: 100%" src="/imagens/sem-imagem.png" class="img-fluid" >
+<div class="delivery-no-photo" style="height:200px;min-height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
+						</div>
 						@endif
 
 						<h4 class="p-mask">{{$p->produto->produto->nome}} - 
@@ -176,9 +183,16 @@
 						<a href="#!">
 							@if(count($s['galeria']) > 0)
 							<img src="/imagens_produtos/{{$s['galeria'][0]->path}}" 
-							alt="" style="height: 200px; width: 100%" class="img-fluid" />
+							alt="" style="height: 200px; width: 100%; object-fit: cover;" class="img-fluid" onerror="deliveryImgFail(this)" />
+							<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;height:200px;min-height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
+						</div>
 							@else
-							<img style="height: 200px; width: 100%" src="/imagens/sem-imagem.png" class="img-fluid" >
+	<div class="delivery-no-photo" style="height:200px;min-height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
+						</div>
 							@endif
 
 

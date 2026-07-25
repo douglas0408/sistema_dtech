@@ -1,38 +1,23 @@
-<!--
-Author: W3layouts
-Author URL: http://w3layouts.com
-License: Creative Commons Attribution 3.0 Unported
-License URL: http://creativecommons.org/licenses/by/3.0/
--->
-
 <!DOCTYPE html>
-<html>
-
+<html lang="pt-BR">
 <head>
-	<title>{{$title}}</title>
-	<!-- Meta tag Keywords -->
+	<title>{{ $title }}</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta charset="UTF-8" />
-	<meta name="keywords"
-	content="" />
+	<meta name="keywords" content="" />
+
 	<script>
 		addEventListener("load", function () {
 			setTimeout(hideURLbar, 0);
 		}, false);
-
 		function hideURLbar() {
 			window.scrollTo(0, 1);
 		}
 	</script>
-	<!--// Meta tag Keywords -->
 
-	<!-- Custom-Files -->
 	<link rel="stylesheet" href="/cssboot/bootstrap.css">
-	<!-- Bootstrap-Core-CSS -->
 	<link href="/cssboot/css_slider.css" type="text/css" rel="stylesheet" media="all">
-	<!-- css slider -->
 	<link rel="stylesheet" href="/cssboot/style.css" type="text/css" media="all" />
-	<!-- Style-CSS -->
 	<link href="/cssboot/font-awesome.min.css" rel="stylesheet">
 
 	@if(isset($carrinho) || isset($historico))
@@ -43,423 +28,478 @@ License URL: http://creativecommons.org/licenses/by/3.0/
 	@if(isset($historico))
 	<link href="//maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
 	@endif
-	<!-- Font-Awesome-Icons-CSS -->
-	<!-- //Custom-Files -->
 
-	<!-- Web-Fonts -->
-	<link
-	href="//fonts.googleapis.com/css?family=Lato:100,100i,300,300i,400,400i,700,700i,900,900i&amp;subset=latin-ext"
-	rel="stylesheet">
-	<link
-	href="//fonts.googleapis.com/css?family=Barlow+Semi+Condensed:100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i"
-	rel="stylesheet">
+	<link href="//fonts.googleapis.com/css?family=Lato:300,400,700,900&amp;subset=latin-ext" rel="stylesheet">
+	<link href="//fonts.googleapis.com/css?family=Barlow+Semi+Condensed:400,500,600,700&amp;display=swap" rel="stylesheet">
 
 	<style type="text/css">
-		.cod{
+		:root {
+			--primary: #e74c3c;
+			--dark: #1a1a2e;
+			--gray: #6c757d;
+			--green: #28a745;
+		}
+		body {
+			font-family: 'Lato', sans-serif;
+		}
+		.cod {
 			width: 40px;
 			height: 40px;
 			text-align: center;
 			margin-left: -5px;
 		}
+
+		/* ===== TOPO ===== */
+		.brand-top {
+			background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+			padding: 20px 14px 16px;
+			text-align: center;
+		}
+		.brand-top .brand-name {
+			display: block;
+			font-family: 'Barlow Semi Condensed', 'Lato', sans-serif;
+			font-size: 24px;
+			font-weight: 700;
+			color: #fff;
+			letter-spacing: 1px;
+			text-transform: uppercase;
+			line-height: 1.25;
+			margin: 0;
+			word-break: break-word;
+		}
+		.brand-top .brand-actions {
+			margin-top: 12px;
+		}
+		.btn-login-modern {
+			display: inline-block;
+			background: var(--green);
+			color: #fff !important;
+			border-radius: 20px;
+			padding: 8px 20px !important;
+			font-weight: 700;
+			font-size: 12px;
+			text-transform: uppercase;
+			text-decoration: none;
+			letter-spacing: 0.4px;
+		}
+		.btn-login-modern:hover {
+			background: #218838;
+			color: #fff !important;
+			text-decoration: none;
+		}
+		.btn-logoff-modern {
+			display: inline-block;
+			background: #dc3545;
+			color: #fff !important;
+			border-radius: 20px;
+			padding: 8px 20px !important;
+			font-weight: 700;
+			font-size: 12px;
+			text-transform: uppercase;
+			text-decoration: none;
+			letter-spacing: 0.4px;
+		}
+		.btn-logoff-modern:hover {
+			background: #c82333;
+			color: #fff !important;
+			text-decoration: none;
+		}
+		@media (min-width: 768px) {
+			.brand-top {
+				padding: 24px 16px 18px;
+			}
+			.brand-top .brand-name {
+				font-size: 34px;
+				letter-spacing: 1.5px;
+			}
+		}
+
+		/* ===== MENU ===== */
+		.nav-modern {
+			background: #fff;
+			box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+			padding: 0;
+			position: sticky;
+			top: 0;
+			z-index: 1000;
+		}
+		.nav-modern .menu {
+			list-style: none;
+			margin: 0;
+			padding: 6px 8px;
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: center;
+			justify-content: center;
+			gap: 2px;
+			overflow-x: auto;
+			-webkit-overflow-scrolling: touch;
+			scrollbar-width: none;
+		}
+		.nav-modern .menu::-webkit-scrollbar {
+			display: none;
+		}
+		.nav-modern .menu li {
+			flex: 0 0 auto;
+		}
+		.nav-modern .menu li a {
+			display: block;
+			padding: 10px 12px;
+			color: var(--dark);
+			font-weight: 600;
+			font-size: 12px;
+			text-transform: uppercase;
+			letter-spacing: 0.3px;
+			text-decoration: none;
+			border-radius: 8px;
+			white-space: nowrap;
+			transition: all 0.2s;
+		}
+		.nav-modern .menu li a:hover {
+			background: var(--primary);
+			color: #fff;
+		}
+		@media (min-width: 768px) {
+			.nav-modern .menu {
+				flex-wrap: wrap;
+				padding: 8px 12px;
+				gap: 4px;
+			}
+			.nav-modern .menu li a {
+				padding: 8px 14px;
+				font-size: 13px;
+			}
+		}
+
+		/* ===== RODAPÉ ===== */
+		.footer-modern {
+			background: var(--dark);
+			color: #ccc;
+			padding: 16px 0 12px;
+			margin-top: 30px;
+			text-align: center;
+		}
+		.footer-modern .logo-footer {
+			display: block;
+			color: #fff;
+			font-size: 14px;
+			font-weight: 700;
+			text-decoration: none;
+			margin-bottom: 8px;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+		}
+		.footer-modern .contato-linha {
+			font-size: 12px;
+			color: #aaa;
+			margin-bottom: 10px;
+			line-height: 1.5;
+		}
+		.footer-modern .contato-linha .fa {
+			color: var(--primary);
+			margin-right: 4px;
+		}
+		.footer-modern .social-footer {
+			text-align: left;
+			max-width: 280px;
+			margin: 0 auto;
+		}
+		.footer-modern .social-footer a {
+			display: inline-flex;
+			width: 30px;
+			height: 30px;
+			align-items: center;
+			justify-content: center;
+			border-radius: 50%;
+			background: rgba(255,255,255,0.1);
+			color: #fff;
+			margin-right: 6px;
+			font-size: 13px;
+			transition: 0.2s;
+			text-decoration: none;
+		}
+		.footer-modern .social-footer a:hover {
+			background: var(--primary);
+		}
+		.cpy-modern {
+			background: #111;
+			color: #777;
+			text-align: center;
+			padding: 8px;
+			font-size: 11px;
+		}
+		.cpy-modern a {
+			color: var(--primary);
+		}
 	</style>
 
-	<!-- Colar OneSignal -->
+	<!-- OneSignal -->
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 	<script src="https://cdn.onesignal.com/sdks/OneSignalSDK.js" async=""></script>
-
 	<script>
 		window.OneSignal = window.OneSignal || [];
 		OneSignal.push(function() {
 			OneSignal.init({
 				appId: "<?php echo getenv('ONE_SIGNAL_APP_ID'); ?>",
 			});
-
 		});
 	</script>
-
-	<!-- Fim Colar OneSignal -->
-
-
-	<!-- Manter aqui -->
 	<script type="text/javascript">
-
 		window.OneSignal = window.OneSignal || [];
 		OneSignal.push(function() {
 			let path = window.location.protocol + '//' + window.location.host
 			let user = $('#user').val() ? $('#user').val() : 0;
-
 			OneSignal.getUserId().then(function(userId) {
-				let js = {
-					user: user,
-					token: userId
-				}
+				let js = { user: user, token: userId }
 				console.log(js)
 				console.log("OneSignal User ID:", userId);
 				$.get(path + '/autenticar/saveTokenWeb', js)
-				.done((res) => {
-					console.log(res)
-				})	
-				.fail((err) => {
-					console.log(err)
-				})		
+				.done((res) => { console.log(res) })
+				.fail((err) => { console.log(err) })
 			});
 		});
 	</script>
 
-	<!-- Fim manter aqui -->
+<style id="delivery-no-photo-css">
+.delivery-no-photo{
+	width:100%;height:100%;min-height:140px;
+	display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+	background:linear-gradient(145deg,#F4F6FB 0%,#E8ECF3 55%,#E0E5EE 100%);
+	color:#6B7280;text-align:center;padding:16px 12px;box-sizing:border-box;
+}
+.prod-card .img-wrap .delivery-no-photo,
+.cat-card .img-wrap .delivery-no-photo{
+	min-height:100%;aspect-ratio:1/1;
+}
+.delivery-no-photo-icon{font-size:34px;line-height:1;opacity:.55;color:#9CA3AF;}
+.delivery-no-photo-text{
+	font-size:12px;font-weight:800;letter-spacing:.7px;
+	text-transform:uppercase;color:#5E6278;line-height:1.2;
+}
+.delivery-no-photo-mini{
+	width:60px;height:60px;min-height:60px;gap:2px;padding:4px;border-radius:6px;
+}
+.delivery-no-photo-mini .delivery-no-photo-icon{font-size:16px;}
+.delivery-no-photo-mini .delivery-no-photo-text{font-size:7px;letter-spacing:.2px;}
+.gallery-demo .delivery-no-photo{min-height:200px;}
+.delivery-no-photo-fail{border:1px dashed #C4CADA;}
+.delivery-no-photo-fail .delivery-no-photo-text{
+	font-size:11px;letter-spacing:.4px;line-height:1.25;
+	display:block;max-width:90%;
+}
+.delivery-no-photo-text br{display:block;content:"";}
+</style>
 
-	<!-- //Web-Fonts -->
 </head>
 
 <body>
-	<!-- header -->
 
+	{{-- TOPO --}}
+	<div class="brand-top" id="home">
+		@if(isset($config) && !empty($config->nome_exibicao_web))
+		<h1 class="brand-name">{{ $config->nome_exibicao_web }}</h1>
+		@else
+		<h1 class="brand-name">Delivery</h1>
+		@endif
 
-	<header id="home">
-		<!-- top-bar -->
-		<div class="top-bar py-2 border-bottom">
-			<div class="container">
-				<div class="row middle-flex">
-					<div class="col-xl-7 col-md-5 top-social-agile mb-md-0 mb-1 text-lg-left text-center">
-						<div class="row">
-							<div class="col-xl-3 col-6 header-top_w3layouts">
-								<p class="text-da">
-									<span class="fa fa-map-marker mr-2"></span>@if(isset($config)){{$config->endereco}} @endif
-								</p>
-							</div>
-							<div class="col-xl-3 col-6 header-top_w3layouts">
-								<p class="text-da">
-									<span class="fa fa-phone mr-2"></span>+55 @if(isset($config)){{$config->telefone}}@endif
-								</p>
-							</div>
-							<div class="col-xl-6"></div>
-						</div>
-					</div>
-					<div class="col-xl-5 col-md-7 top-social-agile text-md-right text-center pr-sm-0 mt-md-0 mt-2">
-						<div class="row middle-flex">
-							<div class="col-lg-5 col-4 top-w3layouts p-md-0 text-right">
-								<!-- login -->
-
-								@if(session('cliente_log'))
-								<input type="hidden" value="{{session('cliente_log')['id']}}" id="user">
-								@endif
-
-
-								@if(!session('cliente_log'))
-								<a href="/autenticar" class="btn login-button-2 text-uppercase text-wh">
-									<span class="fa fa-sign-in mr-2"></span>Login</a>
-									@else
-									<a href="/autenticar/logoff" class="btn btn-danger text-uppercase text-wh">
-										<span class="fa fa-sign-out mr-2"></span>Logoff</a>
-										@endif
-										<!-- //login -->
-									</div>
-									<div class="col-lg-7 col-8 social-grid-w3">
-										<!-- social icons -->
-										<ul class="top-right-info">
-											<li>
-												<p></p>
-											</li>
-											@if(isset($config))
-											@if($config->link_face)
-											<li class="facebook-w3">
-												<a href="{{$config->link_face}}">
-													<span class="fa fa-facebook-f"></span>
-												</a>
-											</li>
-											@endif
-											@if($config->link_twiteer)
-											<li class="twitter-w3">
-												<a href="{{$config->link_twiteer}}">
-													<span class="fa fa-twitter"></span>
-												</a>
-											</li>
-											@endif
-											@if($config->link_google)
-											<li class="google-w3">
-												<a href="{{$config->link_google}}">
-													<span class="fa fa-google-plus"></span>
-												</a>
-											</li>
-											@endif
-											@if($config->link_instagram)
-											<li class="dribble-w3">
-												<a href="{{$config->link_instagram}}">
-													<span class="fa fa-instagram"></span>
-												</a>
-											</li>
-											@endif
-											@endif
-										</ul>
-										<!-- //social icons -->
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</header>
-			<!-- //top-bar -->
-
-			<!-- header 2 -->
-			<!-- navigation -->
-			<div class="main-top py-1">
-				<div class="container">
-					<div class="nav-content">
-						<!-- logo -->
-						<h1>
-
-							<a id="logo" class="logo" href="/">
-								<img src="/images/logo.png" alt="" class="img-fluid">
-								<span>{{$config->nomeExib(0)}}</span> {{$config->nomeExib(1)}}
-
-							</a>
-						</h1>
-						<!-- //logo -->
-						<!-- nav -->
-						<div class="nav_web-dealingsls">
-							<nav>
-								<label for="drop" class="toggle">Menu</label>
-								<input type="checkbox" id="drop" />
-								<ul class="menu">
-									<li><a href="/">INICIO</a></li>
-									<li><a href="/cardapio">CARDÁPIO</a></li>
-
-									<li><a href="/carrinho">CARRINHO</a></li>
-									<li><a href="/carrinho/historico">MEUS PEDIDOS</a></li>
-									<li><a href="/carrinho/cupons">CUPONS DE DESCONTO</a></li>
-									<li><a href="/info">MINHAS INFORMAÇÕES</a></li>
-
-								</ul>
-							</nav>
-						</div>
-						<!-- //nav -->
-					</div>
-				</div>
-			</div>
-			<!-- //navigation -->
-
-
-			<input type="hidden" name="" id="log" value="{{session('cliente_log') ? session('cliente_log')['id'] : 0}}">
-
-			@yield('content')
-
-			<footer>
-				<div class="container py-xl-4">
-					<div class="row footer-top">
-						<div class="col-lg-6 footer-grid_section_1its footer-text">
-							<!-- logo -->
-							<h2>
-								<a class="logo text-wh" href="/">
-									<img src="/images/logo.png" alt="" class="img-fluid"><span>{{$config->nomeExib(0)}}</span> {{$config->nomeExib(1)}} 
-
-								</a>
-							</h2>
-							<!-- //logo -->
-							<!-- <p class="mt-lg-4 mt-3 mb-lg-5 mb-4">Frase local</p> -->
-							<!-- social icons -->
-							<ul class="top-right-info">
-								<li>
-									<p></p>
-								</li>
-								@if(isset($config))
-								@if($config->link_face)
-								<li class="facebook-w3">
-									<a href="{{$config->link_face}}">
-										<span class="fa fa-facebook-f"></span>
-									</a>
-								</li>
-								@endif
-								@if($config->link_twiteer)
-								<li class="twitter-w3">
-									<a href="{{$config->link_twiteer}}">
-										<span class="fa fa-twitter"></span>
-									</a>
-								</li>
-								@endif
-								@if($config->link_google)
-								<li class="google-w3">
-									<a href="{{$config->link_google}}">
-										<span class="fa fa-google-plus"></span>
-									</a>
-								</li>
-								@endif
-								@if($config->link_instagram)
-								<li class="dribble-w3">
-									<a href="{{$config->link_instagram}}">
-										<span class="fa fa-instagram"></span>
-									</a>
-								</li>
-								@endif
-								@endif
-							</ul>
-							<!-- //social icons -->
-						</div>
-						<div class="col-lg-6 footer-grid_section_1its my-lg-0 my-sm-6 my-6">
-							<div class="footer-title">
-								<h3>Contato</h3>
-							</div>
-							<div class="footer-text mt-4">
-								@if(isset($config))
-								<p>Endereço: {{$config->endereco}}</p>
-								<p class="my-2">Telefone: +55 {{$config->telefone}}</p>
-								@endif
-								<!-- <p>Email: <a href="mailto:info@example.com">info@example.com</a></p> -->
-							</div>
-							<div class="footer-title mt-4 pt-md-2">
-								<h3>Formas de Pagamento</h3>
-							</div>
-							<ul class="list-unstyled payment-links mt-4">
-								<li>
-									<a href="#!"><img src="/images/pay2.png" alt=""></a>
-								</li>
-								<li>
-									<a href="#!"><img src="/images/pay5.png" alt=""></a>
-								</li>
-								<li>
-									<a href="#!"><img src="/images/pay1.png" alt=""></a>
-								</li>
-								<li>
-									<a href="#!"><img src="/images/pay4.png" alt=""></a>
-								</li>
-							</ul>
-						</div>
-
-					</div>
-				</div>
-			</footer>
-			<!-- //footer -->
-			<!-- copyright -->
-			<div class="cpy-right text-center py-3">
-            <p>© <?php echo date('Y'); ?> DTech | Desenvolvido por
-					<a href="https://dtechinformatica.com.br"> DTech Informática.</a>
-				</p>
-			</div>
-
-
-			<!-- //copyright -->
-			<!-- move top icon -->
-			<a href="#home" class="move-top text-center">
-				<span class="fa fa-level-up" aria-hidden="true"></span>
+		<div class="brand-actions">
+			@if(session('cliente_log'))
+			<input type="hidden" value="{{ session('cliente_log')['id'] }}" id="user">
+			<a href="/autenticar/logoff" class="btn-logoff-modern">
+				<span class="fa fa-sign-out"></span> Logoff
 			</a>
-			<!-- //move top icon -->
-
-			<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js" integrity="sha512-AA1Bzp5Q0K1KanKKmvN/4d3IRKVlv9PYgwFPvm32nPO6QS8yH1HO7LbgB1pgiOxPtfeg5zEn2ba64MUcqJx6CA==" crossorigin="anonymous"></script> -->
-			<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-			
-			<?php $path = getenv('PATH_URL')."/";?>
-			<script type="text/javascript">
-				const path = "{{$path}}";
-			</script>
-			<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-			
-			@if(isset($historico))
-			<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
-			<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
-
 			@else
+			<a href="/autenticar" class="btn-login-modern">
+				<span class="fa fa-sign-in"></span> Efetuar Login
+			</a>
+			@endif
+		</div>
+	</div>
 
-			<script type="text/javascript" src="/js/jquery-3.2.1.min.js"></script>
-			<script type="text/javascript" src="/js/jquery.mask.min.js"></script>
+	{{-- MENU --}}
+	<div class="nav-modern">
+		<ul class="menu" id="menuNav">
+			<li><a href="/">Início</a></li>
+			<li><a href="/cardapio">Cardápio</a></li>
+			<li><a href="/carrinho">Carrinho</a></li>
+			<li><a href="/carrinho/historico">Meus Pedidos</a></li>
+			<li><a href="/carrinho/cupons">Cupons</a></li>
+			<li><a href="/info">Minhas Informações</a></li>
+		</ul>
+	</div>
 
-			<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
-			<script type="text/javascript">
+	<input type="hidden" id="log" value="{{ session('cliente_log') ? session('cliente_log')['id'] : 0 }}">
 
-				$('#quantidade').mask('00', {reverse: true});
-				$('#telefone').mask('00 00000-0000', {reverse: true});
-				$(".qtd").mask('00', {reverse: true});
-				$('#troco_para').mask('000000,00', {reverse: true});
-				$('#cod1').mask('0', {reverse: true});
-				$('#cod2').mask('0', {reverse: true});
-				$('#cod3').mask('0', {reverse: true});
-				$('#cod4').mask('0', {reverse: true});
-				$('#cod5').mask('0', {reverse: true});
-				$('#cod6').mask('0', {reverse: true});
-				$('#cpf').mask('000.000.000-00', {reverse: true});
+	@yield('content')
 
-				
-			</script>
+	{{-- RODAPÉ --}}
+	<footer class="footer-modern">
+		<div class="container">
+			<a class="logo-footer" href="/">
+				@if(isset($config) && !empty($config->nome_exibicao_web))
+				{{ $config->nome_exibicao_web }}
+				@endif
+			</a>
 
-
+			@if(isset($config))
+			<div class="contato-linha">
+				@if($config->endereco)
+				<span class="fa fa-map-marker"></span> {{ $config->endereco }}
+				@endif
+				@if($config->telefone)
+				&nbsp;·&nbsp;
+				<span class="fa fa-phone"></span> +55 {{ $config->telefone }}
+				@endif
+			</div>
 			@endif
 
-			@if(isset($acompanhamento))
-			<script src="/jsd/acompanhamento.js" type="text/javascript"></script>
-			@endif
+			<div class="social-footer">
+				@if(isset($config))
+					@if($config->link_face)
+					<a href="{{ $config->link_face }}" target="_blank"><span class="fa fa-facebook-f"></span></a>
+					@endif
+					@if($config->link_twiteer)
+					<a href="{{ $config->link_twiteer }}" target="_blank"><span class="fa fa-twitter"></span></a>
+					@endif
+					@if($config->link_google)
+					<a href="{{ $config->link_google }}" target="_blank"><span class="fa fa-google-plus"></span></a>
+					@endif
+					@if($config->link_instagram)
+					<a href="{{ $config->link_instagram }}" target="_blank"><span class="fa fa-instagram"></span></a>
+					@endif
+				@endif
+			</div>
+		</div>
+	</footer>
 
-			@if(isset($acompanhamentoPizza))
-			<script src="/jsd/acompanhamentoPizza.js" type="text/javascript"></script>
-			@endif
+	<div class="cpy-modern">
+		© {{ date('Y') }} DTech · Desenvolvido por
+		<a href="https://dtechinformatica.com.br" target="_blank">DTech Informática</a>
+	</div>
 
-			@if(isset($carrinho))
-			<script src="/jsd/carrinho.js" type="text/javascript"></script>
-			@endif
+	<a href="#home" class="move-top text-center">
+		<span class="fa fa-level-up" aria-hidden="true"></span>
+	</a>
 
-			@if(isset($forma_pagamento))
-			<script type="text/javascript" src="https://stc.pagseguro.uol.com.br/pagseguro/api/v2/checkout/pagseguro.directpayment.js"></script>
-			<script src="/jsd/card.js" type="text/javascript"></script>
-			<script src="/jsd/forma_pagamento.js" type="text/javascript"></script>
+	<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
 
-			<script type="text/javascript">
+	<?php $path = getenv('PATH_URL')."/"; ?>
+	<script type="text/javascript">
+		const path = "{{ $path }}";
+	</script>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
 
-				new Card({
-					form: document.querySelector('form'),
-					container: '.card-wrapper',
-					width: 300,
-					placeholders: {
-						number: '•••• •••• •••• ••••',
-						name: 'Nome Completo',
-						expiry: '••/••••',
-						cvc: 'CVC'
-					},
-					debug: true,
-					formSelectors: {
-						numberInput: 'input#number', 
-						expiryInput: 'input#validade', 
-						cvcInput: 'input#cvc', 
-						nameInput: 'input#nome' 
-					},
-				});
+	@if(isset($historico))
+	<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
+	<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
+	@else
+	<script type="text/javascript" src="/js/jquery-3.2.1.min.js"></script>
+	<script type="text/javascript" src="/js/jquery.mask.min.js"></script>
+	<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
+	<script type="text/javascript">
+		$('#quantidade').mask('00', {reverse: true});
+		$('#telefone').mask('00 00000-0000', {reverse: true});
+		$(".qtd").mask('00', {reverse: true});
+		$('#troco_para').mask('000000,00', {reverse: true});
+		$('#cod1').mask('0', {reverse: true});
+		$('#cod2').mask('0', {reverse: true});
+		$('#cod3').mask('0', {reverse: true});
+		$('#cod4').mask('0', {reverse: true});
+		$('#cod5').mask('0', {reverse: true});
+		$('#cod6').mask('0', {reverse: true});
+		$('#cpf').mask('000.000.000-00', {reverse: true});
+	</script>
+	@endif
 
-			</script>
-			@endif
+	@if(isset($acompanhamento))
+	<script src="/jsd/acompanhamento.js" type="text/javascript"></script>
+	@endif
 
-			<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
-			@if(isset($cadastro_ative))
-			<script src="/jsd/cadastro_ative.js" type="text/javascript"></script>
-			@endif
+	@if(isset($acompanhamentoPizza))
+	<script src="/jsd/acompanhamentoPizza.js" type="text/javascript"></script>
+	@endif
 
-			@if(isset($pizzaJs))
-			<script src="/jsd/pizza.js" type="text/javascript"></script>
-			@endif
+	@if(isset($carrinho))
+	<script src="/jsd/carrinho.js" type="text/javascript"></script>
+	@endif
 
-			@if(isset($login_ative))
-			<script src="/jsd/login_ative.js" type="text/javascript"></script>
-			@endif
+	@if(isset($forma_pagamento))
+	<script type="text/javascript" src="https://stc.pagseguro.uol.com.br/pagseguro/api/v2/checkout/pagseguro.directpayment.js"></script>
+	<script src="/jsd/card.js" type="text/javascript"></script>
+	<script src="/jsd/forma_pagamento.js" type="text/javascript"></script>
+	<script type="text/javascript">
+		new Card({
+			form: document.querySelector('form'),
+			container: '.card-wrapper',
+			width: 300,
+			placeholders: {
+				number: '•••• •••• •••• ••••',
+				name: 'Nome Completo',
+				expiry: '••/••••',
+				cvc: 'CVC'
+			},
+			debug: true,
+			formSelectors: {
+				numberInput: 'input#number',
+				expiryInput: 'input#validade',
+				cvcInput: 'input#cvc',
+				nameInput: 'input#nome'
+			},
+		});
+	</script>
+	@endif
 
-			@if(isset($pass))
-			<script src="/jsd/pass.js" type="text/javascript"></script>
-			@endif
+	<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+	@if(isset($cadastro_ative))
+	<script src="/jsd/cadastro_ative.js" type="text/javascript"></script>
+	@endif
+
+	@if(isset($pizzaJs))
+	<script src="/jsd/pizza.js" type="text/javascript"></script>
+	@endif
+
+	@if(isset($login_ative))
+	<script src="/jsd/login_ative.js" type="text/javascript"></script>
+	@endif
+
+	@if(isset($pass))
+	<script src="/jsd/pass.js" type="text/javascript"></script>
+	@endif
+
+	@if(isset($mapaJs))
+	<script src="https://maps.googleapis.com/maps/api/js?key={{ getenv('API_KEY_MAPS') }}" async defer></script>
+	@endif
+
+	@if(isset($tokenJs))
+	<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-app.js"></script>
+	@endif
 
 
+<script>
+function deliveryImgFail(img){
+	try{
+		img.onerror = null;
+		img.style.display = 'none';
+		var parent = img.parentNode;
+		if(!parent) return;
+		var ph = parent.querySelector('.delivery-no-photo-fail');
+		if(ph){
+			ph.style.display = 'flex';
+			return;
+		}
+		var d = document.createElement('div');
+		d.className = 'delivery-no-photo delivery-no-photo-fail';
+		d.style.display = 'flex';
+		if(img.style && img.style.height){
+			d.style.height = img.style.height;
+			d.style.minHeight = img.style.height;
+		}
+		d.innerHTML = '<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span><span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>';
+		parent.appendChild(d);
+	}catch(e){}
+}
+</script>
 
-			@if(isset($mapaJs))
-			<script src="https://maps.googleapis.com/maps/api/js?key={{getenv('API_KEY_MAPS')}}"
-			async defer></script>
-			@endif
-
-			@if(isset($tokenJs))
-			<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-app.js"></script>
-			<!-- <script src="https://www.gstatic.com/firebasejs/5.9.1/firebase-analytics.js"></script> -->
-
-			<!-- <script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-messaging.js"></script>
-			<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-analytics.js"></script>
-
-			<script src="/jsd/token.js" type="text/javascript"></script> -->
-
-			@endif
-
-			
-		</body>
-
-		</html>
+</body>
+</html>

@@ -1,268 +1,216 @@
 @extends('default.layout')
 @section('content')
 
+<style>
+	.cliente-card {
+		border: 1px solid #EBEDF3;
+		border-radius: 12px;
+		background: #fff;
+		padding: 20px;
+		height: 100%;
+		transition: all 0.2s ease;
+	}
+	.cliente-card:hover {
+		border-color: #3699FF;
+		box-shadow: 0 6px 16px rgba(54,153,255,0.12);
+		transform: translateY(-2px);
+	}
+	.cliente-card .nome {
+		font-size: 15px;
+		font-weight: 700;
+		color: #181C32;
+		text-transform: uppercase;
+		letter-spacing: 0.3px;
+		margin-bottom: 8px;
+	}
+	.cliente-card .info {
+		font-size: 12px;
+		color: #7E8299;
+		line-height: 1.6;
+	}
+	.section-title {
+		font-size: 20px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		color: #181C32;
+	}
+	.view-toggle .btn {
+		border-radius: 8px;
+		font-weight: 600;
+		text-transform: uppercase;
+		font-size: 12px;
+	}
+	.table thead th {
+		font-size: 11px;
+		text-transform: uppercase;
+		font-weight: 700;
+		color: #7E8299;
+		border-top: none;
+	}
+	.table tbody td {
+		vertical-align: middle;
+		font-size: 13px;
+	}
+</style>
+
 <div class="card card-custom gutter-b">
-
-
 	<div class="card-body">
-		<div class="row">
-			<div class="col-sm-12 col-lg-2 col-md-6 col-xl-2">
 
-				<a style="width: 100%;" href="/clientes/new" class="btn btn-lg btn-success">
-					<i class="fa fa-plus"></i>Novo Cliente
+		{{-- CABEÇALHO --}}
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+			<div>
+				<h3 class="section-title mb-1">Clientes</h3>
+				<small class="text-muted">Total de registros: <strong>{{ count($clientes) }}</strong></small>
+			</div>
+			<div class="mt-2 mt-md-0">
+				<a href="/clientes/new" class="btn btn-success">
+					<i class="la la-plus"></i> NOVO CLIENTE
 				</a>
 			</div>
-			<!-- <div class="col-sm-12 col-lg-2 col-md-6 col-xl-2">
-
-				<a style="width: 100%;" target="_blank" href="/clientes/imprimir" class="btn btn-lg btn-info">
-					<i class="fa fa-print"></i>Imprimir
-				</a>
-			</div> -->
 		</div>
-		<br>
 
-
-		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
-
-			<form method="get" action="/clientes/pesquisa">
-				<div class="row align-items-center">
-					<div class="col-lg-5 col-xl-5">
-						<div class="row align-items-center">
-							<div class="col-md-12 my-2 my-md-0">
-								<div class="input-icon">
-									<input type="text" name="pesquisa" class="form-control" placeholder="Cliente..." id="kt_datatable_search_query">
-									<span>
-										<i class="fa fa-search"></i>
-									</span>
-								</div>
-							</div>
-						</div>
-					</div>
-
-					<div class="col-lg-2 col-xl-2 mt-2 mt-lg-0">
-						<button class="btn btn-light-primary px-6 font-weight-bold">Pesquisa</button>
-					</div>
+		{{-- FILTRO --}}
+		<form method="get" action="/clientes/pesquisa" class="mb-4">
+			<div class="row align-items-end">
+				<div class="col-md-8 mb-2">
+					<label class="font-weight-bold" style="font-size: 12px; text-transform: uppercase;">Pesquisar Cliente</label>
+					<input type="text" name="pesquisa" class="form-control" placeholder="Digite o nome do cliente...">
 				</div>
+				<div class="col-md-4 mb-2">
+					<button type="submit" class="btn btn-primary btn-block">
+						<i class="la la-search"></i> FILTRAR
+					</button>
+				</div>
+			</div>
+		</form>
 
-			</form>
-			<br>
-			<h4>Lista de Clientes</h4>
-			<label>Total de registros: {{count($clientes)}}</label>
+		{{-- TOGGLE TABELA / GRADE --}}
+		<div class="view-toggle mb-4">
+			<div class="btn-group">
+				<button type="button" class="btn btn-light-primary active" id="btn-tabela" onclick="mostrarTabela()">
+					<i class="la la-table"></i> Tabela
+				</button>
+				<button type="button" class="btn btn-light-primary" id="btn-grade" onclick="mostrarGrade()">
+					<i class="la la-th-large"></i> Grade
+				</button>
+			</div>
+		</div>
+
+		{{-- ==================== VISÃO TABELA ==================== --}}
+		<div id="view-tabela">
+			<div class="table-responsive">
+				<table class="table table-hover table-bordered">
+					<thead class="thead-light">
+						<tr>
+							<th>Razão Social</th>
+							<th>CPF/CNPJ</th>
+							<th>IE/RG</th>
+							<th>Cidade</th>
+							<th>Telefone</th>
+							<th>Email</th>
+							<th>Cadastro</th>
+							<th>Aniversário</th>
+							<th style="width: 180px;">Ações</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach($clientes as $c)
+						<tr>
+							<td><strong>{{ $c->razao_social }}</strong></td>
+							<td>{{ $c->cpf_cnpj }}</td>
+							<td>{{ $c->ie_rg }}</td>
+							<td>{{ $c->cidade->nome ?? '--' }} ({{ $c->cidade->uf ?? '' }})</td>
+							<td>{{ $c->telefone }}</td>
+							<td>{{ $c->email }}</td>
+							<td>{{ \Carbon\Carbon::parse($c->created_at)->format('d/m/Y') }}</td>
+							<td>{{ $c->data_aniversario != "" ? $c->data_aniversario : '--' }}</td>
+							<td>
+								<a href="/clientes/edit/{{ $c->id }}" class="btn btn-sm btn-primary mb-1">
+									<i class="la la-edit"></i> EDITAR
+								</a>
+								<a href="#!" class="btn btn-sm btn-danger mb-1" onclick="confirmarExclusao({{ $c->id }})">
+									<i class="la la-trash"></i> EXCLUIR
+								</a>
+							</td>
+						</tr>
+						@endforeach
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+		{{-- ==================== VISÃO GRADE ==================== --}}
+		<div id="view-grade" style="display: none;">
 			<div class="row">
-				<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-					<div class="wizard wizard-3" id="kt_wizard_v3" data-wizard-state="between" data-wizard-clickable="true">
-						<!--begin: Wizard Nav-->
-
-						<div class="wizard-nav">
-
-							<div class="wizard-steps px-8 py-8 px-lg-15 py-lg-3">
-								<!--begin::Wizard Step 1 Nav-->
-								<div class="wizard-step" data-wizard-type="step" data-wizard-state="done">
-									<div class="wizard-label">
-										<h3 class="wizard-title">
-											<span>
-												<i style="font-size: 40px" class="la la-table"></i>
-												Tabela
-											</span>
-										</h3>
-										<div class="wizard-bar"></div>
-									</div>
-								</div>
-								<!--end::Wizard Step 1 Nav-->
-								<!--begin::Wizard Step 2 Nav-->
-								<div class="wizard-step" data-wizard-type="step" data-wizard-state="current">
-									<div class="wizard-label" id="grade">
-										<h3 class="wizard-title">
-											<span>
-												<i style="font-size: 40px" class="la la-tablet"></i>
-												Grade
-											</span>
-										</h3>
-										<div class="wizard-bar"></div>
-									</div>
-								</div>
-
-							</div>
+				@foreach($clientes as $c)
+				<div class="col-sm-6 col-md-4 col-xl-3 mb-4">
+					<div class="cliente-card">
+						<div class="nome">{{ $c->razao_social }}</div>
+						<div class="info">
+							<strong>CPF/CNPJ:</strong> {{ $c->cpf_cnpj }}<br>
+							<strong>IE/RG:</strong> {{ $c->ie_rg }}<br>
+							<strong>Cidade:</strong> {{ $c->cidade->nome ?? '--' }} ({{ $c->cidade->uf ?? '' }})<br>
+							<strong>Telefone:</strong> {{ $c->telefone }}<br>
+							<strong>Email:</strong> {{ $c->email }}<br>
+							<strong>Cadastro:</strong> {{ \Carbon\Carbon::parse($c->created_at)->format('d/m/Y') }}<br>
+							<strong>Aniversário:</strong> {{ $c->data_aniversario != "" ? $c->data_aniversario : '--' }}
 						</div>
-
-						<!-- inicio grid -->
-						<div class="pb-5" data-wizard-type="step-content">
-							<div class="row">
-								<div class="col-xl-12">
-
-									<div id="kt_datatable" class="datatable datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded">
-
-										<table class="datatable-table" style="max-width: 100%; overflow: scroll">
-											<thead class="datatable-head">
-												<tr class="datatable-row" style="left: 0px;">
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 250px;">RAZÃO SOCIAL</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 150px;">CPF/CNPJ</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">IE/RG</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">CIDADE</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 120px;">TELEFONE</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">EMAIL</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">DATA DE CADASTRO</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">DATA DE ANIVERSÁRIO</span></th>
-													<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">AÇÕES</span></th>
-												</tr>
-											</thead>
-											<tbody id="body" class="datatable-body">
-												@foreach($clientes as $c)
-												<tr class="datatable-row">
-													<td class="datatable-cell"><span class="codigo" style="width: 250px;" id="id">{{$c->razao_social}}</span>
-													</td>
-													<td class="datatable-cell"><span class="codigo" style="width: 150px;" id="id">{{$c->cpf_cnpj}}</span>
-													</td>
-													<td class="datatable-cell"><span class="codigo" style="width: 100px;" id="id">{{$c->ie_rg}}</span>
-													</td>
-													<td class="datatable-cell"><span class="codigo" style="width: 200px;" id="id">{{$c->cidade->nome}} ({{$c->cidade->uf}})</span>
-													</td>
-													<td class="datatable-cell"><span class="codigo" style="width: 120px;" id="id">{{$c->telefone}}</span>
-													</td>
-													<td class="datatable-cell"><span class="codigo" style="width: 100px;" id="id">{{$c->email}}</span>
-													</td>
-
-													<td class="datatable-cell">
-														<span class="codigo" style="width: 100px;" id="id">
-															{{\carbon\carbon::parse($c->created_at)->format('d/m/Y')}}
-														</span>
-													</td>
-
-													@if($c->data_aniversario != "")
-													<td class="datatable-cell">
-														<span class="codigo" style="width: 100px;" id="id">
-															{{$c->data_aniversario}}
-														</span>
-													</td>
-													@else
-													<td class="datatable-cell">
-														<span class="codigo" style="width: 100px;" id="id">
-															--
-														</span>
-													</td>
-													@endif
-
-													<td class="datatable-cell">
-														<span class="codigo" style="width: 200px;" id="id">
-															<a class="btn btn-warning" onclick='swal("Atenção!", "Deseja editar este registro?", "warning").then((sim) => {if(sim){ location.href="/clientes/edit/{{ $c->id }}" }else{return false} })' href="#!">
-																<i class="la la-edit"></i>	
-															</a>
-															<a class="btn btn-danger" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/clientes/delete/{{ $c->id }}" }else{return false} })' href="#!">
-																<i class="la la-trash"></i>	
-															</a>
-															
-														</span>
-													</td>
-												</tr>
-												@endforeach
-											</tbody>
-										</table>
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<div class="pb-5" data-wizard-type="step-content">
-							<div class="row">
-
-								@foreach($clientes as $c)
-
-
-								<div class="col-sm-12 col-lg-6 col-md-6 col-xl-4">
-									<div class="card card-custom gutter-b example example-compact">
-										<div class="card-header">
-											<div class="card-title">
-												<h3 style="width: 230px; font-size: 12px; height: 10px;" class="card-title">{{$c->id}} - {{substr($c->razao_social, 0, 30)}}
-												</h3>
-											</div>
-
-											<div class="card-toolbar">
-												<div class="dropdown dropdown-inline" data-toggle="tooltip" title="" data-placement="left" data-original-title="Ações">
-													<a href="#" class="btn btn-hover-light-primary btn-sm btn-icon" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-														<i class="fa fa-ellipsis-h"></i>
-													</a>
-													<div class="dropdown-menu p-0 m-0 dropdown-menu-md dropdown-menu-right">
-														<!--begin::Navigation-->
-														<ul class="navi navi-hover">
-															<li class="navi-header font-weight-bold py-4">
-																<span class="font-size-lg">Ações:</span>
-															</li>
-															<li class="navi-separator mb-3 opacity-70"></li>
-															<li class="navi-item">
-																<a href="/clientes/edit/{{$c->id}}" class="navi-link">
-																	<span class="navi-text">
-																		<span class="label label-xl label-inline label-light-primary">Editar</span>
-																	</span>
-																</a>
-															</li>
-															<li class="navi-item">
-																<a onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/clientes/delete/{{ $c->id }}" }else{return false} })' href="#!" class="navi-link">
-																	<span class="navi-text">
-																		<span class="label label-xl label-inline label-light-danger">Excluir</span>
-																	</span>
-																</a>
-															</li>
-
-
-														</ul>
-														<!--end::Navigation-->
-													</div>
-												</div>
-
-											</div>
-
-											<div class="card-body">
-
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">CNPJ/CPF:</span>
-													<a target="_blank" class="kt-widget__data text-success">{{ $c->cpf_cnpj }}</a>
-												</div>
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">IE/RG:</span>
-													<a class="kt-widget__data text-success">{{$c->ie_rg}}</a>
-												</div>
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">Cidade:</span>
-													<a class="kt-widget__data text-success">{{$c->cidade->nome}}</a>
-												</div>
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">UF:</span>
-													<a class="kt-widget__data text-success">{{$c->cidade->uf}}</a>
-												</div>
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">Telefone:</span>
-													<a class="kt-widget__data text-success">{{$c->telefone}}</a>
-												</div>
-												<div class="kt-widget__info">
-													<span class="kt-widget__label">Email:</span>
-													<a class="kt-widget__data text-success">{{$c->email}}</a>
-												</div>
-
-											</div>
-
-										</div>
-
-									</div>
-
-								</div>
-
-								@endforeach
-
-							</div>
+						<div class="mt-3 d-flex flex-wrap">
+							<a href="/clientes/edit/{{ $c->id }}" class="btn btn-sm btn-primary m-1">
+								<i class="la la-edit"></i> EDITAR
+							</a>
+							<a href="#!" class="btn btn-sm btn-danger m-1" onclick="confirmarExclusao({{ $c->id }})">
+								<i class="la la-trash"></i> EXCLUIR
+							</a>
 						</div>
 					</div>
 				</div>
-
-				<div class="d-flex justify-content-between align-items-center flex-wrap">
-					<div class="d-flex flex-wrap py-2 mr-3">
-						@if(isset($links))
-						{{$clientes->links()}}
-						@endif
-					</div>
-				</div>
+				@endforeach
 			</div>
 		</div>
+
+		{{-- PAGINAÇÃO --}}
+		@if(isset($links))
+		<div class="mt-4">
+			{{ $clientes->links() }}
+		</div>
+		@endif
+
 	</div>
 </div>
+
+<script>
+	function confirmarExclusao(id) {
+		swal({
+			title: "Atenção!",
+			text: "Deseja realmente excluir este cliente?",
+			type: "warning",
+			showCancelButton: true,
+			confirmButtonColor: "#d33",
+			cancelButtonColor: "#3085d6",
+			confirmButtonText: "Sim, excluir!",
+			cancelButtonText: "Cancelar"
+		}).then(function(result) {
+			if (result.value || result === true) {
+				location.href = "/clientes/delete/" + id;
+			}
+		});
+	}
+
+	function mostrarTabela() {
+		document.getElementById('view-tabela').style.display = 'block';
+		document.getElementById('view-grade').style.display = 'none';
+		document.getElementById('btn-tabela').classList.add('active');
+		document.getElementById('btn-grade').classList.remove('active');
+	}
+
+	function mostrarGrade() {
+		document.getElementById('view-tabela').style.display = 'none';
+		document.getElementById('view-grade').style.display = 'block';
+		document.getElementById('btn-grade').classList.add('active');
+		document.getElementById('btn-tabela').classList.remove('active');
+	}
+</script>
 
 @endsection

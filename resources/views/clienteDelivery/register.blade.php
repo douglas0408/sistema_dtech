@@ -54,7 +54,7 @@
 										<div class="form-group validated col-sm-4 col-lg-4">
 											<label class="col-form-label">Email</label>
 											<div class="">
-												<input type="text" class="form-control @if($errors->has('email')) is-invalid @endif" name="email" value="{{$cliente->email}}">
+												<input type="email" class="form-control @if($errors->has('email')) is-invalid @endif" name="email" value="{{$cliente->email}}" placeholder="nome@gmail.com" autocomplete="email">
 												@if($errors->has('email'))
 												<div class="invalid-feedback">
 													{{ $errors->first('email') }}
@@ -66,7 +66,8 @@
 										<div class="form-group validated col-sm-4 col-lg-4">
 											<label class="col-form-label">Celular</label>
 											<div class="">
-												<input type="text" class="form-control @if($errors->has('celular')) is-invalid @endif" name="celular" value="{{$cliente->celular}}">
+												<input type="text" class="form-control @if($errors->has('celular')) is-invalid @endif" name="celular" id="celular" value="{{$cliente->celular}}" placeholder="(00) 99999-9999" maxlength="15" inputmode="numeric">
+												<small class="form-text text-muted">Formato: (DDD) número — ex: (43) 99999-9999</small>
 												@if($errors->has('celular'))
 												<div class="invalid-feedback">
 													{{ $errors->first('celular') }}
@@ -107,4 +108,6 @@
 	</div>
 </div>
 
+
+<script src="/js/delivery_auth.js"></script>
 @endsection

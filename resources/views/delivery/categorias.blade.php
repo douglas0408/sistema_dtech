@@ -18,7 +18,18 @@
 					<div class="card-header p-0">
 						@if($key%3 == 0 && $key > 0) <br> @endif
 						<a href="/cardapio/{{$c->id}}">
-							<img loading="lazy" style="height: 200px; width: 100%;" class="card-img-bottom" src="/imagens_categorias/{{$c->path}}" alt="Card image cap">
+							@if(!empty($c->path))
+							<img loading="lazy" style="height: 200px; width: 100%; object-fit: cover;" class="card-img-bottom" src="/imagens_categorias/{{$c->path}}" alt="{{$c->nome}}" onerror="deliveryImgFail(this)">
+							<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;height:200px;min-height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
+						</div>
+							@else
+							<div class="delivery-no-photo" style="height:200px;">
+							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
+							<span class="delivery-no-photo-text">CATEGORIA SEM FOTO</span>
+						</div>
+							@endif
 						</a>
 					</div>
 					<div class="card-body border border-top-0">

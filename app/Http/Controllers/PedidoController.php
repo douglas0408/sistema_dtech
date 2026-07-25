@@ -818,4 +818,37 @@ class PedidoController extends Controller{
     return redirect('/pedidos');
   }
 
+
+  public function emAbertoComandas(){
+    try{
+      $comandas = Pedido::where('desativado', 0)
+        ->where('status', 0)
+        ->where('comanda', '!=', '')
+        ->whereNotNull('comanda')
+        ->orderBy('comanda')
+        ->get();
+      $lista = [];
+      foreach($comandas as $p){
+        $soma = 0;
+        try{ $soma = method_exists($p, 'somaItems') ? $p->somaItems() : 0; }catch(\Exception $e){}
+        $itensCount = 0;
+        try{ $itensCount = $p->itens ? count($p->itens) : 0; }catch(\Exception $e){}
+        $mesaNome = null;
+        try{ if($p->mesa_id && $p->mesa){ $mesaNome = $p->mesa->nome; } }catch(\Exception $e){}
+        $lista[] = [
+          'id' => $p->id,
+          'comanda' => $p->comanda,
+          'mesa_id' => $p->mesa_id,
+          'mesa_nome' => $mesaNome,
+          'soma' => $soma,
+          'itens_count' => $itensCount,
+        ];
+      }
+      return response()->json($lista, 200);
+    }catch(\Exception $e){
+      return response()->json(['erro' => $e->getMessage()], 500);
+    }
+  }
+
+
 }

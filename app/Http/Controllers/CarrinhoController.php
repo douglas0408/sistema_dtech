@@ -92,11 +92,19 @@ class CarrinhoController extends Controller
 
 				if($adicionais){
 					foreach($adicionais as $a){
-
-						$itemAdd = ItemPedidoComplementoDelivery::create([
+						$qAdd = isset($a['quantidade']) ? (int)$a['quantidade'] : 1;
+						if($qAdd < 1) continue;
+						$comp = \App\Models\ComplementoDelivery::find($a['id']);
+						if($comp && isset($comp->quantidade_maxima) && (int)$comp->quantidade_maxima > 0){
+							$qAdd = min($qAdd, (int)$comp->quantidade_maxima);
+						}
+						if($comp && isset($comp->quantidade_minima) && (int)$comp->quantidade_minima > 0){
+							$qAdd = max($qAdd, (int)$comp->quantidade_minima);
+						}
+						ItemPedidoComplementoDelivery::create([
 							'item_pedido_id' => $item->id,
 							'complemento_id' => $a['id'],
-							'quantidade' => 1,
+							'quantidade' => $qAdd,
 						]);
 					}
 				}
@@ -168,10 +176,12 @@ class CarrinhoController extends Controller
 
 			if($adicionais){
 				foreach($adicionais as $a){
-					$itemAdd = ItemPedidoComplementoDelivery::create([
+					$qAdd = isset($a['quantidade']) ? (int)$a['quantidade'] : 1;
+					if($qAdd < 1) continue;
+					ItemPedidoComplementoDelivery::create([
 						'item_pedido_id' => $item->id,
 						'complemento_id' => $a['id'],
-						'quantidade' => 1,
+						'quantidade' => $qAdd,
 					]);
 				}
 			}
@@ -250,7 +260,7 @@ class CarrinhoController extends Controller
 
 						
 						foreach($i->itensAdicionais as $a){
-							$total += $i->quantidade * $a->adicional->valor;
+							$total += $i->quantidade * $a->adicional->valor * max(1, (int)($a->quantidade ?? 1));
 						}
 					}
 
@@ -343,7 +353,7 @@ class CarrinhoController extends Controller
 			foreach($pedido->itens as $i){
 
 				foreach($i->itensAdicionais as $a){
-					$total += $a->adicional->valor * $i->quantidade;
+					$total += $a->adicional->valor * $i->quantidade * max(1, (int)($a->quantidade ?? 1));
 				}
 				
 				if(count($i->sabores) > 0){
@@ -477,11 +487,10 @@ class CarrinhoController extends Controller
 				}
 
 				foreach($i->itensAdicionais as $a){
-
-					$itemAdd = ItemPedidoComplementoDelivery::create([
+					ItemPedidoComplementoDelivery::create([
 						'item_pedido_id' => $item->id,
 						'complemento_id' => $a->complemento_id,
-						'quantidade' => 1,
+						'quantidade' => max(1, (int)($a->quantidade ?? 1)),
 					]);
 				}
 			}

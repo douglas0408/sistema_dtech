@@ -1,5 +1,38 @@
 @extends('default.layout')
 @section('content')
+
+{{-- BARRA PEDIDO INTEIRO / MODERNIZAÇÃO CABEÇALHO --}}
+<style>
+	.pedido-topo{background:linear-gradient(135deg,#1B1B2F 0%,#2D2D44 100%);border-radius:14px;padding:18px 20px;margin-bottom:16px;color:#fff}
+	.pedido-topo h2{margin:0;font-size:20px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+	.pedido-topo .meta{font-size:13px;opacity:.85;margin-top:4px}
+	.btn-enviar-producao{background:#1BC5BD;border:none;color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.4px;padding:12px 22px;border-radius:10px;font-size:14px}
+	.btn-enviar-producao:hover{background:#0BB7AF;color:#fff}
+	.badge-aguardando{background:#FFF4DE;color:#FFA800;font-weight:700;padding:6px 12px;border-radius:8px;font-size:12px}
+	.item-nao-enviado{border-left:4px solid #FFA800!important}
+</style>
+<div class="pedido-topo">
+	<div class="d-flex flex-wrap justify-content-between align-items-center">
+		<div>
+			<h2>
+				@if($pedido->comanda)
+					Comanda <span style="color:#1BC5BD;">{{ $pedido->comanda }}</span>
+				@else
+					Pedido #{{ $pedido->id }}
+				@endif
+			</h2>
+			<div class="meta">
+				@if($pedido->mesa) Mesa: <strong>{{ $pedido->mesa->nome ?? $pedido->mesa_id }}</strong> · @endif
+				Lançamento de itens
+			</div>
+		</div>
+		<div>
+			<a href="/pedidos" class="btn btn-light btn-sm">Voltar</a>
+		</div>
+	</div>
+</div>
+
+
 <div class="card card-custom gutter-b">
 	<div class="card-body">
 
@@ -191,7 +224,7 @@
 								<?php $finalizado = 0; $pendente = 0; ?>
 								<tbody id="body" class="datatable-body">
 									@foreach($pedido->itens as $i)
-									<tr class="datatable-row" @if($i->status) style="background: #64ffda" @endif>
+									<tr class="datatable-row" @if((int)$i->status === 1) style="background: #E8FFF3" @endif>
 										<?php $temp = $i; ?>
 										<td id="checkbox">
 
@@ -252,8 +285,8 @@
 
 										<td class="datatable-cell">
 											<span class="codigo" style="width: 100px;">
-												@if($i->status)
-												<span class="label label-xl label-inline label-light-success">OK</span>
+												@if((int)$i->status === 1)
+												<span class="label label-xl label-inline label-light-success">ITEM PRONTO</span>
 												@else
 												<span class="label label-xl label-inline label-light-danger">PENDENTE</span>
 												@endif
@@ -309,9 +342,14 @@
 												<a onclick='swal("Atenção!", "Deseja excluir este registro?", "warning").then((sim) => {if(sim){ location.href="/pedidos/deleteItem/{{$i->id}}" }else{return false} })' href="#!" class="btn btn-danger">
 													<i class="la la-trash"></i>				
 												</a>
-												@if(!$i->status)
-												<a href="/pedidos/alterarStatus/{{$i->id}}" class="btn btn-success">
-													<i class="la la-check"></i>
+												@if((int)$i->status === 1)
+												<button type="button" class="btn btn-success" disabled style="font-weight:700;font-size:11px;">
+													<i class="la la-check"></i> ITEM PRONTO
+												</button>
+												@else
+												<a href="/pedidos/alterarStatus/{{$i->id}}" class="btn btn-light-primary" style="font-weight:700;font-size:11px;"
+													onclick="return confirm('Marcar apenas este item como pronto?')">
+													<i class="la la-check"></i> MARCAR PRONTO
 												</a>
 												@endif
 
@@ -334,62 +372,39 @@
 
 			</div>
 		</div>
-		<div class="card card-custom gutter-b">
-			<div class="card-body">
+		
+<div class="card card-custom gutter-b">
+	<div class="card-body text-center" style="padding:28px 20px;">
+		<h4 style="font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:18px;color:#181C32;">
+			Resumo da comanda
+		</h4>
 
-				<div class="row align-items-center">
-					<div class="form-group col-lg-4 col-md-4 col-sm-6">
-						<label class="col-form-label">Selecione o Bairro (Opcional)</label>
-						<div class="">
-							<div class="input-group date">
-								<select class="custom-select form-control" id="bairro" name="bairro">
-									<option value="0">Selecione o Bairro</option>
-									@foreach($bairros as $b)
-									<option @if($pedido->bairro_id == $b->id) selected @endif value="{{$b->id}}">{{$b->nome}} - R$ {{$b->valor_entrega}}</option>
-									@endforeach
-								</select>
-							</div>
-						</div>
-					</div>
-					<div class="col-lg-2 col-md-2 col-sm-2">
-						<a style="margin-top: 13px;" href="#modal-endereco" data-toggle="modal" data-target="#modal-endereco" class="btn btn-info">
-							<i class="la la-map"></i>
-						</a>
-					</div>
+		<div style="display:inline-block;text-align:center;min-width:280px;">
+			<h3 style="margin:8px 0;">TOTAL: <strong class="text-danger">R$ {{ number_format($pedido->somaItems(), 2, ',', '.') }}</strong></h3>
+			<h4 style="margin:8px 0;">ITENS PRONTOS: <strong class="text-success">{{ $finalizado }}</strong></h4>
+			<h4 style="margin:8px 0;">ITENS PENDENTES: <strong class="text-warning">{{ $pendente }}</strong></h4>
+		</div>
+
+		<div style="margin-top:22px;max-width:420px;margin-left:auto;margin-right:auto;">
+			@if(!empty($pedidoInteiro))
+				@if(($itensAguardando ?? 0) > 0)
+				<div class="mb-3">
+					<span class="badge-aguardando">{{ $itensAguardando }} item(ns) aguardando envio à produção</span>
 				</div>
-
-				<div class="row">
-					@if($pedido->rua != '')
-					<div class="form-group col-lg-12 col-md-12 col-sm-12">
-						<h5>Nome: <strong class="text-success">{{$pedido->nome}}</strong></h5>
-						<h5>Rua: <strong class="text-success">{{$pedido->rua}}, {{$pedido->numero}}</strong>, Telefone: <strong class="text-success">{{$pedido->telefone}}</strong></h5>
-						<h5>Refêrencia: <strong class="text-success">{{$pedido->referencia}}</strong></h5>
-					</div>
-					@endif
+				<a href="/pedidos/confirmarProducao/{{ $pedido->id }}" class="btn btn-enviar-producao btn-block"
+					onclick="return confirm('Enviar os itens desta comanda para a produção?')">
+					<i class="la la-paper-plane"></i> Enviar pedido para produção
+				</a>
+				@else
+				<div class="mb-3">
+					<span class="badge-aguardando" style="background:#E8FFF3;color:#1BC5BD;">Nenhum item aguardando — adicione itens e envie</span>
 				</div>
+				@endif
+			@endif
 
-				<div class="row">
-					<div class="form-group col-lg-12 col-md-12 col-sm-12">
-						<h3>TOTAL PRODUTOS: <strong class="text-info">{{number_format($pedido->somaItems(), 2, ',', '.')}}</strong></h3>
-						@if($pedido->bairro_id != null)
-						<h3>ENTREGA: <strong class="text-info">{{number_format($pedido->bairro->valor_entrega, 2, ',', '.')}}</strong></h3>
-						<h2>TOTAL GERAL: <strong class="text-danger">{{number_format($pedido->somaItems() + $pedido->bairro->valor_entrega, 2, ',', '.')}}</strong></h2>
-						@endif
-
-						<h3>ITENS FINALIZADOS: <strong class="text-success">{{$finalizado}}</strong></h3>
-						<h3>ITENS PENDENTES: <strong class="text-warning">{{$pendente}}</strong></h3>
-					</div>
-					<div class="col-lg-4 col-md-4 col-sm-4">
-						<a style="width: 100%;" class="btn btn-ls btn-success @if($pendente > 0 || $pedido->status) disabled @endif green accent-4" href="/pedidos/finalizar/{{$pedido->id}}">
-							<i class="la la-check"></i>
-						Finalizar Pedido</a>
-					</div>
-				</div>
-			</div>
 		</div>
 	</div>
 </div>
-
 
 <div class="modal fade" id="modal-endereco" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
 	<form method="get" action="/pedidos/setarEndereco">

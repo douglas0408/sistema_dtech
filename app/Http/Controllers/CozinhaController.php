@@ -3,206 +3,572 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Pedido;
+use Illuminate\Support\Facades\Schema;
 use App\Models\ItemPedido;
 use App\Models\ItemPedidoDelivery;
 use App\Models\TelaPedido;
+use App\Models\DeliveryConfig;
 
 class CozinhaController extends Controller
 {
+	public function __construct(){
+		$this->middleware(function ($request, $next) {
+			$value = session('user_logged');
+			if(!$value){
+				return redirect("/login");
+			}
+			return $next($request);
+		});
+	}
 
-    public function __construct(){
-        $this->middleware(function ($request, $next) {
-            $value = session('user_logged');
-            if(!$value){
-                return redirect("/login");
-            }
-            return $next($request);
-        });
-    }
-    
-    public function index($id = NULL){
+	private function separarDelivery(){
+		$config = DeliveryConfig::first();
+		if(!$config) return false;
+		return $config->separar_cozinha_delivery == 1
+			|| $config->separar_cozinha_delivery === true
+			|| $config->separar_cozinha_delivery === '1';
+	}
 
-        $tela = 'Todos';
-        if($id != null){
-            $tela = TelaPedido::find($id)->nome;
-        }
+	private function alertasDelivery(){
+		$config = DeliveryConfig::first();
+		return [
+			'amarelo' => (int)($config->alerta_amarelo_delivery ?? 10),
+			'vermelho' => (int)($config->alerta_vermelho_delivery ?? 20),
+		];
+	}
 
-        return view('controleCozinha/index')
-        ->with('cozinhaJs', true)
-        ->with('id', $id)
-        ->with('tela', $tela)
-        ->with('title', 'Controle de Pedidos');
-    }
+	public function index($id = NULL){
+		$tela = 'Todos';
+		$modoDelivery = false;
 
-    public function buscar(Request $request){
-    	$itens = ItemPedido::
-    	where('status', false)
-    	->orderBy('created_at', 'desc')
-    	->get();
+		if($id === 'delivery' || $id === 'Delivery'){
+			$tela = 'Delivery';
+			$modoDelivery = true;
+			$id = 'delivery';
+		}elseif($id != null){
+			$t = TelaPedido::find($id);
+			$tela = $t ? $t->nome : 'Todos';
+		}
 
+		return view('controleCozinha/index')
+			->with('cozinhaJs', true)
+			->with('id', $id)
+			->with('tela', $tela)
+			->with('modoDelivery', $modoDelivery)
+			->with('title', 'Controle de Pedidos');
+	}
 
-        $itensDelivery = ItemPedidoDelivery::
-        where('status', false)
-        ->orderBy('created_at', 'desc')
-        ->get();
+	
+		private function contadoresGlobais(){
+		try {
+			$contDelivery = ItemPedidoDelivery::where(function($q){
+					$q->where('status', 0)->orWhere('status', false);
+				})
+				->whereHas('pedido', function($q){
+					$q->where('estado', 'ap');
+				})
+				->get()
+				->pluck('pedido_id')
+				->unique()
+				->count();
+		} catch (\Exception $e) {
+			$contDelivery = 0;
+		}
 
+		try {
+			$contComanda = ItemPedido::where(function($q){
+				$q->where('status', 0)->orWhere('status', false);
+			})->count();
+		} catch (\Exception $e) {
+			$contComanda = 0;
+		}
 
-        $tela = $request->tela;
-        $tipoTela = null;
-        if($tela > 0){
-            $tipoTela = TelaPedido::find($tela);
-        }
+		return [
+			'contDelivery' => (int)$contDelivery,
+			'contComanda' => (int)$contComanda,
+		];
+	}
 
-        $arr = [];
-        foreach($itens as $i){
-            $pTemp = $i->produto;
-            $i->produto;
-            $i->comanda = $i->pedido->comanda;
-
-
-            $complementos = "";
-            $adicionais = "";
-            foreach($i->itensAdicionais as $key => $a){
-                if($a->adicional->categoria->adicional){
-                    $adicionais .= $a->adicional->nome . " | ";
-                }else{
-                    $complementos .= $a->adicional->nome . " | ";
-                }
-                
-            }
-            
-            if(strlen($complementos) > 0)
-            $complementos = substr($complementos, 0, strlen($complementos)-2);
-
-            if(strlen($adicionais) > 0)
-            $adicionais = substr($adicionais, 0, strlen($adicionais)-2);
-
-            $saboresPizza = "";
-
-            foreach($i->sabores as $key => $s){
-                $saboresPizza .= $s->produto->produto->nome . ($key < count($i->sabores)-1 ? " | " : "");
-            }
-
-            $i->tamanhoPizza = $i->tamanho != null ? $i->tamanho->nome() : false;
-
-
-            $i->adicionais = $adicionais;
-            $i->complementos = $complementos;
-            $i->saboresPizza = $saboresPizza;
-            $i->data = \Carbon\Carbon::parse($i->created_at)->format('d/m H:i');
-
-            $dataPedido = \Carbon\Carbon::parse($i->created_at)->format('Y-m-d H:i:s');
-            $dataAgora = date('Y-m-d H:i:s');
-
-            $date1 = strtotime($dataPedido);
-            $date2 = strtotime($dataAgora);
-
-            $dif = (int)($date2 - $date1)/60;
-            $i->cor = "white";
-            if($tipoTela != null && $dif > $tipoTela->alerta_amarelo){
-                $i->cor = 'yellow';
-            }
-
-            if($tipoTela != null && $dif > $tipoTela->alerta_vermelho){
-                $i->cor = 'red';
-            }
-
-            $i->teste = $dif;
-            $mesa = "";
-            if($i->pedido->mesa_id != null){
-                $mesa = $i->pedido->mesa->nome;
-            }
-            $i->mesa = $mesa;
-
-            if($tela == 0 || $pTemp->tela_id == $tela){
-                array_push($arr, $i);
-            }
-        }
-
-        foreach($itensDelivery as $i){
+private function pedidoInteiroProducao(){
+		$config = DeliveryConfig::first();
+		if(!$config) return false;
+		return $config->pedido_inteiro_producao == 1
+			|| $config->pedido_inteiro_producao === true
+			|| $config->pedido_inteiro_producao === '1';
+	}
 
 
-            if($i->pedido->estado == 'ap'){
-                $pTemp = $i->produto->produto;
+	private function metaProducao($tela, $telaId, $isDelivery){
+		$config = DeliveryConfig::first();
+		$largura = (int)($config->largura_card_producao ?? 2);
+		if($largura < 1) $largura = 1;
+		if($largura > 5) $largura = 5;
 
-                $i->produto->produto;
-                $i->comanda = null;
+		$prioridade = 1;
+		if($isDelivery || $tela === 'delivery'){
+			$prioridade = (int)($config->prioridade_fila_delivery ?? 1);
+		}elseif($telaId > 0){
+			$tp = TelaPedido::find($telaId);
+			$prioridade = (int)($tp->prioridade_fila ?? 1);
+		}
+		if($prioridade < 0) $prioridade = 0;
+		if($prioridade > 10) $prioridade = 10;
 
-                $adicionais = "";
-                foreach($i->itensAdicionais as $key => $a){
+		return [
+			'prioridade' => $prioridade,
+			'largura_card' => $largura,
+		];
+	}
 
-                    $adicionais .= $a->adicional->nome . ($key < count($i->itensAdicionais)-1 ? " | " : "");
-                }
+	public function buscar(Request $request){
+		$separar = $this->separarDelivery();
+		$tela = trim((string)$request->tela);
+		$modoDeliveryOnly = ($tela === 'delivery');
+		$telaId = is_numeric($tela) ? (int)$tela : 0;
+		$pedidoInteiroMode = $this->pedidoInteiroProducao();
 
-                $saboresPizza = "";
+		// ---- ITENS COMANDA ----
+		$itens = collect();
+		try {
+			$q = ItemPedido::with(['produto', 'pedido', 'pedido.mesa', 'itensAdicionais', 'sabores', 'tamanho'])
+				->where(function($w){
+					$w->where('status', 0)->orWhere('status', false);
+				});
 
-                foreach($i->sabores as $key => $s){
-                    $saboresPizza .= $s->produto->produto->nome . ($key < count($i->sabores)-1 ? " | " : "");
-                }
+			// Só restringe enviado_producao se a coluna existir e o modo pedido inteiro estiver ativo
+			try {
+				if($pedidoInteiroMode && \Schema::hasColumn('item_pedidos', 'enviado_producao')){
+					$q->where('enviado_producao', 1);
+				}
+			} catch (\Exception $e) {}
 
-                $i->tamanhoPizza = $i->tamanho != null ? $i->tamanho->nome() : false;
+			$itens = $q->orderBy('created_at', 'asc')->get();
+		} catch (\Exception $e) {
+			try {
+				$itens = ItemPedido::where('status', 0)->orderBy('created_at', 'asc')->get();
+			} catch (\Exception $e2) {
+				$itens = collect();
+			}
+		}
 
+		// ---- ITENS DELIVERY ----
+		$itensDelivery = collect();
+		try {
+			$itensDelivery = ItemPedidoDelivery::with(['produto.produto', 'pedido', 'itensAdicionais', 'sabores', 'tamanho'])
+				->where(function($w){
+					$w->where('status', 0)->orWhere('status', false);
+				})
+				->orderBy('created_at', 'asc')
+				->get();
+		} catch (\Exception $e) {
+			$itensDelivery = collect();
+		}
 
-                $i->adicionais = $adicionais;
-                $i->saboresPizza = $saboresPizza;
-                $i->data = \Carbon\Carbon::parse($i->created_at)->format('d/m H:i');
+		$tipoTela = ($telaId > 0) ? TelaPedido::find($telaId) : null;
+		$alertasDel = $this->alertasDelivery();
+		$arr = [];
+		$gruposComanda = [];
 
-                $dataPedido = \Carbon\Carbon::parse($i->created_at)->format('Y-m-d H:i:s');
-                $dataAgora = date('Y-m-d H:i:s');
+		// ========== COMANDA / MESA ==========
+		if(!($separar && $modoDeliveryOnly)){
+			foreach($itens as $i){
+				try {
+					$pTemp = $i->produto;
+					if(!$pTemp) continue;
+					$pedido = $i->pedido;
+					if(!$pedido) continue;
 
-                $date1 = strtotime($dataPedido);
-                $date2 = strtotime($dataAgora);
-                
-                $dif = (int)($date2 - $date1)/60;
-                $i->cor = "white";
-                if($tipoTela != null && $dif > $tipoTela->alerta_amarelo){
-                    $i->cor = 'yellow';
-                }
+					// Filtro de tela do produto
+					$prodTela = isset($pTemp->tela_id) ? (int)$pTemp->tela_id : 0;
+					if($telaId > 0 && $prodTela > 0 && $prodTela != $telaId){
+						continue;
+					}
 
-                if($tipoTela != null && $dif > $tipoTela->alerta_vermelho){
-                    $i->cor = 'red';
-                }
+					$comanda = $pedido->comanda ?? '';
+					$mesa = '';
+					try {
+						if(!empty($pedido->mesa_id) && $pedido->mesa){
+							$mesa = $pedido->mesa->nome ?? '';
+						}
+					} catch (\Exception $e) {}
 
-                $i->teste = $dif;
-                $i->mesa = "";
+					$adicionais = '';
+					try {
+						foreach($i->itensAdicionais as $a){
+							if(isset($a->adicional)){
+								$adicionais .= ($a->adicional->nome ?? '') . ' | ';
+							}
+						}
+						$adicionais = trim($adicionais, ' |');
+					} catch (\Exception $e) {}
 
-                if($tela == 0 || $pTemp->tela_id == $tela){
-                    array_push($arr, $i);
-                }
-            }
-        }
-        usort($arr, function($a, $b){
-            return strcmp($a->created_at, $b->created_at);
-        });
-        return response()->json($arr, 200);
-    }
+					$saboresPizza = '';
+					try {
+						foreach($i->sabores as $s){
+							$saboresPizza .= ($s->produto->produto->nome ?? '') . ' | ';
+						}
+						$saboresPizza = trim($saboresPizza, ' |');
+					} catch (\Exception $e) {}
 
-    public function concluido(Request $request){
-        $ehDelivery = $request->ehDelivery;
+					$tamanhoPizza = false;
+					try {
+						if($i->tamanho){
+							$tamanhoPizza = method_exists($i->tamanho, 'nome') ? $i->tamanho->nome() : ($i->tamanho->nome ?? false);
+						}
+					} catch (\Exception $e) {}
 
-        if($ehDelivery == 1){
-            $item = ItemPedidoDelivery::find($request->id);
-            $item->status = true;
+					$dataFmt = \Carbon\Carbon::parse($i->created_at)->format('d/m H:i');
+					$dif = (int)((time() - strtotime($i->created_at))/60);
+					$cor = 'white';
+					if($tipoTela && $dif > (int)$tipoTela->alerta_amarelo) $cor = 'yellow';
+					if($tipoTela && $dif > (int)$tipoTela->alerta_vermelho) $cor = 'red';
 
-            return response()->json($item->save(), 200);
-        }else{
-            $item = ItemPedido::find($request->id);
-            $item->status = true;
+					$lote = 'item_' . $i->id;
+					try {
+						if(!empty($i->lote_producao)) $lote = $i->lote_producao;
+					} catch (\Exception $e) {}
 
-            return response()->json($item->save(), 200);
-        }
+					$gkey = ((int)$i->pedido_id) . '_' . $lote;
+					if(!isset($gruposComanda[$gkey])){
+						$gruposComanda[$gkey] = [
+							'agrupado' => 1,
+							'pedido_id' => (int)$i->pedido_id,
+							'lote' => $lote,
+							'comanda' => $comanda,
+							'mesa' => $mesa,
+							'data' => $dataFmt,
+							'cor' => $cor,
+							'observacao' => '',
+							'itens' => [],
+							'created_at' => (string)$i->created_at,
+							'tipo' => 'comanda',
+						];
+					}
+					$gruposComanda[$gkey]['itens'][] = [
+						'id' => $i->id,
+						'nome' => $pTemp->nome ?? '',
+						'quantidade' => $i->quantidade,
+						'adicionais' => $adicionais,
+						'saboresPizza' => $saboresPizza,
+						'tamanhoPizza' => $tamanhoPizza,
+						'observacao' => $i->observacao ?? '',
+					];
+				} catch (\Exception $e) {
+					continue;
+				}
+			}
+		}
 
-    }
+		// ========== DELIVERY AGRUPADO ==========
+		if($separar && $modoDeliveryOnly){
+			$grupos = [];
+			foreach($itensDelivery as $i){
+				try {
+					$pedido = $i->pedido;
+					if(!$pedido) continue;
+					if(trim((string)($pedido->estado ?? '')) !== 'ap') continue;
 
-    public function selecionar(){
-        $telas = TelaPedido::all();
-        if(sizeof($telas) > 0){
-            return view('controleCozinha/selecionar')
-            ->with('telas', $telas)
-            ->with('title', 'Tipo de controle');
-        }else{
-            return redirect('/controleCozinha/controle');
-        }
-    }
+					$pedidoId = (int)$i->pedido_id;
+					if(!isset($grupos[$pedidoId])){
+						$dif = (int)((time() - strtotime($i->created_at))/60);
+						$cor = 'white';
+						if($dif > $alertasDel['amarelo']) $cor = 'yellow';
+						if($dif > $alertasDel['vermelho']) $cor = 'red';
+						$grupos[$pedidoId] = [
+							'agrupado' => 1,
+							'pedido_id' => $pedidoId,
+							'lote' => 'del_'.$pedidoId,
+							'comanda' => null,
+							'mesa' => '',
+							'cliente' => $pedido->cliente->nome ?? ($pedido->nome ?? ''),
+							'data' => \Carbon\Carbon::parse($i->created_at)->format('d/m H:i'),
+							'cor' => $cor,
+							'observacao' => $pedido->observacao ?? '',
+							'itens' => [],
+							'created_at' => (string)$i->created_at,
+							'tipo' => 'delivery',
+						];
+					}
+					$nome = '';
+					try {
+						$nome = $i->produto->produto->nome ?? ($i->produto->nome ?? '');
+					} catch (\Exception $e) {}
+					$grupos[$pedidoId]['itens'][] = [
+						'id' => $i->id,
+						'nome' => $nome,
+						'quantidade' => $i->quantidade,
+						'adicionais' => '',
+						'saboresPizza' => '',
+						'tamanhoPizza' => false,
+						'observacao' => $i->observacao ?? '',
+					];
+				} catch (\Exception $e) {
+					continue;
+				}
+			}
+			$lista = array_values($grupos);
+			usort($lista, function($a, $b){
+				return strcmp((string)($a['created_at'] ?? ''), (string)($b['created_at'] ?? ''));
+			});
+			$cont = $this->contadoresGlobais();
+			$meta = $this->metaProducao($tela, $telaId, true);
+			return response()->json([
+				'itens' => $lista,
+				'contDelivery' => $cont['contDelivery'],
+				'contComanda' => $cont['contComanda'],
+				'prioridade' => $meta['prioridade'],
+				'largura_card' => $meta['largura_card'],
+			], 200);
+		}
+
+		// ========== DELIVERY ITEM A ITEM (tela Todos ou separar OFF) ==========
+		if(!$separar || $telaId == 0){
+			foreach($itensDelivery as $i){
+				try {
+					$pedido = $i->pedido;
+					if(!$pedido) continue;
+					if(trim((string)($pedido->estado ?? '')) !== 'ap') continue;
+
+					$prodBase = null;
+					try {
+						$prodBase = ($i->produto && $i->produto->produto) ? $i->produto->produto : null;
+					} catch (\Exception $e) {}
+
+					$nome = $prodBase->nome ?? '';
+					if($telaId > 0 && $prodBase && $prodBase->tela_id && (int)$prodBase->tela_id != $telaId){
+						continue;
+					}
+
+					$dif = (int)((time() - strtotime($i->created_at))/60);
+					$cor = 'white';
+					if($tipoTela && $dif > (int)$tipoTela->alerta_amarelo) $cor = 'yellow';
+					if($tipoTela && $dif > (int)$tipoTela->alerta_vermelho) $cor = 'red';
+					if(!$tipoTela){
+						if($dif > $alertasDel['amarelo']) $cor = 'yellow';
+						if($dif > $alertasDel['vermelho']) $cor = 'red';
+					}
+
+					$arr[] = [
+						'agrupado' => 0,
+						'id' => $i->id,
+						'pedido_id' => (int)$i->pedido_id,
+						'comanda' => null,
+						'mesa' => '',
+						'nome' => $nome,
+						'quantidade' => $i->quantidade,
+						'data' => \Carbon\Carbon::parse($i->created_at)->format('d/m H:i'),
+						'cor' => $cor,
+						'adicionais' => '',
+						'saboresPizza' => '',
+						'tamanhoPizza' => false,
+						'observacao' => $i->observacao ?? '',
+						'created_at' => (string)$i->created_at,
+						'tipo' => 'delivery',
+					];
+				} catch (\Exception $e) {
+					continue;
+				}
+			}
+		}
+
+		// Junta grupos de comanda
+		foreach($gruposComanda as $g){
+			$arr[] = $g;
+		}
+
+		// Fila: mais antigo na frente
+		usort($arr, function($a, $b){
+			$ca = is_array($a) ? ($a['created_at'] ?? '') : '';
+			$cb = is_array($b) ? ($b['created_at'] ?? '') : '';
+			return strcmp((string)$ca, (string)$cb);
+		});
+
+		$cont = $this->contadoresGlobais();
+		$meta = $this->metaProducao($tela, $telaId, false);
+		return response()->json([
+			'itens' => array_values($arr),
+			'contDelivery' => $cont['contDelivery'],
+			'contComanda' => $cont['contComanda'],
+			'prioridade' => $meta['prioridade'],
+			'largura_card' => $meta['largura_card'],
+		], 200);
+	}
+
+	public function concluido(Request $request){
+		$id = (int)$request->id;
+		$ehDelivery = ($request->ehDelivery == 1 || $request->ehDelivery === true || $request->ehDelivery === '1');
+
+		if($ehDelivery){
+			$ok = \DB::table('item_pedido_deliveries')->where('id', $id)->update(['status' => 1]);
+			return response()->json(['ok' => $ok > 0], 200);
+		}
+
+		$ok = \DB::table('item_pedidos')->where('id', $id)->update(['status' => 1]);
+		return response()->json(['ok' => $ok > 0], 200);
+	}
+
+	public function concluidoPedido(Request $request){
+		$pedidoId = (int)($request->pedido_id ?? $request->id);
+		$tipo = strtolower(trim((string)($request->tipo ?? 'delivery')));
+
+		// Lista de itens do card (obrigatório para não marcar outras telas)
+		$itemIds = $request->item_ids ?? $request->itens_ids ?? null;
+		if(is_string($itemIds)){
+			$itemIds = array_filter(array_map('intval', explode(',', $itemIds)));
+		}elseif(is_array($itemIds)){
+			$itemIds = array_filter(array_map('intval', $itemIds));
+		}else{
+			$itemIds = [];
+		}
+
+		// Comanda / mesa — marca SOMENTE os itens do card (daquela tela)
+		if($tipo === 'comanda' || $tipo === 'mesa' || $request->ehDelivery == 0 || $request->ehDelivery === '0'){
+			if(count($itemIds) > 0){
+				$qtd = \DB::table('item_pedidos')
+					->whereIn('id', $itemIds)
+					->where('status', 0)
+					->update(['status' => 1]);
+			}else{
+				// Sem lista de itens: NÃO marca o pedido inteiro (evita afetar outras telas)
+				return response()->json(['ok' => false, 'erro' => 'Itens não informados'], 422);
+			}
+			return response()->json(['ok' => true, 'qtd' => $qtd, 'tipo' => 'comanda'], 200);
+		}
+
+		// Delivery — se vier item_ids, usa; senão marca itens do pedido delivery
+		if(count($itemIds) > 0){
+			$qtd = \DB::table('item_pedido_deliveries')
+				->whereIn('id', $itemIds)
+				->where('status', 0)
+				->update(['status' => 1]);
+		}else{
+			$qtd = \DB::table('item_pedido_deliveries')
+				->where('pedido_id', $pedidoId)
+				->where('status', 0)
+				->update(['status' => 1]);
+		}
+
+		return response()->json(['ok' => true, 'qtd' => $qtd, 'tipo' => 'delivery'], 200);
+	}
+
+	public function desfazer(Request $request){
+		$pedidoId = $request->pedido_id ? (int)$request->pedido_id : null;
+		$tipo = strtolower(trim((string)($request->tipo ?? '')));
+		$ehDelivery = ($request->ehDelivery == 1 || $request->ehDelivery === '1' || $tipo === 'delivery');
+		if($tipo === 'comanda' || $tipo === 'mesa'){
+			$ehDelivery = false;
+		}
+
+		// Desfaz pedido inteiro (card agrupado)
+		if($pedidoId){
+			if($ehDelivery){
+				$qtd = \DB::table('item_pedido_deliveries')
+					->where('pedido_id', $pedidoId)
+					->update(['status' => 0]);
+			}else{
+				$qtd = \DB::table('item_pedidos')
+					->where('pedido_id', $pedidoId)
+					->update(['status' => 0]);
+			}
+			// fallback: se não atualizou nada no tipo informado, tenta o outro
+			if($qtd == 0){
+				\DB::table('item_pedidos')->where('pedido_id', $pedidoId)->update(['status' => 0]);
+				\DB::table('item_pedido_deliveries')->where('pedido_id', $pedidoId)->update(['status' => 0]);
+			}
+			return response()->json(['ok' => true, 'pedido_id' => $pedidoId], 200);
+		}
+
+		// Desfaz item individual
+		$id = (int)$request->id;
+		if(!$id){
+			return response()->json(['erro' => 'Item não informado'], 404);
+		}
+
+		if($ehDelivery){
+			$qtd = \DB::table('item_pedido_deliveries')->where('id', $id)->update(['status' => 0]);
+		}else{
+			$qtd = \DB::table('item_pedidos')->where('id', $id)->update(['status' => 0]);
+		}
+
+		if($qtd == 0){
+			// tenta o outro tipo
+			\DB::table('item_pedidos')->where('id', $id)->update(['status' => 0]);
+			\DB::table('item_pedido_deliveries')->where('id', $id)->update(['status' => 0]);
+		}
+
+		return response()->json(['ok' => true, 'id' => $id], 200);
+	}
+
+	public function selecionar(){
+		$telas = TelaPedido::orderBy('nome')->get();
+		$separar = $this->separarDelivery();
+		$config = DeliveryConfig::first();
+		return view('controleCozinha/selecionar')
+			->with('telas', $telas)
+			->with('separar', $separar)
+			->with('config', $config)
+			->with('title', 'Controle de Cozinha');
+	}
+
+	// ===== CRUD de telas (centralizado em selecionar) =====
+	public function salvarTela(Request $request){
+		$request->validate([
+			'nome' => 'required|max:20',
+			'alerta_amarelo' => 'nullable|integer|min:0',
+			'alerta_vermelho' => 'nullable|integer|min:0',
+		]);
+
+		TelaPedido::create([
+			'nome' => $request->nome,
+			'alerta_amarelo' => (int)($request->alerta_amarelo ?? 10),
+			'alerta_vermelho' => (int)($request->alerta_vermelho ?? 20),
+		]);
+
+		session()->flash('mensagem_sucesso', 'Tela criada!');
+		return redirect('/controleCozinha/selecionar');
+	}
+
+	public function atualizarTela(Request $request){
+		$request->validate([
+			'id' => 'required',
+			'nome' => 'required|max:20',
+			'alerta_amarelo' => 'nullable|integer|min:0',
+			'alerta_vermelho' => 'nullable|integer|min:0',
+		]);
+
+		$tela = TelaPedido::find($request->id);
+		if(!$tela){
+			session()->flash('mensagem_erro', 'Tela não encontrada');
+			return redirect('/controleCozinha/selecionar');
+		}
+
+		$tela->nome = $request->nome;
+		$tela->alerta_amarelo = (int)($request->alerta_amarelo ?? 10);
+		$tela->alerta_vermelho = (int)($request->alerta_vermelho ?? 20);
+		$tela->save();
+
+		session()->flash('mensagem_sucesso', 'Tela atualizada!');
+		return redirect('/controleCozinha/selecionar');
+	}
+
+	public function excluirTela($id){
+		TelaPedido::where('id', $id)->delete();
+		session()->flash('mensagem_sucesso', 'Tela removida!');
+		return redirect('/controleCozinha/selecionar');
+	}
+
+	public function salvarAlertasDelivery(Request $request){
+		$config = DeliveryConfig::first();
+		if(!$config){
+			session()->flash('mensagem_erro', 'Configure o delivery primeiro');
+			return redirect('/controleCozinha/selecionar');
+		}
+
+		$config->alerta_amarelo_delivery = (int)($request->alerta_amarelo_delivery ?? 10);
+		$config->alerta_vermelho_delivery = (int)($request->alerta_vermelho_delivery ?? 20);
+		$config->save();
+
+		session()->flash('mensagem_sucesso', 'Alertas do Delivery salvos!');
+		return redirect('/controleCozinha/selecionar');
+	}
 }

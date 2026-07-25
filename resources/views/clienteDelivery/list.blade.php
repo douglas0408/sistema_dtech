@@ -2,142 +2,146 @@
 @section('content')
 
 <div class="card card-custom gutter-b">
-	<div class="card-body">
-		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
-			<form method="get" action="/clientesDelivery/pesquisa">
-				<div class="row align-items-center">
+    <div class="card-body">
+        <div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
 
-					<div class="form-group col-lg-4 col-md-6 col-sm-6">
-						<label class="col-form-label">Cliente</label>
-						<div class="">
-							<div class="input-group">
-								<input type="text" name="pesquisa" class="form-control" value="{{{isset($pesquisa) ? $pesquisa : ''}}}" />
-							</div>
-						</div>
-					</div>
-					
+            {{-- Título à esquerda + Pesquisa à direita (compacto) --}}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="font-weight-bold text-dark mb-0" style="font-size: 20px;">
+                        Clientes Delivery
+                    </h4>
+                    <span class="text-muted" style="font-size: 13px;">
+                        Total de registros: <strong class="text-success">{{ count($clientes) }}</strong>
+                    </span>
+                </div>
 
-					<div class="col-lg-2 col-xl-2 mt-2 mt-lg-0">
-						<button style="margin-top: 15px;" class="btn btn-light-primary px-6 font-weight-bold">Pesquisa</button>
-					</div>
-				</div>
-			</form>
-			<h4>Clientes Delivery</h4>
+                {{-- Caixa de pesquisa --}}
+                <form action="/clientesDelivery/pesquisa" method="get" class="d-flex">
+                    <div class="input-group" style="max-width: 400px;">
+                        <input type="text" 
+                               name="pesquisa" 
+                               class="form-control" 
+                               placeholder="Buscar cliente..." 
+                               value="{{ request('pesquisa') }}"
+                               style="border: 2px solid #3699FF; border-right: 0;">
+                        <div class="input-group-append">
+                            <button class="btn btn-primary" type="submit" style="border: 2px solid #3699FF;">
+                                <i class="la la-search"></i> Pesquisar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
 
-			<label>Registros: <strong class="text-success">{{sizeof($clientes)}}</strong></label>
-			
+            {{-- Tabela --}}
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th>Nome</th>
+                            <th>Celular</th>
+                            <th>Email</th>
+                            <th style="width: 100px; text-align: center;">Favoritos</th>
+                            <th style="width: 480px;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($clientes as $c)
+                            <tr>
+                                <td>{{ $c->id }}</td>
+                                <td><strong>{{ $c->nome }} {{ $c->sobre_nome }}</strong></td>
+                                <td>{{ $c->celular }}</td>
+                                <td>{{ $c->email }}</td>
+                                <td class="text-center">
+                                    <span class="badge badge-warning">{{ count($c->favoritos) }}</span>
+                                </td>
 
-			<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
+                                {{-- Coluna de Ações --}}
+                                <td>
+                                    <div class="btn-group" role="group">
 
-				<div class="pb-5" data-wizard-type="step-content">
+                                        {{-- Editar --}}
+                                        <a href="/clientesDelivery/edit/{{ $c->id }}" 
+                                           class="btn btn-sm btn-primary" 
+                                           title="Editar Cliente">
+                                            <i class="la la-edit"></i> Editar
+                                        </a>
 
-					<!-- Inicio da tabela -->
+                                        {{-- Senha --}}
+                                        <a href="/clientesDelivery/alterarSenha/{{ $c->id }}" 
+                                           class="btn btn-sm btn-info" 
+                                           title="Alterar Senha do Cliente">
+                                            <i class="la la-key"></i> Senha
+                                        </a>
 
-					<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-						<div class="row">
-							<div class="col-xl-12">
+                                        {{-- Endereços --}}
+                                        <a href="/clientesDelivery/enderecos/{{ $c->id }}" 
+                                           class="btn btn-sm btn-secondary" 
+                                           title="Gerenciar Endereços">
+                                            <i class="la la-map-marker"></i> Endereços
+                                        </a>
 
-								<div id="kt_datatable" class="datatable datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded">
+                                        {{-- Pedidos --}}
+                                        <a href="/clientesDelivery/pedidos/{{ $c->id }}" 
+                                           class="btn btn-sm btn-success" 
+                                           title="Ver Pedidos do Cliente">
+                                            <i class="la la-shopping-cart"></i> Pedidos
+                                        </a>
 
-									<table class="datatable-table" style="max-width: 100%; overflow: scroll">
-										<thead class="datatable-head">
-											<tr class="datatable-row" style="left: 0px;">
-												<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 80px;">#</span></th>
-												<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Nome</span></th>
-												<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Celular</span></th>
-												<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Email</span></th>
-												<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Produtos favoritos</span></th>
-												<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 350px;">Ações</span></th>
-											</tr>
-										</thead>
-										<tbody id="body" class="datatable-body">
-											@foreach($clientes as $c)
-											<tr class="datatable-row">
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 100px;">
-														{{ $c->id }}
-													</span>
-												</td>
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 200px;">
-														{{ $c->nome }} {{ $c->sobre_nome }}
-													</span>
-												</td>
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 100px;">
-														{{ $c->celular }}
-													</span>
-												</td>
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 100px;">
-														{{ $c->email }}
-													</span>
-												</td>
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 100px;">
-														{{ count($c->favoritos) }}
-													</span>
-												</td>
+                                        {{-- Favoritos --}}
+                                        <a href="/clientesDelivery/favoritos/{{ $c->id }}" 
+                                           class="btn btn-sm btn-warning" 
+                                           title="Produtos Favoritos">
+                                            <i class="las la-star"></i>
+                                        </a>
 
-												<td class="datatable-cell">
-													<span class="codigo" style="width: 350px;">
+                                        {{-- Desativar / Ativar --}}
+                                        @if($c->ativo)
+                                            <a href="/clientesDelivery/alterarStatus/{{ $c->id }}" 
+                                               class="btn btn-sm btn-danger" 
+                                               title="Desativar Cliente"
+                                               style="font-size: 11px; line-height: 1.15; padding: 4px 8px;"
+                                               onclick="return confirm('Desativar este cliente?')">
+                                                <i class="las la-times"></i><br>Desativar
+                                            </a>
+                                        @else
+                                            <a href="/clientesDelivery/alterarStatus/{{ $c->id }}" 
+                                               class="btn btn-sm btn-success" 
+                                               title="Ativar Cliente"
+                                               style="font-size: 11px; line-height: 1.15; padding: 4px 8px;"
+                                               onclick="return confirm('Ativar este cliente?')">
+                                                <i class="las la-check"></i><br>Ativar
+                                            </a>
+                                        @endif
 
-														<a class="btn btn-sm btn-danger" onclick='swal("Atenção!", "Deseja remover este cliente?", "warning").then((sim) => {if(sim){ location.href="/clientesDelivery/delete/{{ $c->id }}" }else{return false} })' href="#!">
-															<i class="la la-trash"></i>				
-														</a>
+                                        {{-- Excluir --}}
+                                        <a href="/clientesDelivery/delete/{{ $c->id }}" 
+                                           class="btn btn-sm btn-danger" 
+                                           title="Excluir Cliente"
+                                           style="font-size: 11px; line-height: 1.15; padding: 4px 8px;"
+                                           onclick="return confirm('Tem certeza que deseja excluir este cliente?')">
+                                            <i class="la la-trash"></i><br>Excluir
+                                        </a>
 
-														<a title="alterar senha" class="btn btn-sm btn-info" href="/clientesDelivery/alterarSenha/{{ $c->id }}">
-															<i class="la la-refresh"></i>				
-														</a>
-														
-														<a class="btn btn-sm btn-primary" href="/clientesDelivery/edit/{{ $c->id }}">
-															<i class="la la-edit"></i>				
-														</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
-														<a class="btn btn-sm btn-success" title="Pedidos" href="/clientesDelivery/pedidos/{{ $c->id }}">
-															<i class="la la-shopping-cart"></i>					
-														</a>
+            {{-- Paginação --}}
+            @if(isset($links) && $links)
+                <div class="d-flex justify-content-center mt-4">
+                    {{ $clientes->links() }}
+                </div>
+            @endif
 
-														<a class="btn btn-sm btn-info" title="Enderecos" href="/clientesDelivery/enderecos/{{ $c->id }}">
-															<i class="la la-map"></i>
-														</a>
-
-
-														<a class="btn btn-sm btn-warning" title="Favoritos" href="/clientesDelivery/favoritos/{{ $c->id }}">
-															<i class="las la-star"></i>				
-														</a>
-
-														@if($c->ativo)
-														<a class="btn btn-sm btn-danger" title="Status" href="/clientesDelivery/alterarStatus/{{ $c->id }}">
-															<i class="las la-times"></i>				
-														</a>
-														@else
-														<a class="btn btn-sm btn-success" title="Status" href="/clientesDelivery/alterarStatus/{{ $c->id }}">
-															<i class="las la-check"></i>				
-														</a>
-														@endif
-
-													</span>
-												</td>
-											</tr>
-											@endforeach
-										</tbody>
-									</table>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<div class="d-flex justify-content-between align-items-center flex-wrap">
-				<div class="d-flex flex-wrap py-2 mr-3">
-					@if(isset($links))
-					{{$clientes->links()}}
-					@endif
-				</div>
-			</div>
-		</div>
-	</div>
+        </div>
+    </div>
 </div>
 
-@endsection	
+@endsection

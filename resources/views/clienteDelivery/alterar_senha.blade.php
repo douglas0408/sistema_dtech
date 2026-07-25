@@ -29,7 +29,8 @@
 										<div class="form-group validated col-sm-4 col-lg-4 col-6">
 											<label class="col-form-label">Senha</label>
 											<div class="">
-												<input type="password" class="form-control @if($errors->has('senha')) is-invalid @endif" name="senha" value="">
+												<input type="password" class="form-control @if($errors->has('senha')) is-invalid @endif" name="senha" value="" minlength="4" required autocomplete="new-password">
+												<small class="form-text text-muted">Mínimo 4 caracteres. O cliente usará esta senha no webapp.</small>
 												
 											</div>
 										</div>
@@ -37,7 +38,7 @@
 										<div class="form-group validated col-sm-4 col-lg-4 col-6">
 											<label class="col-form-label">Repita Senha</label>
 											<div class="">
-												<input type="password" class="form-control @if($errors->has('repita_senha')) is-invalid @endif" name="repita_senha" value="">
+												<input type="password" class="form-control @if($errors->has('repita_senha')) is-invalid @endif" name="repita_senha" value="" minlength="4" required autocomplete="new-password">
 												
 											</div>
 										</div>

@@ -1,0 +1,10 @@
+Abra o arquivo:
+  app/Http/Middleware/VerifyCsrfToken.php
+
+Localize a propriedade $except e deixe assim (mantenha o que já existir):
+
+protected $except = [
+    'frenteCaixa/qz/sign',
+];
+
+Isso evita HTTP 419 na assinatura do QZ Tray.

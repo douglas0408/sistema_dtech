@@ -19,8 +19,11 @@
 				<form action="" method="post">
 					@csrf
 					<div class="form-group">
-						<label>Email ou Telefone</label>
-						<input type="text" class="form-control" id="mail_phone" name="mail_phone" placeholder="" required="">
+						<label>E-mail ou Telefone</label>
+						<input type="text" class="form-control" id="mail_phone" name="mail_phone"
+							placeholder="(00) 99999-9999 ou email@dominio.com" required
+							autocomplete="username">
+						<small class="form-text text-muted">Telefone com DDD: (00) 9999-9999 ou (00) 99999-9999 · ou e-mail válido</small>
 					</div>
 					@if(session()->has('message_erro_telefone'))
 					<div class="p-3 mb-2 bg-danger text-white">{{ session()->get('message_erro_telefone') }}</div>
@@ -71,4 +74,6 @@
 </div>
 
 
+
+<script src="/js/delivery_auth.js"></script>
 @endsection	

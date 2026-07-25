@@ -176,12 +176,12 @@ class Menu {
 				'icone' => $this->getIcone('Pedidos'),
 				'subs' => [
 					[
-						'nome' => 'Listar',
+						'nome' => 'Comandas',
 						'rota' => '/pedidos'
 					],
 					[
-						'nome' => 'Telas de Pedido',
-						'rota' => '/telasPedido'
+						'nome' => 'Configurações de Pedido',
+						'rota' => '/configPedido'
 					],
 					[
 						'nome' => 'Controle de Pedidos',
