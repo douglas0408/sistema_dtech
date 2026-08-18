@@ -8,7 +8,7 @@ use App\Models\BairroDelivery;
 class EnderecoDelivery extends Model
 {
 	protected $fillable = [
-		'cliente_id', 'rua', 'numero', 'bairro', 'bairro_id', 'referencia', 'latitude', 'longitude'
+		'cliente_id', 'rua', 'numero', 'bairro', 'bairro_id', 'referencia', 'latitude', 'longitude', 'cep'
 	];
 
 	public function cliente(){

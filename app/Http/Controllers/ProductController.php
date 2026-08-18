@@ -41,9 +41,9 @@ class ProductController extends Controller
     }
 
     public function index(){
+        // Sem groupBy: ele escondia varios produtos com referencia_grade vazia
         $produtos = Produto::
-        groupBy('referencia_grade')
-        ->orderBy('nome', 'asc')
+        orderBy('nome', 'asc')
         ->paginate(15);
 
         $categorias = Categoria::all();
@@ -415,33 +415,43 @@ class ProductController extends Controller
 
     public function filtroCategoria(Request $request){
         $categoria = $request->input('categoria');
-        $pesquisa = $request->input('pesquisa');
+        $pesquisa = trim((string)$request->input('pesquisa', ''));
 
-        $porCodigoBarras = is_numeric($pesquisa);
+        $query = Produto::query();
 
-        if($porCodigoBarras == 1){
-            $query = Produto::where('codBarras', $pesquisa);
-        }else{
-            $query = Produto::where('nome', 'LIKE', "%$pesquisa%");
+        if($pesquisa !== ''){
+            if(is_numeric($pesquisa)){
+                $query->where(function($q) use ($pesquisa){
+                    $q->where('codBarras', $pesquisa)
+                      ->orWhere('referencia', $pesquisa)
+                      ->orWhere('id', $pesquisa);
+                });
+            } else {
+                $query->where('nome', 'LIKE', "%{$pesquisa}%");
+            }
         }
 
-        if($categoria != '-'){
-            $query = Produto::where('categoria_id', $categoria);
+        // "-" ou vazio = Todas as categorias
+        if($categoria !== null && $categoria !== '' && $categoria !== '-'){
+            $query->where('categoria_id', $categoria);
         }
 
-        $produtos = $query->get();
+        $produtos = $query->orderBy('nome', 'asc')->get();
+        $produtos = $this->setaEstoque($produtos);
 
         $categorias = Categoria::all();
-
-        $categoria = Categoria::find($categoria);
-        $produtos = $this->setaEstoque($produtos);
+        $catModel = ($categoria !== null && $categoria !== '' && $categoria !== '-')
+            ? Categoria::find($categoria)
+            : null;
 
         return view('produtos/list')
         ->with('produtos', $produtos)
         ->with('categorias', $categorias)
-        ->with('categoria', $categoria != null ? $categoria->nome : '')
+        ->with('categoria', $catModel ? $catModel->nome : '')
+        ->with('pesquisa', $pesquisa)
         ->with('title', 'Filtro Produto');
     }
+
 
     public function receita($id){
         $resp = Produto::

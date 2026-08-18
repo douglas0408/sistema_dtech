@@ -27,27 +27,37 @@ class DeliveryConfig extends Model
         'maximo_adicionais',
         'maximo_adicionais_pizza',
         'separar_cozinha_delivery',
-        'alerta_amarelo_delivery',
-        'alerta_vermelho_delivery',
-        'pedido_inteiro_producao',
-        'prioridade_fila_delivery',
-        'largura_card_producao',
+        'modo_controle_pedido',
+        'gestao_delivery_pdv'
     ];
 
+    /**
+     * Divide o nome de exibição em partes (ex: "DTECH DELIVERY")
+     * nomeExib(0) = primeira palavra | nomeExib(1) = segunda palavra
+     */
     public function nomeExib($pos = 0)
     {
         $nome = trim($this->nome_exibicao_web ?? '');
         if ($nome === '') {
             return '';
         }
+
         $partes = preg_split('/\s+/', $nome);
+
         return $partes[$pos] ?? '';
     }
 
-    public function pedidoInteiroProducao()
+    /**
+     * tela = controle na cozinha (itens pendentes)
+     * impressao = controle por impressao (nao usa tela de producao)
+     */
+    public function isModoImpressao()
     {
-        return $this->pedido_inteiro_producao == 1
-            || $this->pedido_inteiro_producao === true
-            || $this->pedido_inteiro_producao === '1';
+        return ($this->modo_controle_pedido ?? 'tela') === 'impressao';
+    }
+
+    public function isModoTela()
+    {
+        return !$this->isModoImpressao();
     }
 }

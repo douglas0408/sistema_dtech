@@ -38,11 +38,16 @@ class StockController extends Controller
 
 
     public function apontamento(){
-        $apontamentos = Apontamento::limit(5)
+        $apontamentos = Apontamento::with(['produto', 'usuario'])
         ->orderBy('id', 'desc')
+        ->limit(5)
         ->get();
 
-        $produtos = Produto::where('composto', 1)->get();
+        $produtos = Produto::where('composto', true)
+            ->orWhere('composto', 1)
+            ->orderBy('nome')
+            ->get();
+
         return view('stock/apontamento')
         ->with('apontamentos', $apontamentos)
         ->with('produtos', $produtos)
@@ -70,7 +75,7 @@ class StockController extends Controller
 
     public function filtroApontamentos(Request $request){
         $apontamentos = Apontamento::
-        whereBetween('data_registro', 
+        whereBetween('created_at', 
             [$this->parseDate($request->dataInicial), 
                 $this->parseDate($request->dataFinal)])
         ->orderBy('data_registro', 'desc')

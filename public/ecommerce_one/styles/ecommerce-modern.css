@@ -1,0 +1,30 @@
+/* One Tech theme — mobile + pt-BR polish */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; background: #f8fafc; }
+.header { box-shadow: 0 2px 12px rgba(15,23,42,.06); }
+.top_bar { font-size: 13px; }
+.header_search_input {
+  border-radius: 10px !important;
+  min-height: 44px;
+  border: 1.5px solid #e2e8f0 !important;
+  padding-left: 14px !important;
+}
+.header_search_button { border-radius: 10px !important; }
+.product_grid .product_item,
+.product-item {
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  overflow: hidden;
+}
+.logo_container img,
+.img-logo, .img-logo2 { max-height: 56px; width: auto !important; object-fit: contain; }
+
+@media (max-width: 767.98px) {
+  .top_bar { display: none !important; }
+  .header_main { padding: 10px 0 !important; }
+  .header_search { margin-top: 8px; }
+  .wishlist_text, .cart_text { display: none; }
+  .main_nav { overflow-x: auto; }
+  .footer_row { text-align: center; }
+}

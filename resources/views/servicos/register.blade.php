@@ -114,7 +114,87 @@
 						</div>
 						<div class="card-footer">
 
-							<div class="row">
+							
+							{{-- Tributação NFS-e (padrão nacional) --}}
+							<div class="col-12 mt-3">
+								<h4 class="text-dark font-weight-bold">Tributação NFS-e (padrão nacional)</h4>
+								<p class="text-muted">Campos necessários para emissão da Nota Fiscal de Serviço a partir da Ordem de Serviço.</p>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">Código LC 116 *</label>
+								<div>
+									<input type="text" class="form-control" name="codigo_lc116" placeholder="Ex: 1.07 ou 0107"
+										value="{{{ isset($servico) ? $servico->codigo_lc116 : old('codigo_lc116') }}}">
+									<span class="form-text text-muted">Item da lista de serviços da LC 116/2003</span>
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">Cód. tributação município</label>
+								<div>
+									<input type="text" class="form-control" name="codigo_tributacao_municipio"
+										value="{{{ isset($servico) ? $servico->codigo_tributacao_municipio : old('codigo_tributacao_municipio') }}}">
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">CNAE</label>
+								<div>
+									<input type="text" class="form-control" name="cnae" placeholder="Somente números"
+										value="{{{ isset($servico) ? $servico->cnae : old('cnae') }}}">
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">Código NBS (opcional)</label>
+								<div>
+									<input type="text" class="form-control" name="codigo_nbs"
+										value="{{{ isset($servico) ? $servico->codigo_nbs : old('codigo_nbs') }}}">
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">Alíquota ISS (%)</label>
+								<div>
+									<input type="text" class="form-control" name="aliquota_iss" placeholder="Ex: 5.00"
+										value="{{{ isset($servico) ? $servico->aliquota_iss : old('aliquota_iss', '0') }}}">
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-3 col-lg-3">
+								<label class="col-form-label">ISS retido</label>
+								<div>
+									<select class="custom-select form-control" name="iss_retido">
+										<option value="0" @if(isset($servico) && !$servico->iss_retido) selected @endif @if(!isset($servico)) selected @endif>Não</option>
+										<option value="1" @if(isset($servico) && $servico->iss_retido) selected @endif>Sim</option>
+									</select>
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-6 col-lg-6">
+								<label class="col-form-label">Exigibilidade do ISS</label>
+								<div>
+									<select class="custom-select form-control" name="exigibilidade_iss">
+										@foreach(($exigibilidades ?? []) as $k => $label)
+											<option value="{{ $k }}"
+												@if(isset($servico) && (int)$servico->exigibilidade_iss === (int)$k) selected
+												@elseif(!isset($servico) && (int)$k === 1) selected @endif>
+												{{ $label }}
+											</option>
+										@endforeach
+									</select>
+								</div>
+							</div>
+
+							<div class="form-group validated col-sm-12 col-lg-12">
+								<label class="col-form-label">Discriminação (texto da nota)</label>
+								<div>
+									<textarea class="form-control" name="discriminacao" rows="3" placeholder="Se vazio, usa o nome do serviço">{{{ isset($servico) ? $servico->discriminacao : old('discriminacao') }}}</textarea>
+								</div>
+							</div>
+
+<div class="row">
 								<div class="col-xl-2">
 
 								</div>

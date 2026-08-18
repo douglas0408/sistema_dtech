@@ -37,24 +37,6 @@
 .fp-table .badge-tecla{display:inline-block;min-width:28px;padding:4px 8px;border-radius:8px;background:#1B1D29;color:#fff;font-weight:800;text-align:center;}
 .fp-form-row{display:grid;grid-template-columns:2fr 1.4fr 90px 70px auto;gap:8px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px solid #E4E8F0;}
 @media(max-width:768px){.fp-form-row{grid-template-columns:1fr;}}
-
-.cfg-toggle{
-	position:relative;display:inline-block;width:48px;height:26px;flex-shrink:0;
-}
-.cfg-toggle input{opacity:0;width:0;height:0;position:absolute;}
-.cfg-toggle .slider{
-	position:absolute;cursor:pointer;inset:0;background:#C4CADA;border-radius:26px;
-	transition:.2s;
-}
-.cfg-toggle .slider:before{
-	position:absolute;content:"";height:20px;width:20px;left:3px;bottom:3px;
-	background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2);
-}
-.cfg-toggle input:checked + .slider{background:#3699FF;}
-.cfg-toggle input:checked + .slider:before{transform:translateX(22px);}
-.cfg-toggle.ok input:checked + .slider{background:#1BC5BD;}
-.cfg-toggle.warn input:checked + .slider{background:#FFA800;}
-
 </style>
 
 <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
@@ -168,7 +150,7 @@
 			</div>
 
 			{{-- ===== ATALHOS F ===== --}}
-			<form method="post" action="/frenteCaixa/configSave" enctype="multipart/form-data">
+			<form method="post" action="/frenteCaixa/configSave" id="form-pdv-config">
 				@csrf
 				<input type="hidden" name="editar_desconto" value="">
 				<input type="hidden" name="editar_acrescimo" value="">
@@ -203,41 +185,6 @@
 					</div>
 				</div>
 
-				
-				<div class="cfg-card">
-					<h5><i class="la la-keyboard text-info"></i> Atalhos de apontamento</h5>
-					<p class="hint">Teclas F1–F12 para abrir Comanda, Mesa e Delivery no PDV. Aparecem no botão.</p>
-					<div class="cfg-grid">
-						<div class="cfg-field">
-							<label>Apontar Comanda</label>
-							<select name="atalho_apontar_comanda" class="custom-select form-control">
-								<option value="">— nenhum —</option>
-								@foreach(['f1'=>'F1','f2'=>'F2','f3'=>'F3','f4'=>'F4','f5'=>'F5','f6'=>'F6','f7'=>'F7','f8'=>'F8','f9'=>'F9','f10'=>'F10','f11'=>'F11','f12'=>'F12'] as $val => $lab)
-								<option value="{{ $val }}" @if(isset($config) && ($config->atalho_apontar_comanda ?? '') === $val) selected @endif>{{ $lab }}</option>
-								@endforeach
-							</select>
-						</div>
-						<div class="cfg-field">
-							<label>Apontar Mesa</label>
-							<select name="atalho_apontar_mesa" class="custom-select form-control">
-								<option value="">— nenhum —</option>
-								@foreach(['f1'=>'F1','f2'=>'F2','f3'=>'F3','f4'=>'F4','f5'=>'F5','f6'=>'F6','f7'=>'F7','f8'=>'F8','f9'=>'F9','f10'=>'F10','f11'=>'F11','f12'=>'F12'] as $val => $lab)
-								<option value="{{ $val }}" @if(isset($config) && ($config->atalho_apontar_mesa ?? '') === $val) selected @endif>{{ $lab }}</option>
-								@endforeach
-							</select>
-						</div>
-						<div class="cfg-field">
-							<label>Apontar Delivery</label>
-							<select name="atalho_apontar_delivery" class="custom-select form-control">
-								<option value="">— nenhum —</option>
-								@foreach(['f1'=>'F1','f2'=>'F2','f3'=>'F3','f4'=>'F4','f5'=>'F5','f6'=>'F6','f7'=>'F7','f8'=>'F8','f9'=>'F9','f10'=>'F10','f11'=>'F11','f12'=>'F12'] as $val => $lab)
-								<option value="{{ $val }}" @if(isset($config) && ($config->atalho_apontar_delivery ?? '') === $val) selected @endif>{{ $lab }}</option>
-								@endforeach
-							</select>
-						</div>
-					</div>
-				</div>
-
 				<div class="cfg-card">
 					<h5><i class="la la-sliders text-primary"></i> Opções do PDV</h5>
 					<div class="cfg-grid">
@@ -246,10 +193,12 @@
 								<strong style="font-size:13px;">Valor recebido automático</strong>
 								<div style="font-size:11px;color:#7E8299;">Preenche o total automaticamente</div>
 							</div>
-<label class="cfg-toggle ok">
-								<input type="checkbox" name="valor_recebido_automatico" value="1" @if(isset($config) && $config->valor_recebido_automatico) checked @endif>
-								<span class="slider"></span>
-							</label>
+							<div class="switch switch-outline switch-info">
+								<label>
+									<input @if(isset($config) && $config->valor_recebido_automatico) checked @endif value="true" name="valor_recebido_automatico" type="checkbox">
+									<span class="lever"></span>
+								</label>
+							</div>
 						</div>
 						<div class="cfg-field">
 							<label>Modelo de PDV</label>
@@ -261,51 +210,14 @@
 					</div>
 				</div>
 
-				
-				<div class="cfg-card">
-					<h5><i class="la la-th-large text-primary"></i> Modo cardápio</h5>
-					<p class="hint">Ativo: exibe categorias e produtos em cards. Inativo: exibe apenas o logotipo no lugar dos produtos.</p>
-					<div class="cfg-grid" style="margin-bottom:12px;">
-						<div class="cfg-switch">
-							<div>
-								<strong style="font-size:13px;">Modo cardápio</strong>
-								<div style="font-size:11px;color:#7E8299;">Cards de produtos + categorias</div>
-							</div>
-<label class="cfg-toggle ">
-								<input type="checkbox" name="modo_cardapio" value="1" @if(!isset($config) || !isset($config->modo_cardapio) || (int)$config->modo_cardapio === 1) checked @endif>
-								<span class="slider"></span>
-							</label>
-						</div>
-						<div class="cfg-field">
-							<label>Logotipo do PDV (quando cardápio desativado)</label>
-							<input type="file" name="logo_pdv" class="form-control" accept="image/png,image/jpeg,image/webp,image/gif">
-							<small class="text-muted d-block mt-1">
-								Tamanho ideal: <strong>800×600 px</strong> (ou similar). Formatos: <strong>PNG, JPG ou WEBP</strong>. Fundo transparente (PNG) funciona melhor.
-								A imagem é redimensionada para caber na área dos produtos.
-							</small>
-							@if(isset($config) && !empty($config->logo_pdv))
-							<div class="mt-2">
-								<img src="{{ $config->logo_pdv }}" alt="Logo atual" style="max-height:80px;max-width:160px;border:1px solid #E4E8F0;border-radius:8px;padding:4px;background:#fff;">
-								<label class="ml-2" style="font-size:12px;"><input type="checkbox" name="remover_logo_pdv" value="1"> Remover logo</label>
-							</div>
-							@endif
-						</div>
-					</div>
-				</div>
-
 				<div class="cfg-card">
 					<h5><i class="la la-print text-info"></i> Impressora térmica (QZ Tray)</h5>
 					<p class="hint">Impressão direta do cupom. Requer QZ Tray instalado e aberto.</p>
+					<p class="hint" style="margin-top:0;">
+						Quando o <strong>nome da impressora</strong> estiver preenchido, o PDV usa QZ Tray.
+						Se estiver vazio, mantém a impressão anterior (PDF no navegador).
+					</p>
 					<div class="cfg-grid" style="margin-bottom:12px;">
-						<div class="cfg-switch">
-							<div>
-								<strong style="font-size:13px;">Ativar impressão direta (QZ Tray)</strong>
-							</div>
-<label class="cfg-toggle ok">
-								<input type="checkbox" name="qz_ativo" value="1" @if(isset($config) && !empty($config->qz_ativo)) checked @endif>
-								<span class="slider"></span>
-							</label>
-						</div>
 						<div class="cfg-field">
 							<label>Tamanho do papel</label>
 							<select name="impressora_modelo" class="custom-select form-control">
@@ -333,19 +245,61 @@
 							<input type="text" class="form-control" name="impressora_nome" id="impressora_nome"
 								value="{{ isset($config) ? ($config->impressora_nome ?? '') : '' }}" placeholder="Ex: EPSON TM-T20">
 						</div>
+
+						<div class="col-md-4">
+							<label>Offset horizontal (mm)</label>
+							<input type="number" step="0.5" min="-15" max="25" class="form-control" name="qz_offset_x" id="qz_offset_x"
+								value="{{ isset($config) ? ($config->qz_offset_x ?? 0) : 0 }}"
+								placeholder="0">
+							<small class="text-muted">Se a impressão sai à <strong>esquerda</strong>, aumente (ex: 3 a 8). Se sai à direita, use valor negativo (ex: -2).</small>
+						</div>
 					</div>
 					<div class="cfg-note" style="margin-bottom:12px;">
+						<div class="col-md-12">
+							<div class="alert alert-light border" style="border-radius:12px;margin-top:8px;">
+								<strong><i class="la la-sliders-h"></i> Calibrar margens da impressora (mm)</strong>
+								<p class="mb-2 text-muted" style="font-size:12px;">
+									Ajuste fino para bobina 80mm. Valores tipicos: esquerda 2–8, topo 0–3, direita 0–2.
+									Use o botao <em>Teste</em> apos salvar.
+								</p>
+								<div class="row">
+									<div class="col-md-3">
+										<label>Esquerda</label>
+										<input type="number" step="0.5" min="0" max="20" class="form-control" name="qz_margin_left" id="qz_margin_left"
+											value="{{ isset($config) ? ($config->qz_margin_left ?? ($config->qz_offset_x ?? 0)) : 0 }}">
+									</div>
+									<div class="col-md-3">
+										<label>Direita</label>
+										<input type="number" step="0.5" min="0" max="15" class="form-control" name="qz_margin_right" id="qz_margin_right"
+											value="{{ isset($config) ? ($config->qz_margin_right ?? 0) : 0 }}">
+									</div>
+									<div class="col-md-3">
+										<label>Topo</label>
+										<input type="number" step="0.5" min="0" max="15" class="form-control" name="qz_margin_top" id="qz_margin_top"
+											value="{{ isset($config) ? ($config->qz_margin_top ?? 0) : 0 }}">
+									</div>
+									<div class="col-md-3">
+										<label>Offset (legado)</label>
+										<input type="number" step="0.5" min="-10" max="25" class="form-control" name="qz_offset_x" id="qz_offset_x"
+											value="{{ isset($config) ? ($config->qz_offset_x ?? 0) : 0 }}">
+										<small class="text-muted">Soma na esquerda</small>
+									</div>
+								</div>
+							</div>
+						</div>
+
 						<strong>Certificado QZ Tray</strong><br>
-						1. Clique em <strong>Baixar certificado</strong><br>
-						2. Abra o QZ Tray → ícone na bandeja → <em>Advanced</em> → <em>Site Manager</em><br>
-						3. Em <em>+</em> / importar, selecione o arquivo <code>digital-certificate.txt</code><br>
-						4. Autorize o domínio deste sistema e reinicie o QZ Tray se pedir
+						1. Clique em <strong>Baixar certificado</strong> (use sempre o do sistema)<br>
+						2. QZ Tray → Advanced → Site Manager → remova certificados antigos<br>
+						3. Importe o <code>digital-certificate.txt</code> baixado agora<br>
+						4. Em Sites, adicione a URL do sistema e permita (Allow)<br>
+						5. Preencha o nome da impressora (Detectar) e salve
 					</div>
 					<div class="cfg-actions" style="margin-top:0;">
 						<a href="/qz/digital-certificate.txt" class="btn btn-light-warning" download="digital-certificate.txt">
 							<i class="la la-download"></i> Baixar certificado
 						</a>
-						<button type="button" class="btn btn-light-danger" onclick="if(confirm('Gerar um novo certificado? O anterior deixará de valer no QZ Tray.')){ document.getElementById('form-gerar-cert-qz').submit(); }">
+						<button type="button" class="btn btn-light-danger" onclick="pdvGerarCertificadoQZ()">
 							<i class="la la-refresh"></i> Gerar novo certificado
 						</button>
 						<button type="button" class="btn btn-light-primary" onclick="pdvListarImpressorasQZ()">
@@ -359,13 +313,10 @@
 				</div>
 
 				<div class="cfg-actions">
-					<button type="submit" class="btn btn-success btn-lg" style="min-width:220px;">
-						<i class="la la-check"></i> Salvar e voltar ao PDV
-					</button>
+					<a class="btn btn-light-danger" href="/frenteCaixa"><i class="la la-arrow-left"></i> Voltar ao PDV</a>
+					<button type="submit" form="form-pdv-config" class="btn btn-success" id="btn-salvar-config"><i class="la la-check"></i> Salvar configuração</button>
 				</div>
 			</form>
-<form id="form-gerar-cert-qz" method="post" action="/qz/gerar.php" style="display:none;"></form>
-
 		</div>
 	</div>
 </div>
@@ -390,7 +341,11 @@ function pdvTesteImpressaoQZ(){
 	var nome = document.getElementById('impressora_nome').value;
 	var papel = document.querySelector('[name=impressora_modelo]').value || 80;
 	if(!nome){ alert('Informe a impressora.'); return; }
-	QzPdv.printTest(nome, papel).then(function(){ alert('Teste enviado: '+nome); })
+	window.QZ_OFFSET_X = parseFloat((document.getElementById('qz_offset_x')||{}).value||0)||0;
+	window.QZ_MARGIN_LEFT = parseFloat((document.getElementById('qz_margin_left')||{}).value||0)||0;
+	window.QZ_MARGIN_RIGHT = parseFloat((document.getElementById('qz_margin_right')||{}).value||0)||0;
+	window.QZ_MARGIN_TOP = parseFloat((document.getElementById('qz_margin_top')||{}).value||0)||0;
+	QzPdv.printTest(nome, papel).then(function(){ alert('Teste enviado: '+nome+' (offset '+off+'mm)'); })
 		.catch(function(err){ alert('Falha: '+(err && err.message ? err.message : err)); });
 }
 </script>

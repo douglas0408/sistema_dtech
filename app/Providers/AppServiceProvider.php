@@ -20,7 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $helper = app_path('Helpers/EnvModulo.php');
+        if (file_exists($helper)) {
+            require_once $helper;
+        }
     }
 
     /**
@@ -30,6 +33,23 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+
+        // Garante que variaveis do .env fiquem visiveis via getenv()
+        // (PHP-FPM / alguns Dotenv nao chamam putenv automaticamente)
+        if (function_exists('putenv')) {
+            foreach ($_ENV as $key => $value) {
+                if (!is_string($key)) {
+                    continue;
+                }
+                if (is_bool($value)) {
+                    $value = $value ? '1' : '0';
+                }
+                if (is_string($value) || is_numeric($value)) {
+                    @putenv($key . '=' . $value);
+                }
+            }
+        }
+
         Paginator::useBootstrap();
         
         view()->composer('*',function($view){

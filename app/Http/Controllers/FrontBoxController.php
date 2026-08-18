@@ -577,67 +577,67 @@ class FrontBoxController extends Controller
     }
 
     public function configSave(Request $request){
-        $config = ConfigCaixa::
-        where('usuario_id', get_id_user())
-        ->first();
+        try {
+            $config = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
 
-        $dataBase = [
-            'finalizar' => $request->finalizar ?? '',
-            'reiniciar' => $request->reiniciar ?? '',
-            'editar_desconto' => $request->editar_desconto ?? '',
-            'editar_acrescimo' => $request->editar_acrescimo ?? '',
-            'editar_observacao' => $request->editar_observacao ?? '',
-            'setar_valor_recebido' => $request->setar_valor_recebido ?? '',
-            'forma_pagamento_dinheiro' => $request->forma_pagamento_dinheiro ?? '',
-            'forma_pagamento_debito' => $request->forma_pagamento_debito ?? '',
-            'forma_pagamento_credito' => $request->forma_pagamento_credito ?? '',
-            'forma_pagamento_pix' => $request->forma_pagamento_pix ?? '',
-            'setar_leitor' => $request->setar_leitor ?? '',
-            'impressora_modelo' => $request->impressora_modelo ?? 80,
-            'modelo_pdv' => $request->modelo_pdv ?? 0,
-            'valor_recebido_automatico' => $request->has('valor_recebido_automatico') ? 1 : 0,
-            'impressora_nome' => trim($request->impressora_nome ?? ''),
-            'impressora_marca' => $request->impressora_marca ?? 'generica',
-            'qz_ativo' => $request->has('qz_ativo') ? 1 : 0,
-            'modo_cardapio' => $request->has('modo_cardapio') ? 1 : 0,
-            'atalho_apontar_comanda' => $request->atalho_apontar_comanda ?? '',
-            'atalho_apontar_mesa' => $request->atalho_apontar_mesa ?? '',
-            'atalho_apontar_delivery' => $request->atalho_apontar_delivery ?? '',
-        ];
+            $nomeImp = trim((string)($request->impressora_nome ?? ''));
+            $dataBase = [
+                'finalizar' => $request->finalizar ?? '',
+                'reiniciar' => $request->reiniciar ?? '',
+                'editar_desconto' => $request->editar_desconto ?? '',
+                'editar_acrescimo' => $request->editar_acrescimo ?? '',
+                'editar_observacao' => $request->editar_observacao ?? '',
+                'setar_valor_recebido' => $request->setar_valor_recebido ?? '',
+                'forma_pagamento_dinheiro' => $request->forma_pagamento_dinheiro ?? '',
+                'forma_pagamento_debito' => $request->forma_pagamento_debito ?? '',
+                'forma_pagamento_credito' => $request->forma_pagamento_credito ?? '',
+                'forma_pagamento_pix' => $request->forma_pagamento_pix ?? '',
+                'setar_leitor' => $request->setar_leitor ?? '',
+                'impressora_modelo' => (int)($request->impressora_modelo ?? 80),
+                'modelo_pdv' => $request->modelo_pdv ?? 0,
+                'valor_recebido_automatico' => $request->has('valor_recebido_automatico') ? 1 : 0,
+                'qz_ativo' => $nomeImp !== '' ? 1 : 0,
+                'impressora_nome' => $nomeImp,
+                'impressora_marca' => $request->impressora_marca ?? 'generica',
+                'qz_offset_x' => (float)($request->qz_offset_x ?? 0),
+                'qz_margin_left' => (float)($request->qz_margin_left ?? 0),
+                'qz_margin_right' => (float)($request->qz_margin_right ?? 0),
+                'qz_margin_top' => (float)($request->qz_margin_top ?? 0),
+            ];
 
-        // upload logo PDV
-        if ($request->hasFile('logo_pdv') && $request->file('logo_pdv')->isValid()) {
-            $dir = public_path('imgs_pdv');
-            if (!is_dir($dir)) {
-                @mkdir($dir, 0755, true);
+            if($config == null){
+                $dataBase['usuario_id'] = get_id_user();
+                $config = \App\Models\ConfigCaixa::create($dataBase);
+            } else {
+                foreach($dataBase as $k => $v){
+                    try { $config->$k = $v; } catch (\Exception $e) {}
+                }
+                $config->save();
             }
-            $file = $request->file('logo_pdv');
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
-            if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'])) {
-                $ext = 'png';
+
+            try {
+                \Illuminate\Support\Facades\DB::table('config_caixas')
+                    ->where('id', $config->id)
+                    ->update([
+                        'impressora_nome' => $nomeImp,
+                        'impressora_marca' => $dataBase['impressora_marca'],
+                        'impressora_modelo' => $dataBase['impressora_modelo'],
+                        'qz_ativo' => $dataBase['qz_ativo'],
+                        'valor_recebido_automatico' => $dataBase['valor_recebido_automatico'],
+                        'finalizar' => $dataBase['finalizar'],
+                        'reiniciar' => $dataBase['reiniciar'],
+                        'modelo_pdv' => $dataBase['modelo_pdv'],
+                    ]);
+            } catch (\Exception $e) {
+                session()->flash('mensagem_erro', 'Salvo parcial. Verifique colunas SQL da impressora. '.$e->getMessage());
+                return redirect('/frenteCaixa/config');
             }
-            $name = 'logo_pdv_' . get_id_user() . '_' . time() . '.' . $ext;
-            $file->move($dir, $name);
-            $dataBase['logo_pdv'] = '/imgs_pdv/' . $name;
-        }
-        if ($request->remover_logo_pdv) {
-            $dataBase['logo_pdv'] = '';
-        }
 
-
-        if($config == null){
-            $dataBase['usuario_id'] = get_id_user();
-            ConfigCaixa::create($dataBase);
-            session()->flash("mensagem_sucesso", "Configuração salva!");
-        }else{
-            foreach($dataBase as $k => $v){
-                $config->$k = $v;
-            }
-            $config->save();
-            session()->flash("mensagem_sucesso", "Configuração editada!");
+            session()->flash('mensagem_sucesso', 'Configuracao salva!'.($nomeImp ? ' Impressora: '.$nomeImp : ''));
+        } catch (\Exception $e) {
+            session()->flash('mensagem_erro', 'Erro ao salvar: '.$e->getMessage());
         }
-
-        return redirect("/frenteCaixa");
+        return redirect('/frenteCaixa/config');
     }
 
     public function saveItemPedido(Request $request){
@@ -708,7 +708,7 @@ class FrontBoxController extends Controller
                 ]);
             }
             // session()->flash('mensagem_erro', 'Esta comanda encontra-se ativa!');
-            // return redirect("/frenteCaixa");
+            // return redirect()->back();
             session()->flash('mensagem_sucesso', 'Item adicionado com sucesso!');
             return redirect('/frenteCaixa/comPedido/'.$comanda->id);
         }
@@ -779,6 +779,8 @@ class FrontBoxController extends Controller
 /**
      * Download do certificado público QZ Tray
      */
+
+
     public function qzCertificate()
     {
         $paths = [
@@ -798,33 +800,21 @@ class FrontBoxController extends Controller
             }
         }
         if (!$cert) {
-            return response("Certificado QZ nao encontrado em storage/app/qz ou public/qz", 404)
+            return response('Certificado QZ nao encontrado', 404)
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
         return response($cert, 200)
             ->header('Content-Type', 'text/plain; charset=UTF-8')
-            ->header('Access-Control-Allow-Origin', '*')
             ->header('Cache-Control', 'no-store');
     }
 
-    /**
-     * Assina desafio do QZ Tray (SHA512)
-     * Aceita JSON {request: "..."} ou form request=...
-     */
     public function qzSign(Request $request)
     {
-        // Aceita vários formatos de entrada
         $toSign = $request->input('request');
-        if ($toSign === null || $toSign === '') {
-            $toSign = $request->get('request');
-        }
-        if ($toSign === null || $toSign === '') {
-            $raw = $request->getContent();
-            if ($raw) {
-                $json = json_decode($raw, true);
-                if (is_array($json) && isset($json['request'])) {
-                    $toSign = $json['request'];
-                }
+        if (($toSign === null || $toSign === '') && $request->getContent()) {
+            $json = json_decode($request->getContent(), true);
+            if (is_array($json) && isset($json['request'])) {
+                $toSign = $json['request'];
             }
         }
         if ($toSign === null || $toSign === '') {
@@ -844,33 +834,31 @@ class FrontBoxController extends Controller
             }
         }
         if (!$keyPem) {
-            return response('Chave privada QZ nao encontrada em storage/app/qz/private-key.pem', 500)
+            return response('Private key not found in storage/app/qz/private-key.pem', 500)
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
-        $privateKey = @openssl_pkey_get_private($keyPem);
+        $privateKey = openssl_pkey_get_private($keyPem);
         if (!$privateKey) {
-            return response('Chave privada QZ invalida (OpenSSL)', 500)
+            return response('Invalid private key', 500)
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
         $signature = '';
-        // SHA512 — padrão QZ Tray 2.1+
-        $ok = @openssl_sign($toSign, $signature, $privateKey, OPENSSL_ALGO_SHA512);
+        $ok = openssl_sign($toSign, $signature, $privateKey, OPENSSL_ALGO_SHA512);
+        if (!$ok) {
+            $ok = openssl_sign($toSign, $signature, $privateKey, 'sha512');
+        }
         if (!$ok || $signature === '') {
-            return response('Falha openssl_sign', 500)
+            return response('openssl_sign failed', 500)
                 ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
         return response(base64_encode($signature), 200)
             ->header('Content-Type', 'text/plain; charset=UTF-8')
-            ->header('Access-Control-Allow-Origin', '*')
             ->header('Cache-Control', 'no-store');
     }
 
-    /**
-     * Gera (ou regenera) certificado + chave para QZ Tray
-     */
     public function qzGerarCertificado()
     {
         $dir = storage_path('app/qz');
@@ -885,14 +873,14 @@ class FrontBoxController extends Controller
             return redirect()->back();
         }
 
-        $config = [
+        $sslConfig = [
             'private_key_bits' => 2048,
             'private_key_type' => OPENSSL_KEYTYPE_RSA,
             'digest_alg' => 'sha256',
         ];
-        $res = @openssl_pkey_new($config);
+        $res = openssl_pkey_new($sslConfig);
         if (!$res) {
-            session()->flash('mensagem_erro', 'Nao foi possivel gerar a chave (openssl_pkey_new).');
+            session()->flash('mensagem_erro', 'Nao foi possivel gerar a chave.');
             return redirect()->back();
         }
         $dn = [
@@ -900,27 +888,26 @@ class FrontBoxController extends Controller
             'organizationName' => 'DTech Informatica',
             'commonName' => 'DTech PDV QZ Tray',
         ];
-        $csr = @openssl_csr_new($dn, $res, $config);
-        $cert = @openssl_csr_sign($csr, null, $res, 3650, $config);
+        $csr = openssl_csr_new($dn, $res, $sslConfig);
+        $cert = openssl_csr_sign($csr, null, $res, 3650, $sslConfig);
         $keyOut = '';
         $certOut = '';
-        @openssl_pkey_export($res, $keyOut);
-        @openssl_x509_export($cert, $certOut);
+        openssl_pkey_export($res, $keyOut);
+        openssl_x509_export($cert, $certOut);
         if (!$keyOut || !$certOut) {
-            session()->flash('mensagem_erro', 'Falha ao exportar certificado/chave.');
+            session()->flash('mensagem_erro', 'Falha ao exportar certificado.');
             return redirect()->back();
         }
         file_put_contents($keyFile, $keyOut);
         @chmod($keyFile, 0640);
         file_put_contents($certFile, $certOut);
-
         $pubDir = public_path('qz');
         if (!is_dir($pubDir)) {
             @mkdir($pubDir, 0755, true);
         }
         file_put_contents($pubDir . '/digital-certificate.txt', $certOut);
 
-        session()->flash('mensagem_sucesso', 'Certificado QZ gerado! Baixe e importe no QZ Tray (Site Manager).');
+        session()->flash('mensagem_sucesso', 'Certificado gerado! Baixe e importe no QZ Tray.');
         return redirect()->back();
     }
 

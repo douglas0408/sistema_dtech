@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\CategoriaProdutoEcommerce;
+use App\Models\ProdutoEcommerce;
 use Illuminate\Support\Str;
 
 class CategoriaProdutoEcommerceController extends Controller
@@ -106,29 +107,25 @@ class CategoriaProdutoEcommerceController extends Controller
 
 	public function delete($id){
 		try{
-			$categoria = CategoriaProdutoEcommerce
-			::where('id', $id)
-			->first();
-
-			if(valida_objeto($categoria)){ 
-				if($categoria->img != "" && file_exists(public_path("ecommerce/categorias/").$categoria->img)){
-					unlink(public_path("ecommerce/categorias/").$categoria->img);
-				}
-
-				if($categoria->delete()){
-					session()->flash('mensagem_sucesso', 'Registro removido!');
-				}else{
-
-					session()->flash('mensagem_erro', 'Erro!');
-				}
+			$categoria = CategoriaProdutoEcommerce::where('id', $id)->first();
+			if(!$categoria){
+				session()->flash('mensagem_erro', 'Categoria não encontrada.');
 				return redirect('/categoriaEcommerce');
-			}else{
-				return redirect('403');
 			}
+
+			// produtos desta categoria ficam sem categoria
+			ProdutoEcommerce::where('categoria_id', $categoria->id)->update(['categoria_id' => null]);
+
+			if($categoria->img != "" && file_exists(public_path("ecommerce/categorias/").$categoria->img)){
+				unlink(public_path("ecommerce/categorias/").$categoria->img);
+			}
+
+			$categoria->delete();
+			session()->flash('mensagem_sucesso', 'Categoria removida. Produtos vinculados ficaram sem categoria.');
+			return redirect('/categoriaEcommerce');
 		}catch(\Exception $e){
-			return view('errors.sql')
-			->with('title', 'Erro ao deletar categoria')
-			->with('motivo', $e->getMessage());
+			session()->flash('mensagem_erro', 'Erro ao remover: '.$e->getMessage());
+			return redirect('/categoriaEcommerce');
 		}
 	}
 
@@ -136,12 +133,12 @@ class CategoriaProdutoEcommerceController extends Controller
 	private function _validate(Request $request, $update = false){
 		$rules = [
 			'nome' => 'required|max:50',
-			'file' => !$update ? 'required' : ''
+			'file' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:4096'
 		];
 
 		$messages = [
 			'nome.required' => 'O campo nome é obrigatório.',
-			'file.required' => 'O campo imagem é obrigatório.',
+			'file.mimes' => 'Imagem deve ser JPG, PNG ou WEBP.',
 			'nome.max' => '50 caracteres maximos permitidos.'
 		];
 		$this->validate($request, $rules, $messages);

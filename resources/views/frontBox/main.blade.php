@@ -48,6 +48,77 @@
 .pdv-apont-hint{font-size:12px;color:#7E8299;margin:0 0 10px;}
 .pdv-atalho-lbl{opacity:.85;font-weight:700;font-size:11px;}
 
+
+/* Ajuda PDV + gestão delivery minimalista */
+.pdv-help-modal .modal-dialog{max-width:640px;}
+.pdv-help-modal .modal-header{background:linear-gradient(135deg,#3699FF,#1B4F9C);color:#fff;border:0;}
+.pdv-help-modal .modal-title{font-weight:800;font-size:16px;}
+.pdv-help-table{width:100%;border-collapse:collapse;}
+.pdv-help-table th,.pdv-help-table td{padding:10px 12px;border-bottom:1px solid #EEF1F6;font-size:13px;text-align:left;}
+.pdv-help-table th{background:#F8F9FC;font-weight:800;color:#7E8299;text-transform:uppercase;font-size:11px;}
+.pdv-help-table .tecla{display:inline-block;min-width:42px;padding:4px 8px;border-radius:8px;background:#1B1D29;color:#fff;font-weight:800;font-size:12px;text-align:center;}
+.pdv-help-table .desc{color:#3F4254;font-weight:600;}
+
+.pdv-deliv-workspace{
+	position:absolute;inset:0;z-index:20;background:#fff;border-radius:12px;
+	border:1px solid #E4E8F0;display:flex;flex-direction:column;overflow:hidden;
+	box-shadow:0 8px 24px rgba(0,0,0,.08);
+}
+#div-categorias{position:relative;}
+.pdv-deliv-ws-head{
+	display:flex;justify-content:space-between;align-items:center;gap:8px;
+	padding:10px 12px;background:linear-gradient(135deg,#FFA800,#F1A000);color:#fff;
+}
+.pdv-deliv-ws-head strong{font-size:14px;font-weight:800;}
+.pdv-deliv-ws-head small{display:block;font-size:11px;opacity:.9;font-weight:600;}
+.pdv-deliv-ws-close{
+	border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;
+	padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;
+}
+
+.pdv-deliv-ws-search{
+	display:flex;gap:6px;padding:8px 10px;background:#FFF8EE;border-bottom:1px solid #FFE2A8;align-items:center;
+}
+.pdv-deliv-ws-search input{flex:1;min-height:36px;border-radius:8px;border:1.5px solid #E4E8F0;font-weight:700;font-size:13px;}
+.pdv-deliv-btn-busca,.pdv-deliv-btn-apontar{
+	min-height:36px;border:0;border-radius:8px;padding:0 12px;font-weight:800;font-size:12px;cursor:pointer;color:#fff;white-space:nowrap;
+}
+.pdv-deliv-btn-busca{background:#3699FF;}
+.pdv-deliv-btn-apontar{background:#0BB783;}
+#btn-pdv-delivery.pdv-deliv-pulse{animation:pdvDelivPulse 0.6s ease 3;}
+.pdv-deliv-detail-box .acts .fat{background:#FFA800;}
+
+.pdv-deliv-ws-body{display:flex;flex:1;min-height:0;overflow:hidden;}
+.pdv-deliv-ws-list{
+	width:42%;min-width:140px;overflow:auto;border-right:1px solid #EEF1F6;padding:8px;background:#F8F9FC;
+}
+.pdv-deliv-ws-detail{flex:1;overflow:auto;padding:12px;}
+.pdv-deliv-item{
+	border:1px solid #E4E8F0;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff;cursor:pointer;
+	transition:.12s;
+}
+.pdv-deliv-item:hover,.pdv-deliv-item.active{border-color:#FFA800;box-shadow:0 0 0 2px rgba(255,168,0,.2);}
+.pdv-deliv-item .top{display:flex;justify-content:space-between;font-weight:800;font-size:12px;color:#1a1a2e;}
+.pdv-deliv-item .meta{font-size:11px;color:#7E8299;font-weight:600;margin-top:4px;}
+.pdv-deliv-detail-empty{color:#A1A5B7;font-weight:600;font-size:13px;padding:24px 8px;text-align:center;}
+.pdv-deliv-detail-box h5{font-size:15px;font-weight:800;margin:0 0 8px;color:#1a1a2e;}
+.pdv-deliv-detail-box .line{font-size:12px;font-weight:600;color:#3F4254;margin:3px 0;}
+.pdv-deliv-detail-box .itens{margin-top:10px;border-top:1px solid #EEF1F6;padding-top:8px;}
+.pdv-deliv-detail-box .item-row{
+	display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;
+	padding:6px 0;border-bottom:1px dashed #EEF1F6;
+}
+.pdv-deliv-detail-box .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.pdv-deliv-detail-box .acts button{
+	flex:1;min-width:90px;min-height:36px;border:0;border-radius:10px;font-size:12px;font-weight:800;color:#fff;cursor:pointer;
+}
+.pdv-deliv-detail-box .acts .ap{background:#0BB783;}
+.pdv-deliv-detail-box .acts .rp{background:#F64E60;}
+.pdv-deliv-detail-box .acts .fz{background:#3699FF;}
+#btn-pdv-pedidos-deliv.pdv-deliv-pulse{animation:pdvDelivPulse 0.6s ease 3;}
+@keyframes pdvDelivPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+
+
 </style>
 <!DOCTYPE html>
 
@@ -507,6 +578,17 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 	<input type="hidden" id="IMPRESSORA_MODELO" value="{{ isset($atalhos) ? ($atalhos->impressora_modelo ?? 80) : 80 }}">
 	<input type="hidden" id="MODO_CARDAPIO" value="{{ isset($atalhos) && isset($atalhos->modo_cardapio) ? (int)$atalhos->modo_cardapio : 1 }}">
 	<input type="hidden" id="LOGO_PDV" value="{{ isset($atalhos) && !empty($atalhos->logo_pdv) ? $atalhos->logo_pdv : '' }}">
+	
+<input type="hidden" id="MODO_CONTROLE_PEDIDO" value="{{ optional(\App\Models\DeliveryConfig::first())->modo_controle_pedido ?? 'tela' }}">
+<script>
+window.MODO_CONTROLE_PEDIDO = document.getElementById('MODO_CONTROLE_PEDIDO') ? document.getElementById('MODO_CONTROLE_PEDIDO').value : 'tela';
+window.IMPRESSORA_NOME = window.IMPRESSORA_NOME || @json(optional($atalhos)->impressora_nome ?? '');
+window.IMPRESSORA_MODELO = window.IMPRESSORA_MODELO || @json((int)(optional($atalhos)->impressora_modelo ?? 80));
+window.DELIVERY_IMPRESSORA = window.DELIVERY_IMPRESSORA || window.IMPRESSORA_NOME;
+window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
+</script>
+
+<input type="hidden" id="GESTAO_DELIVERY_PDV" value="{{ !empty($gestaoDeliveryPdv) ? 1 : 0 }}">
 	<input type="hidden" id="IMPRESSORA_MARCA" value="{{ isset($atalhos) ? ($atalhos->impressora_marca ?? 'generica') : 'generica' }}">
 
 
@@ -673,6 +755,43 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 				</div>
 
 				<div class="col-sm-5 col-lg-5 col-md-12 col-12" id="div-categorias">
+
+					{{-- Workspace controle Delivery (usa area do logo/cardapio) --}}
+					<div id="pdv-deliv-workspace" class="pdv-deliv-workspace" style="display:none;">
+						<div class="pdv-deliv-ws-head">
+							<div>
+								<strong id="pdv-deliv-ws-title"><i class="la la-motorcycle"></i> Controle PDV</strong>
+								<small id="pdv-deliv-ws-sub">Controle no PDV — aba conforme o módulo ativo</small>
+							<div class="pdv-ws-tabs" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+								@php
+									$__pdvPedidoT = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+									$__pdvDelivT = (getenv('DELIVERY') == 1 || getenv('DELIVERY') === '1');
+								@endphp
+								@if($__pdvDelivT)
+								<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="delivery">Delivery</button>
+								@endif
+								@if($__pdvPedidoT)
+								<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="comanda">Comandas</button>
+								@endif
+							</div>
+							</div>
+							<button type="button" id="pdv-deliv-ws-close" class="pdv-deliv-ws-close" title="Voltar ao cardápio/logo">&times; Fechar</button>
+						</div>
+						<div class="pdv-deliv-ws-search">
+							<input type="text" id="pdv-deliv-busca" class="form-control" placeholder="Nº delivery / comanda / mesa..." autocomplete="off">
+							<button type="button" id="pdv-deliv-btn-buscar" class="pdv-deliv-btn-busca">Buscar</button>
+							<button type="button" id="pdv-deliv-btn-apontar-cod" class="pdv-deliv-btn-apontar">Apontar nº</button>
+						</div>
+						<div class="pdv-deliv-ws-body">
+							<div class="pdv-deliv-ws-list" id="pdv-deliv-list">
+								<div class="text-muted" style="padding:12px;font-size:12px;font-weight:600;">Carregando...</div>
+							</div>
+							<div class="pdv-deliv-ws-detail" id="pdv-deliv-detail">
+								<div class="pdv-deliv-detail-empty">Selecione um pedido ou busque pelo número.</div>
+							</div>
+						</div>
+					</div>
+
 					@php
 						$modoCardapio = isset($atalhos) ? (int)($atalhos->modo_cardapio ?? 1) : 1;
 						$logoPdv = isset($atalhos) && !empty($atalhos->logo_pdv) ? $atalhos->logo_pdv : '';
@@ -745,15 +864,25 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 									<button type="button" onclick="setaObservacao()" class="pdv-btn pdv-btn-primary">
 										<i class="la la-edit"></i> Obs.
 									</button>
-									<a data-toggle="modal" href="#!" data-target="#modal-comanda" class="pdv-btn pdv-btn-teal">
-										<i class="la la-clipboard-list"></i> Apontar Comanda <span class="pdv-atalho-lbl" id="lbl-atalho-comanda"></span>
-									</a>
-									<a data-toggle="modal" id="btn-modal-mesa" data-target="#modal-mesa" class="pdv-btn pdv-btn-info">
-										<i class="la la-table"></i> Apontar Mesa <span class="pdv-atalho-lbl" id="lbl-atalho-mesa"></span>
-									</a>
-									<a data-toggle="modal" href="#!" data-target="#modal-delivery" class="pdv-btn pdv-btn-warning">
-										<i class="la la-motorcycle"></i> Apontar Delivery <span class="pdv-atalho-lbl" id="lbl-atalho-delivery"></span>
-									</a>
+									@php
+										$__pdvPedido = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+										$__pdvDeliv = (getenv('DELIVERY') == 1 || getenv('DELIVERY') === '1');
+									@endphp
+									@if($__pdvPedido)
+									<button type="button" id="btn-pdv-comanda-mesa" class="pdv-btn pdv-btn-teal" title="Controle de Comandas" >
+										<i class="la la-clipboard-list"></i> Comandas
+										<span class="pdv-atalho-lbl" id="lbl-atalho-comanda"></span>
+									</button>
+									@endif
+									@if($__pdvDeliv)
+									<button type="button" id="btn-pdv-delivery" class="pdv-btn pdv-btn-warning" title="Controle de pedidos Delivery" >
+										<i class="la la-motorcycle"></i> Delivery
+										<span class="pdv-atalho-lbl" id="lbl-atalho-delivery"></span>
+										<span class="badge-n" id="pdv-deliv-count" style="display:none;background:#fff;color:#F1A000;border-radius:8px;padding:1px 6px;font-weight:900;margin-left:4px;">0</span>
+									</button>
+									@endif
+									<input type="hidden" id="PDV_MODULO_PEDIDO" value="{{ $__pdvPedido ? 1 : 0 }}">
+									<input type="hidden" id="PDV_MODULO_DELIVERY" value="{{ $__pdvDeliv ? 1 : 0 }}">
 									@isset($orcamentos)
 									<button type="button" data-toggle="modal" data-target="#modal-orcamento" class="pdv-btn pdv-btn-warning">
 										<i class="las la-clipboard-list"></i> Orçam.
@@ -775,6 +904,9 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 											</ul>
 										</div>
 									</div>
+									<button type="button" id="btn-pdv-ajuda" class="pdv-btn pdv-btn-info" title="Ajuda do PDV (F1)">
+										<i class="la la-question-circle"></i> Ajuda <span class="pdv-atalho-lbl">(F1)</span>
+									</button>
 									<a href="/frenteCaixa/list" class="pdv-btn pdv-btn-danger">
 										<i class="la la-arrow-left"></i> Voltar ao Painel
 									</a>
@@ -1348,9 +1480,8 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 			</div>
 		</div>
 
-					<div class="modal-footer">
-						<button style="width: 100%" type="button" onclick="apontarComanda()" class="btn btn-success font-weight-bold">APONTAR</button>
-					</div>
+<!-- botao APONTAR antigo (width 100%) removido - usa o botao do modal moderno -->
+
 				</div>
 			</div>
 		</div>
@@ -1414,9 +1545,8 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 							</div>
 						</div>
 					</div>
-					<div class="modal-footer">
-						<button style="width: 100%" type="button" onclick="apontarComanda2()" class="btn btn-success font-weight-bold">APONTAR</button>
-					</div>
+<!-- botao APONTAR2 antigo (width 100%) removido - usa o botao do modal moderno -->
+
 				</div>
 			</div>
 		</div>
@@ -1744,7 +1874,42 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 
 		</script>
 
-	</body>
+	
+{{-- Modal Ajuda PDV (F1) --}}
+<div class="modal fade pdv-help-modal" id="modal-pdv-ajuda" tabindex="-1" role="dialog" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title"><i class="la la-question-circle"></i> Ajuda do PDV — Atalhos</h5>
+				<button type="button" class="close text-white" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+			</div>
+			<div class="modal-body" style="padding:0;">
+				<table class="pdv-help-table">
+					<thead>
+						<tr><th>Tecla</th><th>Função</th></tr>
+					</thead>
+					<tbody id="pdv-help-body">
+						<tr><td><span class="tecla">F1</span></td><td class="desc">Abrir este menu de ajuda (fixo)</td></tr>
+					</tbody>
+				</table>
+				<div style="padding:12px 14px;font-size:12px;color:#7E8299;font-weight:600;line-height:1.45;">
+					<strong>Lançar itens:</strong> digite código, nome ou barras e pressione Enter.
+					Quantidade: <code>4*2</code> ou <code>4*coca</code>.
+					No pagamento: digite o valor e a tecla da forma (ex.: D = dinheiro).
+					<code>-</code> desconto · <code>+</code> acréscimo.
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-light-primary font-weight-bold" data-dismiss="modal">Fechar</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- painel flutuante delivery removido: usa workspace na area logo -->
+</div>
+
+</body>
 
 
 	</html>

@@ -11,229 +11,214 @@ use App\Models\TamanhoPizza;
 class DeliveryConfigCategoriaController extends Controller
 {
 	public function __construct(){
-    $this->middleware(function ($request, $next) {
-      $value = session('user_logged');
-      if(!$value){
-        return redirect("/login");
-      }
-      return $next($request);
-    });
-  }
+		$this->middleware(function ($request, $next) {
+			$value = session('user_logged');
+			if(!$value){
+				return redirect("/login");
+			}
+			return $next($request);
+		});
+	}
 
-  public function index(){
-    $categorias = CategoriaProdutoDelivery::all();
-    $existeCategoriaPizza = $this->existeCategoriaPizza($categorias);
-    return view('categoriaDelivery/list')
-    ->with('categorias', $categorias)
-    ->with('existeCategoriaPizza', $existeCategoriaPizza)
-    ->with('title', 'Categorias de Delivery');
-  }
+	public function index(){
+		$categorias = CategoriaProdutoDelivery::orderBy('nome')->get();
+		$existeCategoriaPizza = $this->existeCategoriaPizza($categorias);
+		return view('categoriaDelivery/list')
+		->with('categorias', $categorias)
+		->with('existeCategoriaPizza', $existeCategoriaPizza)
+		->with('title', 'Categorias de Delivery');
+	}
 
-  private function existeCategoriaPizza($categorias){
-    $tamanhoFirst = count(TamanhoPizza::all()) > 0 ? true : false;
-    foreach($categorias as $c){
-      if(strpos(strtolower($c->nome), 'izza') !== false){
-        if(!$tamanhoFirst) return true;
-      }
-    }
-    return false;
-  }
+	private function existeCategoriaPizza($categorias){
+		$tamanhoFirst = count(TamanhoPizza::all()) > 0 ? true : false;
+		foreach($categorias as $c){
+			if(strpos(strtolower($c->nome), 'izza') !== false){
+				if(!$tamanhoFirst) return true;
+			}
+		}
+		return false;
+	}
 
-  public function new(){
-    return view('categoriaDelivery/register')
-    ->with('title', 'Cadastrar Categoria para Delivery');
-  }
+	public function new(){
+		return view('categoriaDelivery/register')
+		->with('title', 'Cadastrar Categoria para Delivery');
+	}
 
-  public function save(Request $request){
+	public function request(Request $request){
+		// rota legada mantida
+		return redirect('/deliveryCategoria');
+	}
 
-    $category = new CategoriaProdutoDelivery();
+	public function save(Request $request){
+		$category = new CategoriaProdutoDelivery();
+		$this->_validate($request);
 
-    $this->_validate($request);
+		$file = $request->file('file');
+		$extensao = $file->getClientOriginalExtension();
+		$nomeImagem = md5($file->getClientOriginalName().microtime()).".".$extensao;
+		$request->merge(['path' => $nomeImagem]);
 
-    $file = $request->file('file');
+		$upload = $file->move(public_path('imagens_categorias'), $nomeImagem);
 
-    $extensao = $file->getClientOriginalExtension();
-    $nomeImagem = md5($file->getClientOriginalName()).".".$extensao;
-    $request->merge([ 'path' => $nomeImagem ]);
+		if(!$upload){
+			session()->flash('mensagem_erro', 'Erro ao realizar upload da imagem.');
+		}else{
+			$result = $category->create($request->only(['nome', 'descricao', 'path']));
+			if($result){
+				session()->flash("mensagem_sucesso", "Categoria cadastrada com sucesso.");
+			}else{
+				session()->flash('mensagem_erro', 'Erro ao cadastrar categoria.');
+			}
+		}
+		return redirect('/deliveryCategoria');
+	}
 
-    $upload = $file->move(public_path('imagens_categorias'), $nomeImagem);
+	public function edit($id){
+		$resp = CategoriaProdutoDelivery::find($id);
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/deliveryCategoria');
+		}
 
-    if(!$upload){
-      session()->flash('mensagem_erro', 'Erro ao realizar upload da imagem.');
-    }else{
-      $result = $category->create($request->all());
-      if($result){
+		return view('categoriaDelivery/register')
+		->with('categoria', $resp)
+		->with('title', 'Editar Categoria de Delivery');
+	}
 
-        session()->flash("mensagem_sucesso", "Categoria cadastrada com sucesso.");
-      }else{
+	public function additional($id){
+		$adicionais = ComplementoDelivery::orderBy('nome')->get();
+		$resp = CategoriaProdutoDelivery::find($id);
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/deliveryCategoria');
+		}
 
-        session()->flash('mensagem_erro', 'Erro ao cadastrar categoria.');
-      }
-    }
+		return view('categoriaDelivery/additional')
+		->with('categoria', $resp)
+		->with('adicionais', $adicionais)
+		->with('title', 'Adicionais da Categoria');
+	}
 
-    return redirect('/deliveryCategoria');
-  }
+	public function update(Request $request){
+		$id = $request->input('id');
+		$resp = CategoriaProdutoDelivery::find($id);
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/deliveryCategoria');
+		}
 
-  public function edit($id){
-    $categoria = new CategoriaProdutoDelivery(); //Model
+		$this->_validate($request, false);
 
-    $resp = $categoria
-    ->where('id', $id)->first();  
+		$resp->nome = $request->input('nome');
+		$resp->descricao = $request->input('descricao') ?? '';
 
-    return view('categoriaDelivery/register')
-    ->with('categoria', $resp)
-    ->with('title', 'Editar Categoria de Delivery');
+		if($request->hasFile('file')){
+			$public = getenv('SERVIDOR_WEB') ? 'public/' : '';
+			if(!empty($resp->path) && file_exists($public.'imagens_categorias/'.$resp->path)){
+				@unlink($public.'imagens_categorias/'.$resp->path);
+			}
+			$file = $request->file('file');
+			$extensao = $file->getClientOriginalExtension();
+			$nomeImagem = md5($file->getClientOriginalName().microtime()).".".$extensao;
+			$file->move(public_path('imagens_categorias'), $nomeImagem);
+			$resp->path = $nomeImagem;
+		}
 
-  }
+		$result = $resp->save();
+		if($result){
+			session()->flash('mensagem_sucesso', 'Categoria editada com sucesso!');
+		}else{
+			session()->flash('mensagem_erro', 'Erro ao editar categoria!');
+		}
+		return redirect('/deliveryCategoria');
+	}
 
-  public function additional($id){
-    $categoria = new CategoriaProdutoDelivery(); //Model
-    $adicionais = ComplementoDelivery::orderBy('nome')->get();
-    $resp = $categoria
-    ->where('id', $id)->first();  
+	public function delete($id){
+		$categoria = CategoriaProdutoDelivery::find($id);
+		if(!$categoria){
+			session()->flash('mensagem_erro', 'Registro nao encontrado!');
+			return redirect('/deliveryCategoria');
+		}
 
-    return view('categoriaDelivery/additional')
-    ->with('categoria', $resp)
-    ->with('adicionais', $adicionais)
-    ->with('adicional', true)
-    ->with('title', 'Adicionais da Categoria de Delivery');
+		$public = getenv('SERVIDOR_WEB') ? 'public/' : '';
+		if(!empty($categoria->path) && file_exists($public.'imagens_categorias/'.$categoria->path)){
+			@unlink($public.'imagens_categorias/'.$categoria->path);
+		}
+		if($categoria->delete()){
+			session()->flash('mensagem_sucesso', 'Registro removido!');
+		}else{
+			session()->flash('mensagem_erro', 'Erro!');
+		}
+		return redirect('/deliveryCategoria');
+	}
 
-  }
+	public function removeAditional($id){
+		$additional = ListaComplementoDelivery::where('id', $id)->first();
+		if(!$additional){
+			session()->flash('mensagem_erro', 'Registro nao encontrado!');
+			return redirect('/deliveryCategoria');
+		}
+		$catId = $additional->categoria_id;
+		if($additional->delete()){
+			session()->flash('mensagem_sucesso', 'Registro removido!');
+		}else{
+			session()->flash('mensagem_erro', 'Erro!');
+		}
+		return redirect('/deliveryCategoria/additional/'.$catId);
+	}
 
-  public function update(Request $request){
-    $categoria = new CategoriaProdutoDelivery();
+	private function _validate(Request $request, $fileExist = true){
+		$rules = [
+			'nome' => 'required|max:50',
+			'descricao' => 'required|max:120',
+			'file' => $fileExist ? 'required' : ''
+		];
 
-    $id = $request->input('id');
-    $resp = $categoria
-    ->where('id', $id)->first(); 
+		$messages = [
+			'nome.required' => 'O campo nome e obrigatorio.',
+			'nome.max' => '50 caracteres maximos permitidos.',
+			'descricao.required' => 'O campo descricao e obrigatorio.',
+			'descricao.max' => '120 caracteres maximos permitidos.',
+			'file.required' => 'O campo imagem e obrigatorio.'
+		];
+		$this->validate($request, $rules, $messages);
+	}
 
-    $anterior = CategoriaProdutoDelivery::where('id', $id)
-    ->first();
-    if($request->hasFile('file')){
-      $public = getenv('SERVIDOR_WEB') ? 'public/' : '';
-      if(file_exists($public . 'imagens_categorias/'.$anterior->path))
-        unlink($public . 'imagens_categorias/'.$anterior->path);
+	private function _validateAdd(Request $request){
+		$rules = [
+			'adicional' => 'required',
+		];
+		$messages = [
+			'adicional.required' => 'Erro, Campo obrigatorio, invalido ou complemento ja esta presente.'
+		];
+		$this->validate($request, $rules, $messages);
+	}
 
-      $file = $request->file('file');
+	public function saveAditional(Request $request){
+		$adicional = $request->input('adicional');
+		$request->merge(['adicional' => $adicional]);
 
-      $extensao = $file->getClientOriginalExtension();
-      $nomeImagem = md5($file->getClientOriginalName()).".".$extensao;
+		$tst = ComplementoDelivery::where('id', $adicional)->first();
+		if(!$tst){
+			$request->merge(['adicional' => '']);
+		}
 
-      $upload = $file->move(public_path('imagens_categorias'), $nomeImagem);
-      $request->merge([ 'file' => $nomeImagem ]);
-    }else{
-      $request->merge([ 'file' => $anterior->path ]);
-    }
+		$res = ListaComplementoDelivery::where('categoria_id', $request->categoria)
+		->where('complemento_id', $adicional)
+		->first();
 
-    $this->_validate($request, false);
+		if($res){
+			$request->merge(['adicional' => '']);
+		}
 
-    $resp->nome = $request->input('nome');
-    $resp->descricao = $request->input('descricao') ?? '';
-    $resp->path = $request->input('file');
+		$this->_validateAdd($request);
 
-    $result = $resp->save();
-    if($result){
+		ListaComplementoDelivery::create([
+			'categoria_id' => $request->categoria,
+			'complemento_id' => $adicional
+		]);
 
-      session()->flash('mensagem_sucesso', 'Categoria editada com sucesso!');
-    }else{
-
-      session()->flash('mensagem_erro', 'Erro ao editar categoria!');
-    }
-
-    return redirect('/deliveryCategoria'); 
-  }
-
-  public function delete($id){
-    $categoria = CategoriaProdutoDelivery
-    ::where('id', $id)
-    ->first();
-
-    $public = getenv('SERVIDOR_WEB') ? 'public/' : '';
-    if(file_exists($public . 'imagens_categorias/'.$categoria->path))
-      unlink($public . 'imagens_categorias/'.$categoria->path);
-    if($categoria->delete()){
-
-      session()->flash('mensagem_sucesso', 'Registro removido!');
-    }else{
-
-      session()->flash('mensagem_erro', 'Erro!');
-    }
-    return redirect('/deliveryCategoria');
-  }
-
-  public function removeAditional($id){
-    $additional = ListaComplementoDelivery
-    ::where('id', $id)
-    ->first();
-
-    if($additional->delete()){
-
-      session()->flash('mensagem_sucesso', 'Registro removido!');
-    }else{
-
-      session()->flash('mensagem_erro', 'Erro!');
-    }
-    return redirect('/deliveryCategoria/additional/'.$additional->categoria->id);
-  }
-
-
-  private function _validate(Request $request, $fileExist = true){
-    $rules = [
-      'nome' => 'required|max:30',
-      'descricao' => 'required|max:120',
-      'file' => $fileExist ? 'required' : ''
-    ];
-
-    $messages = [
-      'nome.required' => 'O campo nome é obrigatório.',
-      'nome.max' => '50 caracteres maximos permitidos.',
-      'descricao.required' => 'O campo descricao é obrigatório.',
-      'descricao.max' => '120 caracteres maximos permitidos.',
-      'file.required' => 'O campo imagem é obrigatório.'
-    ];
-    $this->validate($request, $rules, $messages);
-  }
-
-  private function _validateAdd(Request $request){
-    $rules = [
-      'adicional' => 'required',
-    ];
-
-    $messages = [
-      'adicional.required' => 'Erro, Campo obrigatório, inválido ou complemento já esta presente.'
-    ];
-    $this->validate($request, $rules, $messages);
-  }
-
-
-  public function saveAditional(Request $request){
-    $adicional = $request->input('adicional');
-    $request->merge([ 'adicional' => $adicional]);
-
-    $tst = ComplementoDelivery::where('id', $adicional)
-    ->first();
-
-    if(!$tst) {
-      $request->merge([ 'adicional' => '']);
-    }
-
-    $res = ListaComplementoDelivery::where('categoria_id', $request->categoria)
-    ->where('complemento_id', $adicional)
-    ->first();
-
-    if($res){
-      $request->merge([ 'adicional' => '']);
-    }
-
-    $this->_validateAdd($request);
-
-    $result = ListaComplementoDelivery::create([
-      'categoria_id' => $request->categoria,
-      'complemento_id' => $adicional
-    ]);
-
-    session()->flash('mensagem_sucesso', 'Adicional atribuido!');
-
-    return redirect('/deliveryCategoria/additional/' . $request->categoria);
-  }
+		session()->flash('mensagem_sucesso', 'Adicional atribuido!');
+		return redirect('/deliveryCategoria/additional/'.$request->categoria);
+	}
 }

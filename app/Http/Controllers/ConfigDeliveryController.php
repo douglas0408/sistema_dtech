@@ -56,8 +56,9 @@ class ConfigDeliveryController extends Controller
                 'maximo_km_entrega' => $request->maximo_km_entrega ? true : false,
                 'maximo_adicionais' => $request->maximo_adicionais,
                 'maximo_adicionais_pizza' => $request->maximo_adicionais_pizza,
+                'gestao_delivery_pdv' => $request->gestao_delivery_pdv ? 1 : 0,
                 'separar_cozinha_delivery' => $request->separar_cozinha_delivery ? true : false,
-                'pedido_inteiro_producao' => $request->pedido_inteiro_producao ? true : false
+                'modo_controle_pedido' => in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela'
             ]);
         }else{
             $config = DeliveryConfig::first();
@@ -82,7 +83,8 @@ class ConfigDeliveryController extends Controller
             $config->maximo_adicionais = $request->maximo_adicionais;
             $config->maximo_adicionais_pizza = $request->maximo_adicionais_pizza;
             $config->separar_cozinha_delivery = $request->separar_cozinha_delivery ? true : false;
-            $config->pedido_inteiro_producao = $request->pedido_inteiro_producao ? true : false;
+            $config->modo_controle_pedido = in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela';
+            $config->gestao_delivery_pdv = $request->gestao_delivery_pdv ? 1 : 0;
 
             $result = $config->save();
         }

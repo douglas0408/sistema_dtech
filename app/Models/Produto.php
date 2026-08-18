@@ -39,6 +39,14 @@ class Produto extends Model
 		return $this->hasOne('App\Models\Estoque', 'produto_id', 'id');
 	}
 
+	public function estoqueAtual(){
+		if(isset($this->estoque_atual)){
+			return $this->estoque_atual;
+		}
+		$estoque = $this->estoque;
+		return $estoque ? $estoque->quantidade : 0;
+	}
+
 	public function delivery(){
 		return $this->hasOne('App\Models\ProdutoDelivery', 'produto_id', 'id');
 	}

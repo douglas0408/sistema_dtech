@@ -45,7 +45,7 @@ class EcommerceController extends Controller
 		inRandomOrder()
 		->get();
 
-		return view($dadosDefault['template'].'/home')
+		return view($this->temaView('home', $dadosDefault))
 		->with('categorias', $categorias)
 		->with('carrossel', $carrossel)
 		->with('default', $dadosDefault)
@@ -57,11 +57,10 @@ class EcommerceController extends Controller
 
 	private function produtosEmDestaque(){
 		$produtos = ProdutoEcommerce::
-		select('produto_ecommerces.*')
-		->join('produtos', 'produtos.id' , '=', 
-			'produto_ecommerces.produto_id')
-		->where('produto_ecommerces.destaque', true)
-		->where('produto_ecommerces.status', true)
+		with(['produto', 'galeria', 'categoria'])
+		->where(function($q){ $q->where('destaque', true)->orWhere('destaque', 1); })
+		->where(function($q){ $q->where('status', true)->orWhere('status', 1); })
+		->orderBy('id', 'desc')
 		->get();
 
 		$produtoEcommerceHelper = new PedidoEcommerceHelper();
@@ -87,15 +86,16 @@ class EcommerceController extends Controller
 		$temp = [];
 		foreach($produtos as $p){
 			if($p->controlar_estoque){
-				if($p->produto->estoque){
-					if($p->produto->estoque->quantidade > 0){
-						array_push($temp, $p);
-					}
+				$prod = $p->produto;
+				if($prod && $prod->estoque && $prod->estoque->quantidade > 0){
+					array_push($temp, $p);
+				} elseif($prod && !$prod->estoque){
+					// controla estoque mas sem registro: ainda exibe
+					array_push($temp, $p);
 				}
 			}else{
 				array_push($temp, $p);
 			}
-
 		}
 		return $temp;
 	}
@@ -152,6 +152,23 @@ class EcommerceController extends Controller
 		return $active;
 	}
 
+		
+	/** Resolve view do tema com fallback profissional */
+	private function temaView($page, $dadosDefault){
+		$tpl = $dadosDefault['template'];
+		$candidates = [
+			$tpl.'/'.$page,
+			'temas/_base/'.$page,
+			'ecommerce/'.$page,
+		];
+		foreach ($candidates as $v) {
+			if (view()->exists($v)) {
+				return $v;
+			}
+		}
+		return $tpl.'/'.$page;
+	}
+
 	private function getDadosDefault(){
 
 		$config = $this->getConfig();
@@ -167,9 +184,30 @@ class EcommerceController extends Controller
 		exists();
 
 		$active = $this->getActive();
+
+		$tema = $config->tema_ecommerce ?? 'minimal';
+		if ($tema === 'ecommerce' || $tema === '') {
+			$tema = 'minimal';
+		}
+		if ($tema === 'ecommerce_one_tech') {
+			$tema = 'marketplace';
+		}
+
+		// Pasta do tema profissional
+		$templateFolder = 'temas/'.$tema;
+		if (!is_dir(resource_path('views/'.$templateFolder))) {
+			// fallback legado
+			if (is_dir(resource_path('views/ecommerce'))) {
+				$templateFolder = 'ecommerce';
+			} else {
+				$templateFolder = 'temas/minimal';
+			}
+		}
+
 		return [
 			'config' => $config,
-			'template' => $config->tema_ecommerce,
+			'template' => $templateFolder,
+			'theme_key' => $tema,
 			'categorias' => $categorias,
 			'curtidas' => $curtidas,
 			'active' => $active,
@@ -186,7 +224,7 @@ class EcommerceController extends Controller
 		$categorias = CategoriaProdutoEcommerce::
 		all();
 
-		return view($dadosDefault['template'].'/categorias')
+		return view($this->temaView('categorias', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('categorias', $categorias)
 		->with('rota', $dadosDefault['rota'])
@@ -198,21 +236,19 @@ class EcommerceController extends Controller
 		$dadosDefault = $this->getDadosDefault();
 
 		$produtos = ProdutoEcommerce::
-		select('produto_ecommerces.*')
-		->where('produto_ecommerces.categoria_id', $id)
-		->join('categoria_produto_ecommerces', 'categoria_produto_ecommerces.id' , '=', 
-			'produto_ecommerces.categoria_id')
-		->join('produtos', 'produtos.id', '=', 'produto_ecommerces.produto_id')
-		
-		->where('produto_ecommerces.status', 1)
-		->groupBy('produtos.referencia_grade')
+		with(['produto', 'galeria', 'categoria'])
+		->where('categoria_id', $id)
+		->where(function($q){
+			$q->where('status', 1)->orWhere('status', true);
+		})
+		->orderBy('id', 'desc')
 		->get();
 
 		$produtos = $this->limitaEstoque($produtos);
 
 		$categoria = CategoriaProdutoEcommerce::find($id);
 
-		return view($dadosDefault['template'].'/produtos_categoria')
+		return view($this->temaView('produtos_categoria', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('produtos', $produtos)
 		->with('categoria', $categoria)
@@ -238,7 +274,7 @@ class EcommerceController extends Controller
 		->limit(6)
 		->get();
 
-		return view($dadosDefault['template'].'/blog_index')
+		return view($this->temaView('blog_index', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('posts', $posts)
 		->with('blog', true)
@@ -252,7 +288,7 @@ class EcommerceController extends Controller
 		$config = $this->getConfig();
 		$dadosDefault = $this->getDadosDefault();
 
-		return view($dadosDefault['template'].'/contato')
+		return view($this->temaView('contato', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('contato', true)
 		->with('rota', $dadosDefault['rota'])
@@ -272,7 +308,7 @@ class EcommerceController extends Controller
 		->limit(6)
 		->get();
 
-		return view($dadosDefault['template'].'/blog_view_post')
+		return view($this->temaView('blog_view_post', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('post', $post)
 		->with('blog', true)
@@ -393,7 +429,7 @@ class EcommerceController extends Controller
 			->where('produtos.referencia_grade', $produto->produto->referencia_grade)
 			->get();
 			
-			return view($dadosDefault['template'].'/produto_view_grade')
+			return view($this->temaView('produto_view_grade', $dadosDefault))
 			->with('default', $dadosDefault)
 			->with('produto', $produto)
 			->with('variacoes', $variacoes)
@@ -404,7 +440,7 @@ class EcommerceController extends Controller
 
 		}else{
 
-			return view($dadosDefault['template'].'/produto_view')
+			return view($this->temaView('produto_view', $dadosDefault))
 			->with('default', $dadosDefault)
 			->with('categoria', $categoria)
 			->with('produto', $produto)
@@ -417,9 +453,18 @@ class EcommerceController extends Controller
 		
 	}
 
-	public function addProduto(Request $request){
+	public function addProduto(Request $request, $id = null){
 
-		$temEstoque = $this->temEstoqueItem($request->produto_id, $request->quantidade);
+		$produtoId = $request->produto_id ?: $id;
+		$quantidade = $request->quantidade ?: 1;
+		if (!$produtoId) {
+			session()->flash('mensagem_erro', 'Produto não informado.');
+			return redirect()->back();
+		}
+		$request->merge(['produto_id' => $produtoId, 'quantidade' => $quantidade]);
+
+		$temEstoque = $this->temEstoqueItem($produtoId, $quantidade);
+
 		if($temEstoque){
 			$data = [
 				'produto_id' => $request->produto_id,
@@ -447,16 +492,17 @@ class EcommerceController extends Controller
 	private function temEstoqueItem($produtoId, $quantidade){
 
 		$p = ProdutoEcommerce::find($produtoId);
-		if($p->controlar_estoque){
-			if($p->produto->estoque){
-				if($p->produto->estoque->quantidade < $quantidade){
-					return false;
-				}else{
-					return true;
-				}
-			}
+		if (!$p) {
+			return false;
 		}
-		return "12";
+		if ($p->controlar_estoque) {
+			$estoque = optional(optional($p->produto)->estoque)->quantidade;
+			if ($estoque === null) {
+				return true; // sem registro de estoque: permite
+			}
+			return ((float) $estoque) >= ((float) $quantidade);
+		}
+		return true;
 	}
 
 	public function carrinho(){
@@ -471,7 +517,7 @@ class EcommerceController extends Controller
 			$carrinho->save();
 		}
 
-		return view($dadosDefault['template'].'/carrinho')
+		return view($this->temaView('carrinho', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('carrinhoJs', true)
 		->with('cart', true)
@@ -498,7 +544,7 @@ class EcommerceController extends Controller
 
 		
 
-		return view($dadosDefault['template'].'/curtidas')
+		return view($this->temaView('curtidas', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('curtidas', $curtidas)
 		->with('cart', true)
@@ -535,17 +581,357 @@ class EcommerceController extends Controller
 		}
 	}
 
+
+	/**
+	 * Consulta o WS dos Correios com timeout e sem estourar Exception para o cliente.
+	 * Retorna SimpleXMLElement ou null.
+	 */
+	private function fetchCorreiosXml($url)
+	{
+		$ctx = stream_context_create([
+			'http' => [
+				'timeout' => 8,
+				'ignore_errors' => true,
+				'header' => "Connection: close\r\nUser-Agent: DTechEcommerce/1.0\r\n"
+			],
+			'ssl' => [
+				'verify_peer' => false,
+				'verify_peer_name' => false,
+			],
+		]);
+
+		$raw = @file_get_contents($url, false, $ctx);
+		if ($raw === false || $raw === null || trim((string)$raw) === '') {
+			return null;
+		}
+		$xml = @simplexml_load_string($raw);
+		return $xml ?: null;
+	}
+
+	private function freteErroPadrao($msg = null)
+	{
+		return [
+			'preco_sedex' => '0,00',
+			'prazo_sedex' => '-',
+			'preco' => '0,00',
+			'prazo' => '-',
+			'erro' => $msg ?: 'Não foi possível calcular o frete com os Correios no momento. Tente novamente em instantes.',
+		];
+	}
+
+
+	private function anexarTransportadorasAlternativas(array $retorno)
+	{
+		try {
+			if (!class_exists('App\Models\EcommerceTransportadora')) {
+				return $retorno;
+			}
+			$lista = \App\Models\EcommerceTransportadora::where('ativo', 1)->orderBy('ordem')->orderBy('nome')->get();
+			$alts = [];
+			foreach ($lista as $t) {
+				$alts[] = [
+					'id' => $t->id,
+					'nome' => $t->nome,
+					'preco' => number_format((float)$t->valor, 2, ',', '.'),
+					'prazo' => (string)$t->prazo_dias,
+				];
+			}
+			$retorno['transportadoras'] = $alts;
+		} catch (\Throwable $e) {
+			$retorno['transportadoras'] = [];
+		}
+		return $retorno;
+	}
+
+
+	private function parseMoney($valor)
+	{
+		if ($valor === null || $valor === '') {
+			return 0.0;
+		}
+		if (is_numeric($valor)) {
+			return (float) $valor;
+		}
+		$v = trim((string) $valor);
+		// 1.234,56 -> 1234.56
+		if (strpos($v, ',') !== false) {
+			$v = str_replace('.', '', $v);
+			$v = str_replace(',', '.', $v);
+		}
+		return (float) $v;
+	}
+
+	/**
+	 * Frete fixo por padrão.
+	 * API Correios só se modo=correios_api E houver usuário + código de acesso.
+	 */
+	private function resolverModoFrete($config)
+	{
+		$modo = strtolower(trim((string)($config->modo_frete ?? 'fixo')));
+		if ($modo === '') {
+			$modo = 'fixo';
+		}
+
+		$user = trim((string)($config->correios_usuario ?? ''));
+		$pass = trim((string)($config->correios_codigo_acesso ?? ''));
+		$temContrato = ($user !== '' && $pass !== '');
+
+		if ($modo === 'correios_api' && $temContrato) {
+			return 'correios_api';
+		}
+
+		// Sem contrato ou modo fixo: sempre valores cadastrados
+		return 'fixo';
+	}
+
 	public function calculaFrete(Request $request){
 
-		if(getenv("CEP_PRODUTO_ECOMMERCE") == 0){
+		try {
+			$config = ConfigEcommerce::first();
+			$modo = $this->resolverModoFrete($config);
 
-			$retorno = $this->calculaFreteNormal($request);
+			if ($modo === 'correios_api') {
+				$retorno = $this->calculaFreteApiCorreios($request, $config);
+				// Se API falhar e houver frete fixo cadastrado, usa o fixo
+				if (!empty($retorno['erro'])) {
+					$fixo = $this->calculaFreteFixo($request, $config);
+					if ($this->parseMoney($fixo['preco'] ?? 0) > 0 || $this->parseMoney($fixo['preco_sedex'] ?? 0) > 0) {
+						$fixo['aviso'] = $retorno['erro'];
+						$retorno = $fixo;
+					}
+				}
+			} else {
+				$retorno = $this->calculaFreteFixo($request, $config);
+			}
+			if (!empty($retorno['erro'])) {
+				return response()->json($retorno, 200);
+			}
+			$retorno = $this->anexarTransportadorasAlternativas($retorno);
 			return response()->json($retorno, 200);
-		}else{
-			$retorno = $this->calculaFreteCepProduto($request);
-			return response()->json($retorno, 200);
+		} catch (\Throwable $e) {
+			return response()->json($this->freteErroPadrao(
+				'Falha ao calcular frete: ' . $e->getMessage()
+			), 200);
 		}
 	}
+
+	private function calculaFreteFixo($request, $config = null)
+	{
+		$config = $config ?: ConfigEcommerce::first();
+		$pedidoId = $request->pedido_id ?? null;
+		$pedido = $pedidoId ? PedidoEcommerce::find($pedidoId) : null;
+
+		$valorPac = $this->parseMoney($config->frete_fixo_valor ?? 0);
+		$valorSedex = $this->parseMoney($config->frete_fixo_sedex_valor ?? 0);
+		// Se só preencheu um dos dois, replica para o outro (evita SEDEX/PAC zerado)
+		if ($valorPac <= 0 && $valorSedex > 0) {
+			$valorPac = $valorSedex;
+		}
+		if ($valorSedex <= 0 && $valorPac > 0) {
+			$valorSedex = $valorPac;
+		}
+
+		$prazoPac = (int)($config->frete_fixo_prazo ?? 7);
+		$prazoSedex = (int)($config->frete_fixo_sedex_prazo ?? 3);
+		if ($prazoPac < 1) $prazoPac = 7;
+		if ($prazoSedex < 1) $prazoSedex = 3;
+
+		$retorno = [
+			'preco' => number_format($valorPac, 2, ',', '.'),
+			'prazo' => (string)$prazoPac,
+			'preco_sedex' => number_format($valorSedex, 2, ',', '.'),
+			'prazo_sedex' => (string)$prazoSedex,
+			'modo' => 'fixo',
+		];
+
+		$limiteGratis = $this->parseMoney($config->frete_gratis_valor ?? 0);
+		if ($pedido && $limiteGratis > 0 && $pedido->somaItens() >= $limiteGratis) {
+			$retorno['frete_gratis'] = true;
+			$retorno['preco'] = '0,00';
+			$retorno['preco_sedex'] = '0,00';
+		}
+		return $this->anexarTransportadorasAlternativas($retorno);
+	}
+
+	private function correiosApiBase($config)
+	{
+		$amb = $config->correios_ambiente ?? 'producao';
+		return ($amb === 'homologacao')
+			? 'https://apihom.correios.com.br'
+			: 'https://api.correios.com.br';
+	}
+
+	private function obterTokenCorreios($config)
+	{
+		$cacheKey = 'correios_token_' . md5(($config->correios_usuario ?? '') . ($config->correios_cartao_postagem ?? ''));
+		$cached = cache()->get($cacheKey);
+		if ($cached) {
+			return $cached;
+		}
+
+		$user = trim((string)($config->correios_usuario ?? ''));
+		$pass = trim((string)($config->correios_codigo_acesso ?? ''));
+		$cartao = trim((string)($config->correios_cartao_postagem ?? ''));
+
+		if ($user === '' || $pass === '') {
+			throw new \Exception('Configure usuário e código de acesso dos Correios em /configEcommerce.');
+		}
+
+		$base = $this->correiosApiBase($config);
+		$url = $base . '/token/v1/autentica' . ($cartao !== '' ? '/cartaopostagem' : '');
+
+		$headers = [
+			'Authorization: Basic ' . base64_encode($user . ':' . $pass),
+			'Content-Type: application/json',
+			'Accept: application/json',
+		];
+		$body = null;
+		if ($cartao !== '') {
+			$body = json_encode(['numero' => $cartao]);
+		}
+
+		$ctx = stream_context_create([
+			'http' => [
+				'method' => 'POST',
+				'header' => implode("\r\n", $headers),
+				'content' => $body ?: '',
+				'timeout' => 12,
+				'ignore_errors' => true,
+			],
+			'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+		]);
+		$raw = @file_get_contents($url, false, $ctx);
+		if ($raw === false || $raw === '') {
+			throw new \Exception('Não foi possível autenticar na API dos Correios (token).');
+		}
+		$json = json_decode($raw, true);
+		$token = $json['token'] ?? ($json['access_token'] ?? null);
+		if (!$token) {
+			$msg = $json['msgs'][0] ?? ($json['message'] ?? 'Resposta sem token');
+			throw new \Exception('Token Correios: ' . (is_array($msg) ? json_encode($msg) : $msg));
+		}
+		// token costuma valer ~24h — cache 20h
+		cache()->put($cacheKey, $token, 60 * 60 * 20);
+		return $token;
+	}
+
+	private function consultaPrecoPrazoApi($config, $coProduto, $cepOrigem, $cepDestino, $pesoG, $dim)
+	{
+		$token = $this->obterTokenCorreios($config);
+		$base = $this->correiosApiBase($config);
+		$cepOrigem = preg_replace('/\D/', '', $cepOrigem);
+		$cepDestino = preg_replace('/\D/', '', $cepDestino);
+		$pesoG = max(1, (int)ceil((float)$pesoG));
+		if ($pesoG < 1) $pesoG = 1;
+
+		$comp = max(16, (float)($dim['comprimento'] ?? 16));
+		$larg = max(11, (float)($dim['largura'] ?? 11));
+		$alt  = max(2, (float)($dim['altura'] ?? 2));
+
+		$query = http_build_query([
+			'cepOrigem' => $cepOrigem,
+			'cepDestino' => $cepDestino,
+			'psObjeto' => (string)$pesoG,
+			'tpObjeto' => '2',
+			'comprimento' => (string)$comp,
+			'largura' => (string)$larg,
+			'altura' => (string)$alt,
+		]);
+
+		$urlPreco = $base . '/preco/v1/nacional/' . rawurlencode($coProduto) . '?' . $query;
+		$urlPrazo = $base . '/prazo/v1/nacional/' . rawurlencode($coProduto) . '?' . http_build_query([
+			'cepOrigem' => $cepOrigem,
+			'cepDestino' => $cepDestino,
+		]);
+
+		$headers = "Authorization: Bearer {$token}\r\nAccept: application/json\r\n";
+		$ctx = stream_context_create([
+			'http' => [
+				'method' => 'GET',
+				'header' => $headers,
+				'timeout' => 12,
+				'ignore_errors' => true,
+			],
+			'ssl' => ['verify_peer' => false, 'verify_peer_name' => false],
+		]);
+
+		$rawPreco = @file_get_contents($urlPreco, false, $ctx);
+		$rawPrazo = @file_get_contents($urlPrazo, false, $ctx);
+
+		$precoJson = $rawPreco ? json_decode($rawPreco, true) : null;
+		$prazoJson = $rawPrazo ? json_decode($rawPrazo, true) : null;
+
+		$pcFinal = null;
+		if (is_array($precoJson)) {
+			$pcFinal = $precoJson['pcFinal'] ?? ($precoJson['pcBase'] ?? null);
+			if (isset($precoJson[0]['pcFinal'])) {
+				$pcFinal = $precoJson[0]['pcFinal'];
+			}
+		}
+		$prazo = null;
+		if (is_array($prazoJson)) {
+			$prazo = $prazoJson['prazoEntrega'] ?? ($prazoJson['prazo'] ?? null);
+			if (isset($prazoJson[0]['prazoEntrega'])) {
+				$prazo = $prazoJson[0]['prazoEntrega'];
+			}
+		}
+
+		if ($pcFinal === null) {
+			$msg = is_array($precoJson) ? json_encode($precoJson) : 'sem preço';
+			throw new \Exception('API Preço Correios não retornou valor (' . $coProduto . ').');
+		}
+
+		return [
+			'preco' => is_numeric(str_replace(',', '.', $pcFinal))
+				? number_format((float)str_replace(',', '.', $pcFinal), 2, ',', '.')
+				: (string)$pcFinal,
+			'prazo' => $prazo !== null ? (string)$prazo : '-',
+		];
+	}
+
+	private function calculaFreteApiCorreios($request, $config = null)
+	{
+		$config = $config ?: ConfigEcommerce::first();
+		$cepDestino = preg_replace('/\D/', '', (string)$request->cep);
+		$pedidoId = $request->pedido_id;
+		$pedido = PedidoEcommerce::find($pedidoId);
+		if (!$pedido) {
+			return $this->freteErroPadrao('Pedido não encontrado para cálculo de frete.');
+		}
+		if (strlen($cepDestino) !== 8) {
+			return $this->freteErroPadrao('CEP de destino inválido.');
+		}
+
+		$cepOrigem = preg_replace('/\D/', '', (string)$config->cep);
+		$peso = $pedido->somaPeso();
+		// somaPeso no sistema pode estar em kg — converter se parecer kg
+		$pesoG = ((float)$peso < 30) ? ((float)$peso * 1000) : (float)$peso;
+		$dim = $pedido->somaDimensoes();
+
+		$codPac = $config->correios_servico_pac ?: '03298';
+		$codSedex = $config->correios_servico_sedex ?: '03220';
+
+		try {
+			$pac = $this->consultaPrecoPrazoApi($config, $codPac, $cepOrigem, $cepDestino, $pesoG, $dim);
+			$sedex = $this->consultaPrecoPrazoApi($config, $codSedex, $cepOrigem, $cepDestino, $pesoG, $dim);
+		} catch (\Throwable $e) {
+			return $this->freteErroPadrao('API Correios: ' . $e->getMessage());
+		}
+
+		$retorno = [
+			'preco' => $pac['preco'],
+			'prazo' => $pac['prazo'],
+			'preco_sedex' => $sedex['preco'],
+			'prazo_sedex' => $sedex['prazo'],
+			'modo' => 'correios_api',
+		];
+
+		if ($config->frete_gratis_valor > 0 && $pedido->somaItens() > $config->frete_gratis_valor) {
+			$retorno['frete_gratis'] = true;
+		}
+		return $retorno;
+	}
+
 
 	private function calculaFreteNormal($request){
 		$cepDestino = str_replace("-", "", $request->cep);
@@ -568,8 +954,7 @@ class EcommerceController extends Controller
 
 		$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
 
-		$unparsedResult = file_get_contents($url);
-		$parsedResult = simplexml_load_string($unparsedResult);
+		$parsedResult = $this->fetchCorreiosXml($url);
 
 		$stringUrl = "&sCepOrigem=$cepOrigem&sCepDestino=$cepDestino&nVlPeso=$somaPeso";
 
@@ -577,8 +962,11 @@ class EcommerceController extends Controller
 
 		$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
 
-		$unparsedResultSedex = file_get_contents($url);
-		$parsedResultSedex = simplexml_load_string($unparsedResultSedex);
+		$parsedResultSedex = $this->fetchCorreiosXml($url);
+
+		if (!$parsedResult || !$parsedResultSedex || !isset($parsedResult->cServico) || !isset($parsedResultSedex->cServico)) {
+			return $this->freteErroPadrao('Não foi possível calcular o frete com os Correios (PAC/SEDEX). Verifique o CEP ou tente novamente em alguns minutos.');
+		}
 
 		$retorno = array(
 			'preco_sedex' => strval($parsedResultSedex->cServico->Valor),
@@ -624,8 +1012,7 @@ class EcommerceController extends Controller
 
 				$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
 
-				$unparsedResult = file_get_contents($url);
-				$parsedResult = simplexml_load_string($unparsedResult);
+				$parsedResult = $this->fetchCorreiosXml($url);
 
 				$stringUrl = "&sCepOrigem=$cepOrigem&sCepDestino=$cepDestino&nVlPeso=$somaPeso";
 
@@ -633,8 +1020,7 @@ class EcommerceController extends Controller
 
 				$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
 
-				$unparsedResultSedex = file_get_contents($url);
-				$parsedResultSedex = simplexml_load_string($unparsedResultSedex);
+				$parsedResultSedex = $this->fetchCorreiosXml($url);
 
 				// $retorno = array(
 				// 	'preco_sedex' => strval($parsedResult->cServico->Valor),
@@ -644,6 +1030,9 @@ class EcommerceController extends Controller
 				// 	'prazo' => strval($parsedResultSedex->cServico->PrazoEntrega)
 				// );
 
+				if (!$parsedResult || !$parsedResultSedex || !isset($parsedResult->cServico) || !isset($parsedResultSedex->cServico)) {
+					return $this->freteErroPadrao('Não foi possível calcular o frete com os Correios no momento. Tente novamente.');
+				}
 				$valorSedex = (strval($parsedResultSedex->cServico->Valor));
 				$valorSedex = (float)str_replace(",", ".", $valorSedex);
 
@@ -714,7 +1103,7 @@ class EcommerceController extends Controller
 				$enderecoCep = null;
 			}
 
-			return view($dadosDefault['template'].'/checkout')
+			return view($this->temaView('checkout', $dadosDefault))
 			->with('default', $dadosDefault)
 			->with('carrinhoJs', true)
 			->with('cart', true)
@@ -868,11 +1257,15 @@ class EcommerceController extends Controller
 
 		$valorFrete = 0;
 
-		if($tipo == 'sedex'){
-			$valorFrete = __replace($endereco->preco_sedex);
-		}else if($tipo == 'pac'){
-			$valorFrete = __replace($endereco->preco);
+		if (is_object($endereco) && !empty($endereco->frete_gratis)) {
+			$valorFrete = 0;
+		} elseif ($tipo == 'sedex') {
+			$valorFrete = __replace($endereco->preco_sedex ?? 0);
+		} else {
+			// pac (padrão) ou tipo vazio
+			$valorFrete = __replace($endereco->preco ?? 0);
 		}
+		$pedidoUpdateTipo = $tipo ?: 'pac';
 		$id = session('user_ecommerce')['cliente_id'];
 		$pedido = PedidoEcommerce::
 		where('id', $pedido_id)
@@ -891,6 +1284,7 @@ class EcommerceController extends Controller
 
 		$pedido->valor_frete = $valorFrete;
 		$pedido->valor_total = $total;
+		try { $pedido->tipo_frete = $pedidoUpdateTipo; } catch (\Throwable $e) {}
 
 		$pedido->save();
 
@@ -900,7 +1294,7 @@ class EcommerceController extends Controller
 		$descricao = $this->getDescricao($pedido);
 
 
-		return view($dadosDefault['template'].'/pay')
+		return view($this->temaView('pay', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('carrinho', $pedido)
 		->with('cliente', $pedido->cliente)
@@ -926,7 +1320,7 @@ class EcommerceController extends Controller
 		$dadosDefault = $this->getDadosDefault();
 
 		if(!session('user_ecommerce')){
-			return view($dadosDefault['template'].'/login')
+			return view($this->temaView('login', $dadosDefault))
 			->with('default', $dadosDefault)
 			->with('contato', true)
 			->with('rota', $dadosDefault['rota'])
@@ -934,7 +1328,7 @@ class EcommerceController extends Controller
 		}else{
 			$id = session('user_ecommerce')['cliente_id'];
 			$cliente = ClienteEcommerce::find($id);
-			return view($dadosDefault['template'].'/area_cliente')
+			return view($this->temaView('area_cliente', $dadosDefault))
 			->with('default', $dadosDefault)
 			->with('cliente', $cliente)
 			->with('contato', true)
@@ -953,6 +1347,11 @@ class EcommerceController extends Controller
 
 		if($cliente == null){
 			session()->flash('mensagem_erro', 'Email e/ou senha não encontrado!');
+			return redirect()->back();
+		}
+
+		if((int)$cliente->status !== 1){
+			session()->flash('mensagem_erro', 'Sua conta ainda não foi ativada. Verifique o e-mail de confirmação.');
 			return redirect()->back();
 		}
 
@@ -975,7 +1374,7 @@ class EcommerceController extends Controller
 	public function esquecisenha(){
 		$dadosDefault = $this->getDadosDefault();
 
-		return view($dadosDefault['template'].'/esquecisenha')
+		return view($this->temaView('esquecisenha', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('contato', true)
 		->with('rota', $dadosDefault['rota'])
@@ -1114,22 +1513,41 @@ class EcommerceController extends Controller
 
 		// print_r($enderecos);
 
+		$freteFalhou = false;
+		$msgFrete = null;
 		foreach($enderecos as $e){
-			$calc = $this->calculaFreteEnderecos($e, $carrinho);
-
-			$e->preco_sedex = $calc['preco_sedex'];
-			$e->prazo_sedex = $calc['prazo_sedex'];
-			$e->preco = $calc['preco'];
-			$e->prazo = $calc['prazo'];
-
-			if($total > $dadosDefault['config']->frete_gratis_valor){
-				$e->frete_gratis = 1;
+			try {
+				$calc = $this->calculaFreteEnderecos($e, $carrinho);
+			} catch (\Throwable $ex) {
+				$calc = $this->freteErroPadrao('Não foi possível calcular o frete com os Correios no momento. Tente novamente em instantes.');
 			}
 
+			$e->preco_sedex = $calc['preco_sedex'] ?? '0,00';
+			$e->prazo_sedex = $calc['prazo_sedex'] ?? '-';
+			$e->preco = $calc['preco'] ?? '0,00';
+			$e->prazo = $calc['prazo'] ?? '-';
+			$e->frete_erro = !empty($calc['erro']);
+
+			if (!empty($calc['erro'])) {
+				$freteFalhou = true;
+				$msgFrete = $calc['erro'];
+			}
+
+			$limiteGratis = $this->parseMoney($dadosDefault['config']->frete_gratis_valor ?? 0);
+			if($limiteGratis > 0 && $total >= $limiteGratis){
+				$e->frete_gratis = 1;
+				$e->preco = '0,00';
+				$e->preco_sedex = '0,00';
+			} else {
+				$e->frete_gratis = 0;
+			}
+		}
+		if ($freteFalhou && $msgFrete) {
+			session()->flash('mensagem_erro', $msgFrete);
 		}
 
 
-		return view($dadosDefault['template'].'/selecionar_endereco')
+		return view($this->temaView('selecionar_endereco', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('carrinho', $carrinho)
 		->with('enderecos', $enderecos)
@@ -1143,44 +1561,28 @@ class EcommerceController extends Controller
 
 	private function calculaFreteEnderecos($endereco, $carrinho){
 
-		$cepDestino = $endereco->cep;
+		$config = ConfigEcommerce::first();
+		$modo = $this->resolverModoFrete($config);
 
-		$config = ConfigEcommerce::
-		first();
+		$req = new \Illuminate\Http\Request();
+		$req->merge([
+			'pedido_id' => $carrinho->id,
+			'cep' => $endereco->cep ?? '',
+		]);
 
-		$cepOrigem = str_replace("-", "", $config->cep);
+		if ($modo === 'correios_api') {
+			$retorno = $this->calculaFreteApiCorreios($req, $config);
+			if (!empty($retorno['erro'])) {
+				$fixo = $this->calculaFreteFixo($req, $config);
+				if ($this->parseMoney($fixo['preco'] ?? 0) > 0 || $this->parseMoney($fixo['preco_sedex'] ?? 0) > 0) {
+					$fixo['aviso'] = $retorno['erro'];
+					return $fixo;
+				}
+			}
+			return $retorno;
+		}
 
-		$somaPeso = $carrinho->somaPeso();
-		$dimensoes = $carrinho->somaDimensoes();
-
-		$stringUrl = "&sCepOrigem=$cepOrigem&sCepDestino=$cepDestino&nVlPeso=$somaPeso";
-
-		$stringUrl .= "&nVlComprimento=".$dimensoes['comprimento']."&nVlAltura=".$dimensoes['altura']."&nVlLargura=".$dimensoes['largura']."&nCdServico=04014";
-
-
-		$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
-
-		$unparsedResult = file_get_contents($url);
-		$parsedResult = simplexml_load_string($unparsedResult);
-
-		$stringUrl = "&sCepOrigem=$cepOrigem&sCepDestino=$cepDestino&nVlPeso=$somaPeso";
-
-		$stringUrl .= "&nVlComprimento=".$dimensoes['comprimento']."&nVlAltura=".$dimensoes['altura']."&nVlLargura=".$dimensoes['largura']."&nCdServico=04510";
-
-		$url = "http://ws.correios.com.br/calculador/CalcPrecoPrazo.aspx?nCdEmpresa=&sDsSenha=&sCdAvisoRecebimento=n&sCdMaoPropria=n&nVlValorDeclarado=0&nVlDiametro=0&StrRetorno=xml&nIndicaCalculo=3&nCdFormato=1" . $stringUrl;
-
-		$unparsedResultSedex = file_get_contents($url);
-		$parsedResultSedex = simplexml_load_string($unparsedResultSedex);
-
-		$retorno = array(
-			'preco_sedex' => strval($parsedResult->cServico->Valor),
-			'prazo_sedex' => strval($parsedResult->cServico->PrazoEntrega),
-
-			'preco' => strval($parsedResultSedex->cServico->Valor),
-			'prazo' => strval($parsedResultSedex->cServico->PrazoEntrega)
-		);
-
-		return $retorno;
+		return $this->calculaFreteFixo($req, $config);
 	}
 
 	public function curtirProduto($id){
@@ -1235,7 +1637,7 @@ class EcommerceController extends Controller
 
 		$default = $this->getDadosDefault();
 
-		return view($dadosDefault['template'].'/pedido_detalhe')
+		return view($this->temaView('pedido_detalhe', $dadosDefault))
 		->with('pedido', $pedido)
 		->with('default', $default)
 		->with('cart', true)
@@ -1256,7 +1658,7 @@ class EcommerceController extends Controller
 		->where('produto_ecommerces.status', 1)
 		->paginate(15);
 
-		return view($dadosDefault['template'].'/produtos_categoria')
+		return view($this->temaView('produtos_categoria', $dadosDefault))
 		->with('default', $dadosDefault)
 		->with('produtos', $produtos)
 		->with('pesquisa', $request->pesquisa)
@@ -1264,6 +1666,141 @@ class EcommerceController extends Controller
 		->with('shop', true)
 		->with('rota', $dadosDefault['rota'])
 		->with('title', 'Pesquisa');
+	}
+
+	public function cadastro()
+	{
+		$dadosDefault = $this->getDadosDefault();
+		if (session('user_ecommerce')) {
+			return redirect($dadosDefault['rota'] . '/login');
+		}
+		return view($this->temaView('cadastro', $dadosDefault))
+			->with('default', $dadosDefault)
+			->with('contato', true)
+			->with('rota', $dadosDefault['rota'])
+			->with('title', 'Criar conta');
+	}
+
+	public function cadastroPost(Request $request)
+	{
+		$this->_validateCadastro($request);
+
+		$email = strtolower(trim($request->email));
+		$cpf = preg_replace('/\D/', '', (string) $request->cpf);
+
+		if (\App\Models\ClienteEcommerce::where('email', $email)->exists()) {
+			session()->flash('mensagem_erro', 'Este e-mail já está cadastrado. Faça login ou recupere a senha.');
+			return redirect()->back()->withInput();
+		}
+
+		// CPF único (com ou sem máscara)
+		$cpfExiste = \App\Models\ClienteEcommerce::where(function ($q) use ($request, $cpf) {
+			$q->where('cpf', $request->cpf)->orWhere('cpf', $cpf);
+		})->exists();
+		if ($cpfExiste) {
+			session()->flash('mensagem_erro', 'Este CPF já está cadastrado.');
+			return redirect()->back()->withInput();
+		}
+
+		$cliente = \App\Models\ClienteEcommerce::create([
+			'nome' => trim($request->nome),
+			'sobre_nome' => trim($request->sobre_nome),
+			'cpf' => $request->cpf,
+			'email' => $email,
+			'senha' => md5($request->senha),
+			'status' => 0, // aguardando confirmação de e-mail
+			'telefone' => $request->telefone ?? '',
+		]);
+
+		$this->enviarEmailAtivacao($cliente);
+
+		session()->flash(
+			'mensagem_sucesso',
+			'Conta criada! Enviamos um e-mail para ' . $email . ' com o link de ativação. Confirme antes de fazer login.'
+		);
+		return redirect($this->getDadosDefault()['rota'] . '/login');
+	}
+
+	private function _validateCadastro(Request $request)
+	{
+		$rules = [
+			'nome' => 'required|max:50',
+			'sobre_nome' => 'required|max:50',
+			'cpf' => ['required', 'max:20', new \App\Rules\ValidaDocumento],
+			'email' => 'required|email|max:80|unique:cliente_ecommerces,email',
+			'senha' => 'required|min:4|max:30',
+			'senha_confirmation' => 'required|same:senha',
+			'telefone' => 'nullable|max:20',
+		];
+		$messages = [
+			'nome.required' => 'Informe o nome.',
+			'sobre_nome.required' => 'Informe o sobrenome.',
+			'cpf.required' => 'Informe o CPF.',
+			'email.required' => 'Informe o e-mail.',
+			'email.email' => 'E-mail inválido.',
+			'email.unique' => 'Este e-mail já está cadastrado.',
+			'senha.required' => 'Informe a senha.',
+			'senha.min' => 'A senha deve ter ao menos 4 caracteres.',
+			'senha_confirmation.required' => 'Confirme a senha.',
+			'senha_confirmation.same' => 'A confirmação da senha não confere.',
+		];
+		$this->validate($request, $rules, $messages);
+	}
+
+	private function tokenAtivacao($cliente)
+	{
+		$secret = env('APP_KEY', 'dtech-ecommerce');
+		return hash_hmac('sha256', $cliente->id . '|' . strtolower($cliente->email) . '|ativacao', $secret);
+	}
+
+	private function enviarEmailAtivacao($cliente)
+	{
+		$config = \App\Models\ConfigEcommerce::first();
+		$token = $this->tokenAtivacao($cliente);
+		$link = url('/loja/ativar/' . $cliente->id . '/' . $token);
+		$nomeLoja = $config ? ($config->nome ?? 'Loja') : 'Loja';
+
+		try {
+			\Mail::send('mail.ecommerce_ativacao', [
+				'nome' => $cliente->nome,
+				'link' => $link,
+				'empresa' => $nomeLoja,
+			], function ($m) use ($cliente, $nomeLoja) {
+				$from = env('MAIL_USERNAME', 'noreply@localhost');
+				$m->from($from, $nomeLoja);
+				$m->subject('Ative sua conta - ' . $nomeLoja);
+				$m->to($cliente->email);
+			});
+		} catch (\Throwable $e) {
+			\Log::warning('Falha e-mail ativação ecommerce: ' . $e->getMessage());
+		}
+	}
+
+	public function ativarConta($id, $token)
+	{
+		$cliente = \App\Models\ClienteEcommerce::find($id);
+		$dadosDefault = $this->getDadosDefault();
+
+		if (!$cliente) {
+			session()->flash('mensagem_erro', 'Link de ativação inválido.');
+			return redirect($dadosDefault['rota'] . '/login');
+		}
+
+		if ((int) $cliente->status === 1) {
+			session()->flash('mensagem_sucesso', 'Sua conta já estava ativa. Faça login.');
+			return redirect($dadosDefault['rota'] . '/login');
+		}
+
+		if (!hash_equals($this->tokenAtivacao($cliente), (string) $token)) {
+			session()->flash('mensagem_erro', 'Link de ativação inválido ou expirado.');
+			return redirect($dadosDefault['rota'] . '/login');
+		}
+
+		$cliente->status = 1;
+		$cliente->save();
+
+		session()->flash('mensagem_sucesso', 'E-mail confirmado! Sua conta está ativa. Faça login para continuar.');
+		return redirect($dadosDefault['rota'] . '/login');
 	}
 
 }

@@ -51,9 +51,9 @@
 				</a>
 				@endif
 
-				<a target="_blank" class="btn btn-danger" href="/pedidosDelivery/print/{{$pedido->id}}">
+				<button type="button" class="btn btn-danger" id="btn-imprimir-pedido-delivery" onclick="imprimirPedidoDeliveryQz({{ $pedido->id }})">
 					<i class="la la-print"></i> Imprimir Pedido
-				</a>
+				</button>
 				@if($pedido->app == 1)
 				<a class="btn cyan waves-light blue modal-trigger" href="#modal-push">
 					<i class="material-icons left">notifications</i> Enviar Push
@@ -69,9 +69,11 @@
 				@endif
 				@endif
 
-				<a onclick="setaTelefone('{{$pedido->telefone}}')" class="btn btn-dark" href="#modal-sms">
+				@if(!empty($smsAtivo))
+				<a onclick="setaTelefone('{{$pedido->telefone}}')" class="btn btn-dark" href="#modal-sms" data-toggle="modal" data-target="#modal-sms">
 					<i class="la la-send"></i> Enviar SMS
 				</a>
+				@endif
 			</div>
 		</div>
 
@@ -256,7 +258,7 @@
 														<i class="la la-trash"></i>				
 													</a>
 
-													@if((int)$i->status !== 1)
+													@if(!$i->status)
 													<a class="btn btn-success" onclick='swal("Atenção!", "Deseja marcar este item como concluido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/alterarStatus/{{ $i->id }}" }else{return false} })' href="#!">
 														<i class="la la-check"></i>				
 													</a>
@@ -502,6 +504,7 @@
 </div>
 
 
+		@if(!empty($smsAtivo))
 <div class="modal fade" id="modal-sms" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
 	<div class="modal-dialog modal-lg" role="document">
 		<div class="modal-content">
@@ -540,7 +543,9 @@
 		</div>
 	</div>
 </div>
+		@endif
 
+		@if(!empty($smsAtivo))
 <div id="modal-sms" class="modal">
 	<div class="row">
 		<div class="col s2 offset-s5">
@@ -573,6 +578,58 @@
 
 	</div>
 </div>
+		@endif
 
 
-@endsection	
+
+<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>
+<script src="/js/qz-pdv.js"></script>
+<script>
+window.DELIVERY_IMPRESSORA = @json($impressora_nome ?? '');
+window.DELIVERY_PAPEL_MM = @json((int)($impressora_modelo ?? 80));
+
+function imprimirPedidoDeliveryQz(pedidoId){
+	pedidoId = String(pedidoId || '').trim();
+	if(!pedidoId){ return Promise.resolve(); }
+
+	var nome = window.DELIVERY_IMPRESSORA || (typeof IMPRESSORA_NOME !== 'undefined' ? IMPRESSORA_NOME : '') || '';
+	var papel = parseInt(window.DELIVERY_PAPEL_MM || (typeof IMPRESSORA_MODELO !== 'undefined' ? IMPRESSORA_MODELO : 80), 10) || 80;
+
+	// Endpoint ESC/POS dedicado (QZ raw) 
+	var url = window.location.origin + '/qz/print/pedido/' + pedidoId + '?raw=1';
+
+	if(!nome){
+		alert('Configure a impressora em /frenteCaixa/config');
+		return Promise.reject(new Error('Impressora vazia'));
+	}
+	if(typeof QzPdv === 'undefined' || typeof QzPdv.printPdfUrl !== 'function'){
+		alert('QZ Tray / qz-pdv.js indisponivel. Verifique o certificado e o script.');
+		return Promise.reject(new Error('QzPdv ausente'));
+	}
+
+	var btn = document.getElementById('btn-imprimir-pedido-delivery');
+	var oldHtml = btn ? btn.innerHTML : '';
+	if(btn){
+		btn.disabled = true;
+		btn.innerHTML = '<i class="la la-spinner"></i> Imprimindo...';
+	}
+
+	return QzPdv.printPdfUrl(nome, url, papel)
+		.then(function(){
+			if(btn){ btn.disabled = false; btn.innerHTML = oldHtml || '<i class="la la-print"></i> Imprimir Pedido'; }
+		})
+		.catch(function(err){
+			console.error('[delivery print]', err);
+			if(btn){ btn.disabled = false; btn.innerHTML = oldHtml || '<i class="la la-print"></i> Imprimir Pedido'; }
+			alert('Falha QZ: ' + (err && err.message ? err.message : err));
+		});
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+	@if(!empty($qz_print))
+	setTimeout(function(){ imprimirPedidoDeliveryQz({{ $pedido->id }}); }, 500);
+	@endif
+});
+</script>
+
+@endsection

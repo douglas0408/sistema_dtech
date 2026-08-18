@@ -7,49 +7,16 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: center;
-		margin-bottom: 14px;
-		gap: 10px;
-	}
-	.cozinha-title-wrap {
-		width: 100%;
-		text-align: center;
-		margin-bottom: 8px;
+		margin-bottom: 12px;
+		gap: 8px;
 	}
 	.cozinha-title {
-		font-size: 17px;
+		font-size: 16px;
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.5px;
 		color: #181C32;
 		margin: 0;
-		line-height: 1.35;
-		text-align: center;
-	}
-	.cozinha-title .titulo-base {
-		font-weight: 700;
-		color: #181C32;
-	}
-	.cozinha-title .titulo-sep {
-		font-weight: 500;
-		color: #A1A5B7;
-		margin: 0 4px;
-	}
-	.cozinha-title .titulo-tela {
-		font-weight: 800;
-		font-size: 20px;
-		color: #3699FF;
-		letter-spacing: 0.6px;
-	}
-	.cozinha-title .titulo-tela.tela-delivery {
-		color: #FFA800;
-	}
-	.cozinha-toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		gap: 8px;
 	}
 	.badge-contador {
 		display: inline-flex;
@@ -59,6 +26,7 @@
 		font-weight: 700;
 		font-size: 11px;
 		text-transform: uppercase;
+		margin-right: 6px;
 	}
 	.badge-delivery {
 		background: #FFF4DE;
@@ -131,97 +99,93 @@
 		padding-right: 6px;
 		margin-bottom: 10px;
 	}
-	/* Visível por padrão; o JS esconde quando há pedidos */
-	#sem-itens {
-		display: block;
-		text-align: center;
-		padding: 48px 16px;
-		margin-top: 12px;
-		border: 2px dashed #E4E6EF;
-		border-radius: 14px;
-		background: #F9F9FC;
+
+	/* Pedidos prioritarios - borda diferenciada */
+	.item-card.pedido-prioritario {
+		border: 2.5px solid #F64E60 !important;
+		box-shadow: 0 0 0 3px rgba(246, 78, 96, 0.18), 0 4px 12px rgba(246, 78, 96, 0.12) !important;
+		border-radius: 8px;
 	}
-	#sem-itens .sem-icone {
-		font-size: 52px;
-		color: #B5B5C3;
-		margin-bottom: 10px;
-		line-height: 1;
-	}
-	#sem-itens .sem-titulo {
-		font-size: 18px;
+	.item-card.pedido-prioritario .item-header {
+		background: #FFE2E5 !important;
+		color: #F64E60 !important;
 		font-weight: 800;
-		text-transform: uppercase;
-		letter-spacing: 0.6px;
-		color: #5E6278;
-		margin: 0 0 6px 0;
-		text-align: center;
-	}
-	#sem-itens .sem-sub {
-		font-size: 13px;
-		color: #A1A5B7;
-		margin: 0;
-		text-align: center;
 	}
 
-	.item-card.card-prioritario {
-		border: 2px solid #FFA800 !important;
-		box-shadow: 0 6px 18px rgba(255,168,0,0.25) !important;
-		transform: scale(1.02);
+
+	/* Tela cheia cozinha */
+	body.cozinha-fs #kt_header,
+	body.cozinha-fs #kt_aside,
+	body.cozinha-fs #kt_subheader,
+	body.cozinha-fs .kt-header,
+	body.cozinha-fs .kt-aside,
+	body.cozinha-fs header,
+	body.cozinha-fs .aside,
+	body.cozinha-fs #kt_scrolltop {
+		display: none !important;
 	}
-	.item-card.card-prioritario .item-header {
-		background: #FFF4DE !important;
-		font-size: 13px !important;
+	body.cozinha-fs #kt_wrapper,
+	body.cozinha-fs #kt_content,
+	body.cozinha-fs .kt-content,
+	body.cozinha-fs .content {
+		padding: 0 !important;
+		margin: 0 !important;
 	}
-	.badge-prioridade {
-		display: inline-block;
-		background: #FFA800;
-		color: #fff;
-		font-size: 9px;
-		font-weight: 800;
-		padding: 2px 6px;
-		border-radius: 4px;
-		margin-right: 4px;
-		letter-spacing: 0.3px;
+	body.cozinha-fs #kt_content > .container,
+	body.cozinha-fs #kt_content > .container-fluid,
+	body.cozinha-fs .d-flex.flex-column-fluid {
+		padding: 0 !important;
+		margin: 0 !important;
+		max-width: 100% !important;
 	}
-	.item-card {
-		max-width: 100%;
+	body.cozinha-fs .card.card-custom {
+		border: none !important;
+		border-radius: 0 !important;
+		margin: 0 !important;
+		box-shadow: none !important;
+		min-height: 100vh;
 	}
-	.item-card .item-body h6 {
-		font-size: 11px;
+	body.cozinha-fs .card-body {
+		padding: 10px 12px !important;
 	}
-	.item-card .item-footer .btn {
-		font-size: 11px;
-		padding: 8px 6px;
+	body.cozinha-fs #itens {
+		min-height: calc(100vh - 70px);
 	}
+	#btn-sair-fs { display: none; }
+	body.cozinha-fs #btn-sair-fs { display: inline-flex !important; }
+	body.cozinha-fs #btn-entrar-fs { display: none !important; }
 
 </style>
-
-@php
-	$nomeTela = isset($tela) ? $tela : 'Todos';
-	$isDelivery = (isset($modoDelivery) && $modoDelivery) || (isset($id) && ($id === 'delivery' || $id === 'Delivery'));
-@endphp
 
 <div class="card card-custom gutter-b">
 	<div class="card-body" style="padding: 12px 16px;">
 
-		<div class="cozinha-title-wrap">
-			<h3 class="cozinha-title">
-				<span class="titulo-base">Controle de Pedidos</span>
-				<span class="titulo-sep">-</span>
-				<span class="titulo-tela {{ $isDelivery ? 'tela-delivery' : '' }}">{{ $nomeTela }}</span>
-			</h3>
-		</div>
+		<div class="cozinha-header">
+			<div>
+				<h3 class="cozinha-title">Controle de Cozinha</h3>
+				@if(isset($tela))
+				<small class="text-muted" style="font-size: 11px;">Tela: <strong>{{ $tela }}</strong></small>
+				@endif
+			</div>
 
-		<div class="cozinha-toolbar mb-3">
-			<span class="badge-contador badge-delivery">
-				Delivery: <span id="contDelivery">0</span>
-			</span>
-			<span class="badge-contador badge-comanda">
-				Comanda: <span id="contComanda">0</span>
-			</span>
-			<button type="button" id="btn-desfazer" class="btn btn-warning btn-sm" onclick="desfazerUltimo()" style="font-size:11px;font-weight:700;">
-				<i class="la la-undo"></i> DESFAZER EXCLUSÃO DO ULTIMO PEDIDO
-			</button>
+			<div class="d-flex flex-wrap align-items-center">
+				<span class="badge-contador badge-delivery">
+					Delivery: <span id="contDelivery">0</span>
+				</span>
+				<span class="badge-contador badge-comanda">
+					Comanda: <span id="contComanda">0</span>
+				</span>
+
+				<button type="button" id="btn-desfazer" class="btn btn-warning btn-sm" onclick="desfazerUltimo()" style="font-size:11px;font-weight:700;">
+					<i class="la la-undo"></i> DESFAZER ÚLTIMO
+				</button>
+				<button type="button" id="btn-entrar-fs" class="btn btn-dark btn-sm" onclick="cozinhaTelaCheia(true)" style="font-size:11px;font-weight:700;">
+					<i class="la la-expand"></i> TELA CHEIA
+				</button>
+				<button type="button" id="btn-sair-fs" class="btn btn-light-danger btn-sm" onclick="cozinhaTelaCheia(false)" style="font-size:11px;font-weight:700;">
+					<i class="la la-compress"></i> SAIR TELA CHEIA
+				</button>
+			</div>
 		</div>
 
 		<input type="hidden" id="tela" value="{{ $id ?? 0 }}">
@@ -232,13 +196,51 @@
 
 		<div class="row" id="itens"></div>
 
-		<div id="sem-itens">
-			<div class="sem-icone"><i class="la la-inbox"></i></div>
-			<p class="sem-titulo">Nenhum pedido pendente</p>
-			<p class="sem-sub">Quando houver pedidos nesta tela, eles aparecerão aqui.</p>
+		<div id="sem-itens" class="text-center py-4" style="display: none;">
+			<div style="font-size: 36px; color: #B5B5C3; margin-bottom: 6px;">
+				<i class="la la-check-circle"></i>
+			</div>
+			<h5 class="text-muted" style="text-transform: uppercase; font-size: 13px;">Nenhum pedido pendente</h5>
 		</div>
 
 	</div>
 </div>
+
+
+<script>
+function cozinhaTelaCheia(entrar) {
+	if (entrar) {
+		document.body.classList.add('cozinha-fs');
+		try {
+			var el = document.documentElement;
+			if (el.requestFullscreen) el.requestFullscreen();
+			else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+			else if (el.msRequestFullscreen) el.msRequestFullscreen();
+		} catch (e) {}
+		try { localStorage.setItem('cozinha_fs', '1'); } catch (e) {}
+	} else {
+		document.body.classList.remove('cozinha-fs');
+		try {
+			if (document.exitFullscreen) document.exitFullscreen();
+			else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+			else if (document.msExitFullscreen) document.msExitFullscreen();
+		} catch (e) {}
+		try { localStorage.setItem('cozinha_fs', '0'); } catch (e) {}
+	}
+}
+document.addEventListener('DOMContentLoaded', function () {
+	try {
+		if (localStorage.getItem('cozinha_fs') === '1') {
+			document.body.classList.add('cozinha-fs');
+		}
+	} catch (e) {}
+	document.addEventListener('fullscreenchange', function () {
+		if (!document.fullscreenElement) {
+			document.body.classList.remove('cozinha-fs');
+			try { localStorage.setItem('cozinha_fs', '0'); } catch (e) {}
+		}
+	});
+});
+</script>
 
 @endsection

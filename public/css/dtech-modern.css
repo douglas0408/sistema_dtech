@@ -1,0 +1,257 @@
+/* =========================================================
+   DTech Modern UI - aplica em todas as views do admin
+   ========================================================= */
+:root {
+  --dtech-primary: #3699FF;
+  --dtech-success: #1BC5BD;
+  --dtech-danger: #F64E60;
+  --dtech-warning: #FFA800;
+  --dtech-dark: #181C32;
+  --dtech-muted: #7E8299;
+  --dtech-border: #E4E6EF;
+  --dtech-bg: #F5F8FA;
+  --dtech-radius: 12px;
+  --dtech-shadow: 0 4px 14px rgba(24,28,50,0.06);
+}
+
+/* Cards padrão Metronic */
+.card.card-custom {
+  border: 1px solid var(--dtech-border) !important;
+  border-radius: var(--dtech-radius) !important;
+  box-shadow: var(--dtech-shadow) !important;
+  overflow: hidden;
+}
+.card.card-custom > .card-header {
+  background: #fff !important;
+  border-bottom: 1px solid var(--dtech-border) !important;
+  min-height: 56px !important;
+  padding: 12px 18px !important;
+}
+.card.card-custom > .card-body {
+  padding: 18px !important;
+}
+.card.card-custom .card-title,
+.card.card-custom .card-label {
+  font-weight: 700 !important;
+  color: var(--dtech-dark) !important;
+  letter-spacing: 0.3px;
+}
+
+/* Botões */
+.btn {
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.2px;
+  transition: all .15s ease;
+}
+.btn-lg { border-radius: 10px !important; }
+.btn-success { background: var(--dtech-success) !important; border-color: var(--dtech-success) !important; }
+.btn-primary { background: var(--dtech-primary) !important; border-color: var(--dtech-primary) !important; }
+.btn-danger { background: var(--dtech-danger) !important; border-color: var(--dtech-danger) !important; }
+.btn-warning { background: var(--dtech-warning) !important; border-color: var(--dtech-warning) !important; color: #fff !important; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+
+/* Forms */
+.form-control, .custom-select, select.form-control {
+  border: 1.5px solid #B5B5C3 !important;
+  border-radius: 8px !important;
+  min-height: 42px;
+  font-size: 14px;
+}
+.form-control:focus, .custom-select:focus {
+  border-color: var(--dtech-primary) !important;
+  box-shadow: 0 0 0 3px rgba(54,153,255,.15) !important;
+}
+.form-group label, label {
+  font-weight: 600;
+  font-size: 12px;
+  color: #3F4254;
+  letter-spacing: 0.3px;
+}
+
+/* Tabelas / datatable */
+.datatable, .table {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.datatable-table, table.table {
+  border-collapse: separate !important;
+  border-spacing: 0;
+}
+.datatable-head, thead {
+  background: #F3F6F9 !important;
+}
+.datatable-cell, .table th, .table td {
+  padding: 10px 12px !important;
+  font-size: 13px !important;
+  vertical-align: middle !important;
+  border-color: var(--dtech-border) !important;
+}
+.datatable-row:hover, .table tbody tr:hover {
+  background: #F8FAFC !important;
+}
+
+/* Labels / badges */
+.label, .badge {
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.3px;
+}
+
+/* Modais */
+.modal-content {
+  border-radius: 14px !important;
+  border: none !important;
+  box-shadow: 0 20px 50px rgba(0,0,0,.18) !important;
+}
+.modal-header {
+  border-bottom: 1px solid var(--dtech-border) !important;
+  padding: 16px 20px !important;
+}
+.modal-title { font-weight: 700 !important; color: var(--dtech-dark) !important; }
+.modal-footer {
+  border-top: 1px solid var(--dtech-border) !important;
+  padding: 12px 20px !important;
+}
+.modal-body { padding: 18px 20px !important; }
+
+/* Dropdowns de ação */
+.dropdown-menu {
+  border-radius: 10px !important;
+  border: 1px solid var(--dtech-border) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.1) !important;
+  padding: 6px !important;
+}
+.navi-link, .dropdown-item {
+  border-radius: 6px !important;
+  font-size: 13px !important;
+}
+
+/* Page headers genéricos */
+.dtech-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.dtech-page-header h3,
+.dtech-page-title {
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--dtech-dark);
+  margin: 0;
+}
+.dtech-page-header .subtitle {
+  font-size: 12px;
+  color: var(--dtech-muted);
+}
+
+/* Cards de listagem modernos */
+.dtech-item-card {
+  border: 1px solid var(--dtech-border);
+  border-radius: var(--dtech-radius);
+  background: #fff;
+  padding: 16px 18px;
+  height: 100%;
+  transition: all .2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dtech-item-card:hover {
+  border-color: var(--dtech-primary);
+  box-shadow: 0 6px 16px rgba(54,153,255,0.12);
+  transform: translateY(-2px);
+}
+.dtech-item-card .nome {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dtech-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 6px;
+}
+.dtech-item-card .info {
+  font-size: 12px;
+  color: var(--dtech-muted);
+  line-height: 1.55;
+}
+.dtech-item-card .acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* Section cards em formulários */
+.section-card {
+  border: 1px solid var(--dtech-border);
+  border-radius: var(--dtech-radius);
+  background: #fff;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--dtech-shadow);
+}
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--dtech-dark);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--dtech-primary);
+}
+
+/* Alertas */
+.alert {
+  border-radius: 10px !important;
+  border: none !important;
+}
+
+/* Filtros / search bars */
+.dtech-filter-bar {
+  background: #fff;
+  border: 1px solid var(--dtech-border);
+  border-radius: var(--dtech-radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--dtech-shadow);
+}
+
+/* Espaçamento geral do content */
+.content .container,
+#kt_content .container {
+  max-width: 100%;
+}
+.gutter-b { margin-bottom: 18px !important; }
+
+/* Select2 */
+.select2-container--default .select2-selection--single {
+  border-radius: 8px !important;
+  border: 1.5px solid #B5B5C3 !important;
+  height: 42px !important;
+  padding-top: 6px;
+}
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 40px !important;
+}
+
+/* Scrollbar suave */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #C4CADA; border-radius: 8px; }
+::-webkit-scrollbar-track { background: #F3F6F9; }
+
+/* Swal buttons alinhados */
+.swal-button { border-radius: 8px !important; }
+
+/* Pagination */
+.pagination .page-link {
+  border-radius: 8px !important;
+  margin: 0 2px;
+  border: 1px solid var(--dtech-border) !important;
+}

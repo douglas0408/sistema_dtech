@@ -33,7 +33,12 @@
                                     <a href="{{$rota}}/esquecisenha" class="btn btn-outline-danger" href="">Esqueci minha senha</a>
                                 </div>
                             </div>
-                        </form>
+                        <p style="margin-top:16px;text-align:center;">
+                <a href="{{$rota}}/esquecisenha">Esqueci minha senha</a>
+                &nbsp;·&nbsp;
+                <a href="{{$rota}}/cadastro"><strong>Criar conta</strong></a>
+            </p>
+            </form>
 
                         @if($default['config']->politica_privacidade != "")
                         <div class="row">

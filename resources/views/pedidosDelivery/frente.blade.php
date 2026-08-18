@@ -92,6 +92,40 @@
 		font-weight: 600;
 		text-transform: uppercase;
 	}
+
+	/* Lançamento moderno */
+	.frente-lancamento{border:1px solid #E4E8F0;border-radius:14px;background:#fff;padding:16px;margin-bottom:4px;}
+	.frente-lancamento .fl-title{font-size:15px;font-weight:800;color:#1a1a2e;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+	.frente-lancamento .fl-title .hint{font-size:12px;font-weight:600;color:#A1A5B7;}
+	.fl-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;align-items:end;}
+	.fl-field label{display:block;font-size:11px;font-weight:700;color:#7E8299;margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px;}
+	.fl-span-5{grid-column:span 5;}
+	.fl-span-3{grid-column:span 3;}
+	.fl-span-2{grid-column:span 2;}
+	.fl-span-4{grid-column:span 4;}
+	.fl-span-6{grid-column:span 6;}
+	.fl-span-12{grid-column:span 12;}
+	@media (max-width:991px){
+		.fl-span-5,.fl-span-3,.fl-span-2,.fl-span-4,.fl-span-6{grid-column:span 12;}
+	}
+	.btn-add-item{
+		min-height:42px;width:100%;padding:0 14px;border:none;border-radius:10px;background:#0BB783;color:#fff!important;
+		font-weight:800;font-size:13px;cursor:pointer;
+	}
+	.btn-add-item.disabled, .btn-add-item:disabled{opacity:.5;pointer-events:none;}
+	.btn-add-adicional-ui, .btn-add-sabor-ui{
+		min-height:42px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+		border-radius:10px;background:#3699FF;color:#fff!important;font-weight:800;font-size:12px;border:none;padding:0 10px;
+	}
+	.btn-toggle-cats{
+		width:100%;border:2px dashed #B5B5C3;border-radius:12px;padding:12px;background:#F8F9FC;
+		font-weight:800;font-size:13px;color:#3F4254;cursor:pointer;margin-top:14px;
+	}
+	.btn-toggle-cats:hover{border-color:#3699FF;color:#3699FF;}
+	#box-categorias-prods{display:none;margin-top:12px;padding-top:12px;border-top:1px solid #EEF1F6;}
+	#box-categorias-prods.show{display:block;}
+	.fl-block{margin-top:14px;padding-top:12px;border-top:1px solid #EEF1F6;}
+
 </style>
 
 <div class="card card-custom gutter-b">
@@ -169,151 +203,148 @@
 		</div>
 		@endif
 
-		{{-- CATEGORIAS + PRODUTOS RÁPIDOS --}}
+		{{-- LANÇAMENTO DE ITENS --}}
 		<div class="card card-custom gutter-b">
 			<div class="card-body">
 				<form id="formItem" class="col s12" method="post" action="/pedidosDelivery/saveItemCaixa">
 					<input type="hidden" id="token" name="_token" value="{{ csrf_token() }}">
 					<input type="hidden" id="pedido_id" name="pedido_id" value="{{{ isset($pedido) ? $pedido->id : 0 }}}">
-					<input type="hidden" id="pedido_id" name="id" value="{{{ isset($pedido) ? $pedido->id : 0 }}}">
+					<input type="hidden" name="id" value="{{{ isset($pedido) ? $pedido->id : 0 }}}">
 					<input type="hidden" id="produtos" value="{{json_encode($produtos)}}" name="">
 					<input type="hidden" id="adicionais" value="{{json_encode($adicionais)}}" name="">
 					<input type="hidden" id="categorias" value="{{json_encode($categorias)}}" name="">
 					<input type="hidden" id="pizzas" value="{{json_encode($pizzas)}}" name="">
 
-					<div class="section-title">Categorias</div>
-					<div class="mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 4px;">
-						<a href="#!" id="cat_todos" onclick="categoria('todos')" class="label label-xl label-inline ativo">Mais vendidos</a>
-						
-						{{-- Categorias ordenadas alfabeticamente --}}
-						@foreach(collect($categorias)->sortBy('nome') as $c)
-						<a href="#!" id="cat_{{$c->id}}" onclick="categoria('{{$c->id}}')" class="label label-xl label-inline desativo">{{$c->nome}}</a>
-						@endforeach
-					</div>
+					<div class="frente-lancamento">
+						<div class="fl-title">
+							<span>1. Lançar produto por nome</span>
+							<span class="hint">Busca prioritária — digite o nome do item</span>
+						</div>
 
-					<div class="section-title">Produtos Rápidos</div>
-					<div class="row" id="prods">
-						{{-- Produtos ordenados alfabeticamente --}}
-						@foreach(collect($destaques)->sortBy(function($p){ return $p->produto->nome ?? ''; }) as $p)
-						<div class="col-4 col-sm-3 col-md-2 col-lg-2 col-xl-1 mb-2" id="atalho_add" onclick="adicionarProdutoRapido('{{$p->id}}')">
-							<div class="produto-card">
-								@if($p->imagem)
-								<img src="/imgs_produtos/{{$p->imagem}}" alt="{{$p->produto->nome}}">
-								@else
-								<img src="/imgs/no_image.png" alt="Sem imagem">
-								@endif
-								<div class="nome">{{$p->produto->nome}}</div>
-								<div class="preco">R$ {{number_format($p->valor, 2, ',', '.')}}</div>
+						<div class="fl-grid">
+							<div class="fl-field fl-span-5">
+								<label for="kt_select2_1">Produto</label>
+								<select class="form-control select2" style="width: 100%" @if(!isset($pedido)) disabled @endif id="kt_select2_1" name="produto">
+									<option value="null">Digite para buscar o produto...</option>
+									@foreach($produtos as $p)
+									<option value="{{$p->id}}">{{$p->id}} - {{$p->produto->nome}}</option>
+									@endforeach
+								</select>
+							</div>
+
+							<div class="fl-field fl-span-3" id="tamanhos-pizza" style="display:none;">
+								<label for="seleciona_tamanho">Tamanho da pizza</label>
+								<select class="custom-select form-control" id="seleciona_tamanho" name="seleciona_tamanho">
+									@foreach($tamanhos as $t)
+									<option value="{{$t->id}}">{{$t->nome}}</option>
+									@endforeach
+								</select>
+							</div>
+
+							<div class="fl-field fl-span-3" id="sabores-pizza" style="display:none;">
+								<label for="sabores">Sabor</label>
+								<select class="custom-select form-control" id="sabores" name="sabores">
+									<option></option>
+								</select>
+							</div>
+
+							<div class="fl-field fl-span-2" id="btn-add-sabor" style="display:none;">
+								<label>&nbsp;</label>
+								<a href="#!" class="btn-add-sabor-ui" title="Incluir sabor na pizza">
+									<i class="la la-plus"></i> Incluir sabor
+								</a>
+							</div>
+
+							<input type="hidden" name="tamanho_pizza_id" id="tamanho_pizza_id">
+							<input type="hidden" name="sabores_escolhidos" id="sabores_escolhidos">
+							<input type="hidden" name="adicioanis_escolhidos" id="adicioanis_escolhidos">
+						</div>
+
+						<div id="sabores-html" style="display:none;"><div class="row"></div></div>
+
+						<div class="fl-block">
+							<div class="fl-title">
+								<span>2. Adicionais e observação</span>
+								<span class="hint">Escolha o adicional e clique em incluir</span>
+							</div>
+							<div class="fl-grid">
+								<div class="fl-field fl-span-5">
+									<label for="kt_select2_2">Adicional</label>
+									<select class="form-control select2" @if(!isset($pedido)) disabled @endif style="width: 100%" id="kt_select2_2">
+										<option value="">Selecione um adicional...</option>
+										@foreach($adicionais as $a)
+										<option value="{{$a->id}}">{{$a->id}} - {{$a->nome}} - R${{$a->valor}}</option>
+										@endforeach
+									</select>
+								</div>
+								<div class="fl-field fl-span-2" id="btn-add-adicional">
+									<label>&nbsp;</label>
+									<a href="#!" class="btn-add-adicional-ui" title="Incluir adicional no item">
+										<i class="la la-plus"></i> Incluir adicional
+									</a>
+								</div>
+								<div class="fl-field fl-span-5">
+									<label for="observacao">Observação do item</label>
+									<input type="text" name="observacao" class="form-control" id="observacao" placeholder="Ex: Sem cebola, bem passado..." @if(!isset($pedido)) disabled @endif>
+								</div>
+							</div>
+							<div id="adicioanais-html" style="display:none;margin-top:8px;"><div class="row"></div></div>
+						</div>
+
+						<div class="fl-block">
+							<div class="fl-title">
+								<span>3. Quantidade e valor</span>
+							</div>
+							<div class="fl-grid">
+								<div class="fl-field fl-span-2">
+									<label for="quantidade">Quantidade</label>
+									<input type="text" value="1.000" name="quantidade" class="form-control @if($errors->has('quantidade')) is-invalid @endif" id="quantidade" @if(!isset($pedido)) disabled @endif>
+									@if($errors->has('quantidade'))
+									<div class="invalid-feedback">{{ $errors->first('quantidade') }}</div>
+									@endif
+								</div>
+								<div class="fl-field fl-span-2">
+									<label for="valor">Valor unitário</label>
+									<input type="text" value="0" name="valor" class="form-control @if($errors->has('valor')) is-invalid @endif" id="valor" @if(!isset($pedido)) disabled @endif>
+									@if($errors->has('valor'))
+									<div class="invalid-feedback">{{ $errors->first('valor') }}</div>
+									@endif
+								</div>
+								<div class="fl-field fl-span-3">
+									<label>&nbsp;</label>
+									<button value="0" type="submit" class="btn-add-item @if(!isset($pedido)) disabled @endif">
+										<i class="la la-cart-plus"></i> Adicionar item ao pedido
+									</button>
+								</div>
 							</div>
 						</div>
-						@endforeach
-					</div>
 
-					{{-- BUSCA POR NOME --}}
-					<div class="accordion mt-3" id="accordionExample1">
-						<div class="card card-custom">
-							<div class="card-header">
-								<div class="card-title collapsed" data-toggle="collapse" data-target="#collapseOne1">
-									<h5 class="card-title mb-0" style="font-size: 14px; text-transform: uppercase; font-weight: 700;">
-										Busca Por Nome
-										<i class="la la-angle-double-down"></i>
-									</h5>
-								</div>
+						<button type="button" class="btn-toggle-cats" id="btn-toggle-cats">
+							📂 Clique para exibir lançamento por categorias / produtos rápidos
+						</button>
+						<div id="box-categorias-prods">
+							<div class="section-title">Categorias</div>
+							<div class="mb-3" style="overflow-x: auto; white-space: nowrap; padding-bottom: 4px;">
+								<a href="#!" id="cat_todos" onclick="categoria('todos')" class="label label-xl label-inline ativo">Mais vendidos</a>
+								@foreach(collect($categorias)->sortBy('nome') as $c)
+								<a href="#!" id="cat_{{$c->id}}" onclick="categoria('{{$c->id}}')" class="label label-xl label-inline desativo">{{$c->nome}}</a>
+								@endforeach
 							</div>
-							<div id="collapseOne1" class="collapse" data-parent="#accordionExample1">
-								<div class="card-body">
-									<div class="row align-items-center">
-										<div class="form-group validated col-sm-6 col-lg-5 col-12">
-											<label class="col-form-label">Produto</label>
-											<select class="form-control select2" style="width: 100%" @if(!isset($pedido)) disabled @endif id="kt_select2_1" name="produto">
-												<option value="null">Selecione o produto</option>
-												@foreach($produtos as $p)
-												<option value="{{$p->id}}">{{$p->id}} - {{$p->produto->nome}}</option>
-												@endforeach
-											</select>
-										</div>
-
-										<div class="form-group validated col-sm-3 col-lg-3 col-6">
-											<div style="display: none;" id="tamanhos-pizza">
-												<label class="col-form-label">Tamanho de Pizza</label>
-												<select class="custom-select form-control" id="seleciona_tamanho" name="seleciona_tamanho">
-													@foreach($tamanhos as $t)
-													<option value="{{$t->id}}">{{$t->nome}}</option>
-													@endforeach
-												</select>
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-3 col-lg-3 col-6">
-											<div style="display: none;" id="sabores-pizza">
-												<label class="col-form-label">Sabores</label>
-												<select class="custom-select form-control" id="sabores" name="sabores">
-													<option></option>
-												</select>
-											</div>
-										</div>
-
-										<div class="col-sm-1 col-lg-1 col-3" style="display: none;" id="btn-add-sabor">
-											<a style="margin-top: 12px;" class="btn btn-light-info">
-												<i class="la la-plus"></i>
-											</a>
-										</div>
-
-										<input type="hidden" name="tamanho_pizza_id" id="tamanho_pizza_id">
-										<input type="hidden" name="sabores_escolhidos" id="sabores_escolhidos">
-										<input type="hidden" name="adicioanis_escolhidos" id="adicioanis_escolhidos">
-									</div>
-
-									<div id="sabores-html" style="display: none;">
-										<div class="row"></div>
-									</div>
-
-									<div class="row align-items-center mt-2">
-										<div class="form-group validated col-sm-5 col-lg-5 col-12">
-											<label class="col-form-label">Adicionais</label>
-											<select class="form-control select2" @if(!isset($pedido)) disabled @endif style="width: 100%" id="kt_select2_2">
-												@foreach($adicionais as $a)
-												<option value="{{$a->id}}">{{$a->id}} - {{$a->nome}} - R${{$a->valor}}</option>
-												@endforeach
-											</select>
-										</div>
-										<div class="col-sm-1 col-lg-1 col-3" id="btn-add-adicional">
-											<a style="margin-top: 12px;" class="btn btn-light-info">
-												<i class="la la-plus"></i>
-											</a>
-										</div>
-										<div class="form-group col-lg-6 col-md-6 col-sm-6 col-6">
-											<label class="col-form-label">Observação</label>
-											<input type="text" name="observacao" class="form-control" id="observacao" placeholder="Ex: Sem cebola, bem passado..."/>
-										</div>
-									</div>
-
-									<div id="adicioanais-html" style="display: none;">
-										<div class="row"></div>
-									</div>
-
-									<div class="row align-items-center mt-3">
-										<div class="form-group col-lg-2 col-md-2 col-sm-6 col-6">
-											<label class="col-form-label">Quantidade</label>
-											<input type="text" value="1.000" name="quantidade" class="form-control @if($errors->has('quantidade')) is-invalid @endif" id="quantidade"/>
-											@if($errors->has('quantidade'))
-											<div class="invalid-feedback">{{ $errors->first('quantidade') }}</div>
-											@endif
-										</div>
-										<div class="form-group col-lg-2 col-md-2 col-sm-6 col-6">
-											<label class="col-form-label">Valor</label>
-											<input type="text" value="0" name="valor" class="form-control @if($errors->has('valor')) is-invalid @endif" id="valor"/>
-											@if($errors->has('valor'))
-											<div class="invalid-feedback">{{ $errors->first('valor') }}</div>
-											@endif
-										</div>
-										<div class="col-lg-2 col-md-2 col-sm-6 col-6">
-											<button style="margin-top: 12px;" value="0" type="submit" class="btn btn-success @if(!isset($pedido)) disabled @endif">
-												<i class="la la-plus"></i> Adicionar
-											</button>
-										</div>
+							<div class="section-title">Produtos rápidos</div>
+							<div class="row" id="prods">
+								@foreach(collect($destaques)->sortBy(function($p){ return $p->produto->nome ?? ''; }) as $p)
+								<div class="col-4 col-sm-3 col-md-2 col-lg-2 col-xl-1 mb-2" id="atalho_add" onclick="adicionarProdutoRapido('{{$p->id}}')">
+									<div class="produto-card">
+										@if($p->imagem)
+										<img src="/imgs_produtos/{{$p->imagem}}" alt="{{$p->produto->nome}}">
+										@else
+										<img src="/imgs/no_image.png" alt="Sem imagem">
+										@endif
+										<div class="nome">{{$p->produto->nome}}</div>
+										<div class="preco">R$ {{number_format($p->valor, 2, ',', '.')}}</div>
 									</div>
 								</div>
+								@endforeach
 							</div>
 						</div>
 					</div>
@@ -446,20 +477,9 @@
 				<div class="card-body">
 					<div class="section-title">Finalizar Pedido</div>
 					<div class="row align-items-center">
-						<div class="form-group validated col-sm-4 col-lg-4 col-12">
-							<label class="col-form-label">Bairro da entrega</label>
-							<select id="bairro_entrega_id" name="bairro_id" class="custom-select form-control" required>
-								<option value="">Selecione o bairro...</option>
-								@foreach(($bairros ?? []) as $b)
-								<option value="{{ $b->id }}"
-									data-valor="{{ number_format((float)$b->valor_entrega, 2, '.', '') }}"
-									@if(isset($pedido) && $pedido->endereco && $pedido->endereco->bairro_id == $b->id) selected @endif>
-									{{ $b->nome }} — R$ {{ number_format((float)$b->valor_entrega, 2, ',', '.') }}
-								</option>
-								@endforeach
-							</select>
-							<input type="hidden" id="taxa_entrega" name="taxa_entrega" value="{{ isset($valorEntrega) ? $valorEntrega : 0 }}">
-							<small class="text-muted">Taxa aplicada: <strong id="taxa_entrega_label">R$ {{ number_format(isset($valorEntrega) ? (float)$valorEntrega : 0, 2, ',', '.') }}</strong></small>
+						<div class="form-group validated col-sm-2 col-lg-2 col-6">
+							<label class="col-form-label">Taxa de Entrega</label>
+							<input type="text" id="taxa_entrega" name="taxa_entrega" value="{{{ $pedido->endereco_id != NULL ? $valorEntrega : 0 }}}" class="form-control money">
 						</div>
 						<div class="form-group validated col-sm-3 col-lg-3 col-6">
 							<label class="col-form-label">Telefone</label>
@@ -576,56 +596,18 @@
 </div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>
-<script src="/js/qz-pdv.js"></script>
 <script>
 (function(){
-	function atualizaTaxaBairro(){
-		var sel = document.getElementById('bairro_entrega_id');
-		if(!sel) return;
-		var opt = sel.options[sel.selectedIndex];
-		var valor = opt && opt.getAttribute('data-valor') ? opt.getAttribute('data-valor') : '0';
-		var taxa = document.getElementById('taxa_entrega');
-		var label = document.getElementById('taxa_entrega_label');
-		if(taxa) taxa.value = valor;
-		if(label){
-			var n = parseFloat(valor) || 0;
-			label.textContent = 'R$ ' + n.toFixed(2).replace('.', ',');
-		}
+	var btn = document.getElementById('btn-toggle-cats');
+	var box = document.getElementById('box-categorias-prods');
+	if(btn && box){
+		btn.addEventListener('click', function(){
+			box.classList.toggle('show');
+			btn.textContent = box.classList.contains('show')
+				? '▲ Ocultar categorias / produtos rápidos'
+				: '📂 Clique para exibir lançamento por categorias / produtos rápidos';
+		});
 	}
-	document.addEventListener('DOMContentLoaded', function(){
-		var sel = document.getElementById('bairro_entrega_id');
-		if(sel){
-			sel.addEventListener('change', atualizaTaxaBairro);
-			atualizaTaxaBairro();
-		}
-	});
-
-	// Impressão automática via QZ Tray após salvar pedido
-	@if(session('imprimir_pedido_delivery_id'))
-	(function(){
-		var pedidoId = {{ (int) session('imprimir_pedido_delivery_id') }};
-		// Mesma regra do PDV: se há nome de impressora na config, usa QZ
-		var impressora = @json(isset($qzConfig) && !empty($qzConfig->impressora_nome) ? $qzConfig->impressora_nome : '');
-		var papel = {{ isset($qzConfig) ? (int)($qzConfig->impressora_modelo ?? 80) : 80 }};
-		var urlPdf = window.location.origin + '/pedidosDelivery/print/' + pedidoId;
-
-		function fallbackJanela(){
-			window.open('/pedidosDelivery/print/' + pedidoId, '_blank');
-		}
-
-		if(impressora && typeof QzPdv !== 'undefined'){
-			QzPdv.printPdfUrl(impressora, urlPdf, papel)
-				.then(function(){ console.log('Pedido delivery impresso via QZ Tray', pedidoId); })
-				.catch(function(err){
-					console.error('QZ falhou, abrindo PDF', err);
-					fallbackJanela();
-				});
-		}else{
-			fallbackJanela();
-		}
-	})();
-	@endif
 })();
 </script>
 

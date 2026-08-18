@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+require_once __DIR__ . '/../../Helpers/EnvModulo.php';
+
 use Illuminate\Http\Request;
 use App\Models\CategoriaProdutoDelivery;
 use App\Models\ProdutoDelivery;
@@ -35,20 +37,28 @@ class DeliveryController extends Controller
 
     public function index(){
 
-        $deliveryLancheAtivo = getenv('DELIVERY');
-        $deliveryMercadoAtivo = getenv('DELIVERY_MERCADO');
+        // Prioridade na raiz do sistema:
+        // 1) Mercado (tabelas próprias)  2) Delivery lanchonete  3) Ecommerce  4) login
+        if (function_exists('env_modulo_ativo') && env_modulo_ativo('DELIVERY_MERCADO')) {
+            return redirect('/mercado');
+        }
 
-        if($this->config == null || getenv("DELIVERY") == 0) {
-            $config = ConfigEcommerce::first();
-            if($config != null){
+        $deliveryLancheAtivo = function_exists('env_modulo') ? env_modulo('DELIVERY', '0') : getenv('DELIVERY');
+        $ecommerceAtivo = function_exists('env_modulo_ativo')
+            ? env_modulo_ativo('ECOMMERCE')
+            : (getenv('ECOMMERCE') == 1 || getenv('ECOMMERCE') === '1');
+
+        if (!function_exists('env_modulo_ativo') || !env_modulo_ativo('DELIVERY')) {
+            if ($ecommerceAtivo || ConfigEcommerce::first() != null) {
                 return redirect('/loja');
             }
             return redirect('/login');
         }
 
-        if($deliveryMercadoAtivo == 1){
-            return redirect('/delivery');
-        }else if($deliveryMercadoAtivo == 0 && $deliveryLancheAtivo == 0){
+        if ($this->config == null) {
+            if ($ecommerceAtivo || ConfigEcommerce::first() != null) {
+                return redirect('/loja');
+            }
             return redirect('/login');
         }
 

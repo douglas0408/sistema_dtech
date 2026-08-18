@@ -16,24 +16,25 @@ class EnderecoDeliveryController extends Controller
         $bairroNome = '';
         $bairroId = 0;
 
-        $bairro = explode(":", $data['bairro']);
+        $bairro = explode(":", $data['bairro'] ?? '');
         if(isset($bairro[0]) && $bairro[0] == 'id'){
             $bairroId = $bairro[1];
         }else{
-            $bairroNome = $data['bairro'];
+            $bairroNome = $data['bairro'] ?? '';
         }
+
+        $cep = isset($data['cep']) ? preg_replace('/\D/', '', $data['cep']) : '';
 
         $result = EnderecoDelivery::create([
           'cliente_id' => $data['cliente_id'],
-          'rua' => $data['rua'],
-          'numero' => $data['numero'],
-
+          'rua' => $data['rua'] ?? '',
+          'numero' => $data['numero'] ?? '',
           'bairro' => $bairroNome,
           'bairro_id' => $bairroId,
-
-          'referencia' => $data['referencia'],
-          'latitude' => $data['latitude'] ? substr($data['latitude'], 0, 10) : '',
-          'longitude' => $data['longitude'] ? substr($data['longitude'], 0, 10) : ''
+          'referencia' => $data['referencia'] ?? '',
+          'cep' => $cep,
+          'latitude' => !empty($data['latitude']) ? substr($data['latitude'], 0, 15) : '',
+          'longitude' => !empty($data['longitude']) ? substr($data['longitude'], 0, 15) : ''
       ]);
         if($result) echo json_encode($result);
         else echo json_encode(false);
@@ -50,7 +51,7 @@ class EnderecoDeliveryController extends Controller
 
     public function getValorBairro(Request $request){
         $endereco = EnderecoDelivery::find($request->endereco_id);
-        if($endereco->bairro_id > 0){
+        if($endereco && $endereco->bairro_id > 0){
             $bairro = BairroDelivery::find($endereco->bairro_id);
             return response()->json($bairro->valor_entrega, 200);
         }

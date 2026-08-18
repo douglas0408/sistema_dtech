@@ -214,30 +214,48 @@ class PedidoDeliveryController extends Controller
 		::where('id', $id)
 		->first();
 
-		$finazalido = VendaCaixa::
+		$finazalido = ($pedido->estado == 'fd') || VendaCaixa::
 		where('pedido_delivery_id', $id)
 		->exists();
 
 		$saldoSms = 0;
 		$this->gerarQrCode($pedido);
 
-		try{
+		$smsKey = trim((string)(getenv('SMS_KEY') ?: ''));
+		$smsAtivo = $smsKey !== '';
 
-			$creditService = new CreditService(getenv('SMS_KEY'));
-			if(getenv("SMS_KEY") != '') {
+		// SMS so consulta saldo se chave configurada — nao quebra a tela se API falhar
+		if($smsAtivo){
+			try {
+				$creditService = new CreditService($smsKey);
 				$saldoSms = $creditService->get_my_credits();
-			} 
+			} catch (\Throwable $e) {
+				$saldoSms = 0;
+			}
+		}
 
-			return view('pedidosDelivery/detalhe')
+		$impressoraNome = '';
+		$impressoraModelo = 80;
+		try {
+			$uid = function_exists('get_id_user') ? get_id_user() : null;
+			$cfgCaixa = $uid ? \App\Models\ConfigCaixa::where('usuario_id', $uid)->first() : null;
+			if(!$cfgCaixa){ $cfgCaixa = \App\Models\ConfigCaixa::first(); }
+			if($cfgCaixa){
+				$impressoraNome = $cfgCaixa->impressora_nome ?? '';
+				$impressoraModelo = (int)($cfgCaixa->impressora_modelo ?? 80);
+			}
+		} catch (\Throwable $e) {}
+
+		return view('pedidosDelivery/detalhe')
 			->with('tipo', 'Detalhes do Pedido')
 			->with('pedido', $pedido)
 			->with('finazalido', $finazalido)
 			->with('saldoSms', $saldoSms)
+			->with('smsAtivo', $smsAtivo)
 			->with('pedidoDeliveryJs', true)
+			->with('impressora_nome', $impressoraNome)
+			->with('impressora_modelo', $impressoraModelo)
 			->with('title', 'Pedidos de Delivery');
-		}catch(\Exception $e){
-			echo "Você esta com promlemas na API Comtele SMS, deixe em branco no arquivo .env!";
-		}
 	}
 
 	public function alterarStatus($id){
@@ -306,6 +324,32 @@ class PedidoDeliveryController extends Controller
 		::where('id', $id)
 		->first();
 
+		if(!$pedido){
+			session()->flash('mensagem_erro', 'Pedido nao encontrado.');
+			return redirect('/pedidosDelivery');
+		}
+
+		// Regras de transicao de status
+		// nv -> ap | rp  |  ap -> fz  |  fz -> rc | fd (fd so via caixa)
+		// rc so apos finalizado (fz). fd nao aparece na listagem principal.
+		$estadoAtual = $pedido->estado;
+		if($tipo == 'rc' && $estadoAtual != 'fz'){
+			session()->flash('mensagem_erro', 'Recusa permitida apenas apos o pedido estar Finalizado (fz). Para pedidos novos use Reprovar.');
+			return redirect()->back();
+		}
+		if($tipo == 'rp' && $estadoAtual != 'nv'){
+			session()->flash('mensagem_erro', 'Reprovar e permitido apenas para pedidos Novos.');
+			return redirect()->back();
+		}
+		if($tipo == 'fd'){
+			session()->flash('mensagem_erro', 'Status Faturado (fd) e definido automaticamente ao concluir a venda no caixa.');
+			return redirect()->back();
+		}
+		if($estadoAtual == 'fd'){
+			session()->flash('mensagem_erro', 'Pedido ja faturado no caixa. Nao e possivel alterar o status.');
+			return redirect()->back();
+		}
+
 		$valorEntrega = 0;
 		// if($pedido->endereco_id != NULL){
 		// 	$config = DeliveryConfig::first();
@@ -313,24 +357,50 @@ class PedidoDeliveryController extends Controller
 		// }
 
 
-		// if($pedido->app == 1){
+		// Push ao cliente (webapp / app) — mensagens configuraveis no .env
 		$msg = '';
 		if($tipo == 'ap'){
-			$msg = 'Seu pedido foi aprovado, esta sendo preparado par envio';
+			$msg = getenv('Mensagem_Pedido_Aprovado') ?: 'Seu pedido foi aprovado, esta sendo preparado para envio.';
 		}
 		if($tipo == 'rp'){
-			$msg = 'Seu pedido foi reprovado por algum motivo :(';
+			$msg = getenv('Mensagem_Pedido_Reprovado') ?: 'Seu pedido foi reprovado por algum motivo :(';
+		}
+		if($tipo == 'fz'){
+			$msg = getenv('Mensagem_Pedido_Finalizado') ?: 'Seu pedido foi finalizado. Obrigado!';
 		}
 
-		if(strlen($msg) > 0){
-			$this->sendPushAlteracao($msg, $pedido->cliente);
+		if(strlen($msg) > 0 && $pedido->cliente){
+			try{
+				$this->sendPushAlteracao($msg, $pedido->cliente);
+			}catch(\Exception $e){
+				\Log::warning('Falha push alteracao pedido '.$pedido->id.': '.$e->getMessage());
+			}
 		}
-
-		// }
 
 
 		$pedido->estado = $tipo;
 		$pedido->motivoEstado = $request->motivoEstado ?? '';
+
+		// Estorno automatico Mercado Pago (cartao/PIX) ao recusar/reprovar
+		if(in_array($tipo, ['rp', 'rc'], true)){
+			$forma = strtolower((string)($pedido->forma_pagamento ?? ''));
+			if(in_array($forma, ['cartao', 'credito', 'debito', 'pix'], true) && !empty($pedido->mp_payment_id)){
+				try{
+					$mp = app(\App\Http\Controllers\MercadoPagoDeliveryController::class);
+					$res = $mp->estornarPedido($pedido, $request->motivoEstado ?? 'Pedido recusado');
+					if(!empty($res['ok'])){
+						session()->flash('mensagem_sucesso', 'Pedido recusado/reprovado. A devolucao do valor pago (cartao/PIX) foi solicitada no Mercado Pago.');
+						\Log::info('Estorno MP pedido '.$pedido->id.': '.json_encode($res));
+					}else{
+						session()->flash('mensagem_erro', 'Pedido atualizado, mas a devolucao automatica falhou: '.($res['message'] ?? 'erro').'. Verifique no Mercado Pago.');
+						\Log::warning('Falha estorno MP pedido '.$pedido->id.': '.json_encode($res));
+					}
+				}catch(\Exception $e){
+					\Log::error('Excecao estorno MP pedido '.$pedido->id.': '.$e->getMessage());
+					session()->flash('mensagem_erro_extra', 'Erro ao estornar: '.$e->getMessage());
+				}
+			}
+		}
 
 		$pedido->save();
 
@@ -358,42 +428,9 @@ class PedidoDeliveryController extends Controller
 		}
 
 		if($tipo == 'fz'){
-			//Abrir frente de caixa
-
-			$usuario = Usuario::find(get_id_user());
-			$tiposPagamento = VendaCaixa::tiposPagamento();
-			$certificado = Certificado::first();
-			$tiposPagamentoMulti = VendaCaixa::tiposPagamentoMulti();
-			
-			$produtos = Produto::orderBy('nome')->get();
-			foreach($produtos as $p){
-				$p->listaPreco;
-			}
-			$categorias = Categoria::orderBy('nome')->get();
-			$clientes = Cliente::orderBy('razao_social')->get();
-
-			$atalhos = ConfigCaixa::
-			where('usuario_id', get_id_user())
-			->first();
-
-			return view('frontBox/main')
-			->with('itens', $this->addAtributes($pedido->itens))
-			->with('frenteCaixa', true)
-			->with('delivery_id', $pedido->id)
-			->with('valor_total', $pedido->valor_total)
-			->with('tiposPagamento', $tiposPagamento)
-			->with('tiposPagamentoMulti', $tiposPagamentoMulti)
-			->with('config', $config)
-			->with('atalhos', $atalhos)
-			->with('certificado', $certificado)
-			->with('usuario', $usuario)
-			->with('observacao', $observacao)
-			->with('valor_entrega', $valorEntrega)
-			->with('tiposPagamentoMulti', $tiposPagamentoMulti)
-			->with('produtos', $produtos)
-			->with('categorias', $categorias)
-			->with('clientes', $clientes)
-			->with('title', 'Finalizar Comanda '.$id);
+			// Apenas altera status para Finalizado (fz). NAO abre o PDV.
+			session()->flash('mensagem_sucesso', 'Pedido #'.$pedido->id.' marcado como Finalizado.');
+			return redirect('/pedidosDelivery/verPedido/'.$pedido->id);
 		}else{
 
 			session()->flash('mensagem_sucesso', 'Pedido Alterado!');
@@ -403,53 +440,48 @@ class PedidoDeliveryController extends Controller
 	}
 
 
-	private function sendPushAlteracao($msg, $cliente){
-
-		$tkTemp = [];
-		if(count($cliente->tokens) > 0){
-			foreach($cliente->tokens as $t){
-				if(!in_array($t->user_id, $tkTemp)){
-
-					array_push($tkTemp, $t->user_id);
-				}
-			}
-
-			$data = [
-				'heading' => [
-					"en" => 'Alteração de pedido'
-				],
-				'content' => [
-					"en" => $msg
-				],
-				'image' => '',
-				'referencia_produto' => 0,
-			];
-
-			$this->sendMessageOneSignal($data, $tkTemp);
+	public function sendPushAlteracao($msg, $cliente){
+		if(!$cliente){
+			return;
 		}
 
-		if(count($cliente->tokensWeb) > 0){
-			foreach($cliente->tokensWeb as $t){
-				if(!in_array($t->token, $tkTemp)){
+		$tokens = [];
 
-					array_push($tkTemp, $t->token);
-				}
+		// App (TokenClienteDelivery)
+		foreach($cliente->tokens as $t){
+			if(!empty($t->token) && strlen(trim($t->token)) > 8){
+				$tokens[] = trim($t->token);
 			}
-
-			$data = [
-				'heading' => [
-					"en" => 'Alteração de pedido'
-				],
-				'content' => [
-					"en" => $msg
-				],
-				'image' => '',
-				'referencia_produto' => 0,
-			];
-
-			$this->sendMessageOneSignal($data, $tkTemp);
+			if(!empty($t->user_id) && is_string($t->user_id) && strlen($t->user_id) > 20){
+				$tokens[] = trim($t->user_id);
+			}
 		}
 
+		// Webapp (TokenWeb)
+		foreach($cliente->tokensWeb as $t){
+			if(!empty($t->token) && strlen(trim($t->token)) > 8){
+				$tokens[] = trim($t->token);
+			}
+		}
+
+		$tokens = array_values(array_unique($tokens));
+		if(count($tokens) === 0){
+			\Log::info('Push alteracao: cliente '.$cliente->id.' sem tokens');
+			return;
+		}
+
+		$data = [
+			'heading' => [
+				'en' => getenv('Mensagem_Push_Pedido_Titulo') ?: 'Atualizacao do pedido'
+			],
+			'content' => [
+				'en' => $msg
+			],
+			'image' => '',
+			'referencia_produto' => 0,
+		];
+
+		$this->sendMessageOneSignal($data, $tokens);
 	}
 
 	private function addAtributes($itens){
@@ -564,22 +596,20 @@ class PedidoDeliveryController extends Controller
 	}
 
 	public function print($id){
-		$pedido = PedidoDelivery::
-		where('id', $id)
-		->first();
-
-		$public = getenv('SERVIDOR_WEB') ? 'public/' : '';
+		$pedido = PedidoDelivery::where('id', $id)->first();
+		if(!$pedido){
+			return response('Pedido nao encontrado', 404)
+				->header('Content-Type', 'text/plain; charset=utf-8');
+		}
+		try {
+			$pedido->load(['itens.produto.produto', 'cliente', 'endereco']);
+		} catch (\Throwable $e) {
+			try { $pedido->load(['itens', 'cliente', 'endereco']); } catch (\Throwable $e2) {}
+		}
 		$ped = new PedidoPrint($pedido);
-		$ped->monta();
-		$pdf = $ped->render();
-
-		return response($pdf)
-		->header('Content-Type', 'application/pdf');
-		// header('Content-Type: application/pdf');
-
-		// file_put_contents($public.'pdf/PEDIDODELIVERY.pdf',$pdf);
-		// return redirect($public.'pdf/PEDIDODELIVERY.pdf');
-		// echo $pdf;
+		$body = method_exists($ped, 'renderEscPos') ? $ped->renderEscPos() : $ped->render();
+		return response($body)
+			->header('Content-Type', 'text/plain; charset=utf-8');
 	}
 
 	public function sendSms(Request $request){
@@ -659,56 +689,74 @@ class PedidoDeliveryController extends Controller
 	}
 
 	public function sendMessageOneSignal($data, $tokens = null){
+		$appId = getenv('ONE_SIGNAL_APP_ID');
+		$apiKey = trim((string) getenv('ONE_SIGNAL_KEY'));
+		if(empty($appId) || empty($apiKey)){
+			\Log::warning('OneSignal: ONE_SIGNAL_APP_ID ou ONE_SIGNAL_KEY ausente no .env');
+			return json_encode(['errors' => ['keys missing']]);
+		}
 
-		$fields = [
-			'app_id' => getenv('ONE_SIGNAL_APP_ID'),
+		$authHeader = (stripos($apiKey, 'Basic ') === 0 || stripos($apiKey, 'Key ') === 0)
+			? $apiKey
+			: ('Key '.$apiKey);
+
+		$base = [
+			'app_id' => $appId,
 			'contents' => $data['content'],
 			'headings' => $data['heading'],
-			'large_icon' => getenv('PATH_URL').'/imgs/logo.png',
+			'large_icon' => rtrim(getenv('PATH_URL') ?: '', '/').'/imgs/logo.png',
 			'small_icon' => 'notification_icon'
 		];
 
-		if($data['image'] != '')
-			$fields['big_picture'] = $data['image'];
-
-		if($tokens == null){
-			$fields['included_segments'] = array('All');
-			if($data['image'] != '')
-				$fields['chrome_web_image'] = $data['image'];
-		}else{
-			$fields['include_player_ids'] = $tokens;
+		if(!empty($data['image'])){
+			$base['big_picture'] = $data['image'];
+			$base['chrome_web_image'] = $data['image'];
 		}
 
+		if(!empty($data['referencia_produto']) && $data['referencia_produto'] > 0){
+			$base['web_url'] = rtrim(getenv('PATH_URL') ?: '', '/').'/cardapio/verProduto/'.$data['referencia_produto'];
+		}
 
-		if($data['referencia_produto'] > 0){
-			$fields['web_url'] = getenv('PATH_URL') . "/cardapio/verProduto/" . $data['referencia_produto'];
-			$produtoDelivery = ProdutoDelivery::find($data['referencia_produto']);
-			if($produtoDelivery != null){
-				$produtoDelivery->pizza;
-				$produtoDelivery->galeria;
-				$produtoDelivery->categoria;
-				$produtoDelivery->produto;
-				$fields['data'] = ["referencia" => $produtoDelivery];
+		$tentativas = [];
+		if($tokens === null){
+			$tentativas[] = array_merge($base, ['included_segments' => ['Subscribed Users']]);
+			$tentativas[] = array_merge($base, ['included_segments' => ['All']]);
+		}else{
+			$lista = array_values(array_slice($tokens, 0, 2000));
+			$tentativas[] = array_merge($base, ['include_subscription_ids' => $lista]);
+			$tentativas[] = array_merge($base, ['include_player_ids' => $lista]);
+		}
+
+		$last = null;
+		foreach($tentativas as $fields){
+			$payload = json_encode($fields);
+			$ch = curl_init();
+			curl_setopt($ch, CURLOPT_URL, "https://onesignal.com/api/v1/notifications");
+			curl_setopt($ch, CURLOPT_HTTPHEADER, [
+				'Content-Type: application/json; charset=utf-8',
+				'Authorization: '.$authHeader
+			]);
+			curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+			curl_setopt($ch, CURLOPT_HEADER, false);
+			curl_setopt($ch, CURLOPT_POST, true);
+			curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+			curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+			$response = curl_exec($ch);
+			if($response === false){
+				$response = json_encode(['errors' => [curl_error($ch)]]);
+			}
+			curl_close($ch);
+			$last = $response;
+			$json = json_decode($response, true);
+			if(is_array($json) && !empty($json['id'])){
+				$rec = isset($json['recipients']) ? (int)$json['recipients'] : -1;
+				if($rec !== 0){
+					return $response;
+				}
 			}
 		}
-
-		$fields = json_encode($fields);
-		// print("\nJSON sent:\n");
-		// print($fields);
-
-		$ch = curl_init();
-		curl_setopt($ch, CURLOPT_URL, "https://onesignal.com/api/v1/notifications");
-		curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json; charset=utf-8',
-			'Authorization: Basic '.getenv('ONE_SIGNAL_KEY')));
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
-		curl_setopt($ch, CURLOPT_HEADER, FALSE);
-		curl_setopt($ch, CURLOPT_POST, TRUE);
-		curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
-
-		$response = curl_exec($ch);
-		curl_close($ch);
-		return $response;
+		\Log::info('OneSignal resposta final: '.$last);
+		return $last;
 	}
 
 	public function frente(){
@@ -1125,6 +1173,11 @@ class PedidoDeliveryController extends Controller
 
 	public function frenteComPedidoFinalizar(Request $request){
 		$pedido = PedidoDelivery::find($request->pedido_id);
+		if(!$pedido){
+			session()->flash('mensagem_erro', 'Pedido nao encontrado');
+			return redirect('/pedidosDelivery');
+		}
+
 		$total = $pedido->somaItens();
 		if($pedido->endereco_id != NULL){
 			$config = DeliveryConfig::first();
@@ -1140,7 +1193,7 @@ class PedidoDeliveryController extends Controller
 		$pedido->data_registro = date('Y-m-d H:i:s');
 		$pedido->save();
 
-		// Itens ficam pendentes para a cozinha (status = 0)
+		// Itens pendentes para cozinha (se modo tela)
 		foreach($pedido->itens as $item){
 			$item->status = false;
 			$item->save();
@@ -1148,9 +1201,33 @@ class PedidoDeliveryController extends Controller
 
 		session()->flash('mensagem_sucesso', 'Pedido realizado!');
 
-		echo "<script>window.open('". getenv('PATH_URL') . '/pedidosDelivery/print/' . $pedido->id ."', '_blank');</script>";
+		$cfgDel = DeliveryConfig::first();
+		$modoImpressao = $cfgDel && (($cfgDel->modo_controle_pedido ?? 'tela') === 'impressao');
 
-		return redirect('/pedidosDelivery/frente');
+		// Sempre imprime via QZ (como comanda) e volta para lista /pedidosDelivery
+		$atalhos = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
+		$impressora = $atalhos->impressora_nome ?? '';
+		$papel = (int)($atalhos->impressora_modelo ?? 80);
+		$urlPrint = url('/qz/print/pedido/'.$pedido->id.'?raw=1');
+		$voltar = url('/pedidosDelivery');
+
+		$html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Imprimindo...</title>';
+		$html .= '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>';
+		$html .= '<script src="'.url('/js/qz-pdv.js').'?v=frente1"></script>';
+		$html .= '</head><body style="font-family:sans-serif;padding:24px;">';
+		$html .= '<p id="msg">Enviando impressao via QZ Tray...</p>';
+		$html .= '<script>';
+		$html .= 'var impressora = '.json_encode($impressora).';';
+		$html .= 'var papel = '.json_encode($papel).';';
+		$html .= 'var pdfUrl = '.json_encode($urlPrint).';';
+		$html .= 'var voltar = '.json_encode($voltar).';';
+		$html .= 'function done(){ setTimeout(function(){ window.location.href = voltar; }, 600); }';
+		$html .= 'if(!impressora || typeof QzPdv === "undefined"){ document.getElementById("msg").innerText = "Impressora/QZ indisponivel. Redirecionando..."; done(); }';
+		$html .= 'else { QzPdv.printPdfUrl(impressora, pdfUrl, papel).then(function(){ document.getElementById("msg").innerText = "Impresso!"; done(); }).catch(function(err){ console.error(err); document.getElementById("msg").innerText = "Falha QZ. Redirecionando..."; done(); }); }';
+		$html .= '</script>';
+		$html .= '<p><a href="'.$voltar.'">Voltar aos pedidos</a></p>';
+		$html .= '</body></html>';
+		return response($html);
 	}
 
 	public function removerCarrinho($id){
@@ -1232,8 +1309,10 @@ class PedidoDeliveryController extends Controller
 		->with('config', $config);
 	}
 
+
 	/**
 	 * Itens do pedido delivery para o PDV (apontar por número)
+	 * Somente pedidos APROVADOS (ap). Ao concluir venda no caixa -> fd.
 	 * GET /pedidosDelivery/itensParaFrenteCaixa?cod=ID
 	 */
 	public function itensParaFrenteCaixa(Request $request)
@@ -1251,13 +1330,26 @@ class PedidoDeliveryController extends Controller
 			return response()->json(['erro' => 'Pedido não encontrado'], 404);
 		}
 
+		// Faturar/apontar no caixa SOMENTE apos status fz (finalizado)
+		// nv = novo | ap = aprovado (producao/impressao) | fz = finalizado (pronto para o caixa)
+		if ($pedido->estado !== 'fz') {
+			$labels = [
+				'nv' => 'Novo (ainda nao aprovado)',
+				'ap' => 'Aprovado (ainda em producao — finalize antes de faturar)',
+				'rp' => 'Reprovado',
+				'rc' => 'Recusado',
+				'fd' => 'Ja faturado no caixa',
+			];
+			$lbl = $labels[$pedido->estado] ?? $pedido->estado;
+			return response()->json(['erro' => 'Pedido #'.$cod.' nao pode ser apontado no PDV. Status atual: '.$lbl.'. Somente pedidos Finalizados (fz).'], 422);
+		}
+
 		if (count($pedido->itens) === 0) {
 			return response()->json(['erro' => 'Pedido sem itens'], 404);
 		}
 
 		$itens = $this->addAtributes($pedido->itens);
 
-		// taxa de entrega
 		$valorEntrega = 0;
 		if ($pedido->endereco_id) {
 			try {
@@ -1267,57 +1359,203 @@ class PedidoDeliveryController extends Controller
 			} catch (\Exception $e) {
 				$valorEntrega = 0;
 			}
-			if ($valorEntrega <= 0) {
-				try {
-					$config = \App\Models\DeliveryConfig::first();
-					$valorEntrega = $config ? (float) $config->valor_entrega : 0;
-				} catch (\Exception $e) {}
-			}
-		}
-
-		$clienteNome = '';
-		if ($pedido->cliente) {
-			$clienteNome = trim(($pedido->cliente->nome ?? '') . ' ' . ($pedido->cliente->sobre_nome ?? ''));
-		}
-
-		$obs = 'Pedido Delivery #' . $pedido->id;
-		if ($clienteNome) {
-			$obs .= ' | Cliente: ' . $clienteNome;
-		}
-		if ($pedido->endereco_id && $pedido->endereco) {
-			$obs .= ' | ' . ($pedido->endereco->rua ?? '') . ', ' . ($pedido->endereco->numero ?? '');
-		}
-		if (!empty($pedido->observacao)) {
-			$obs .= ' | OBS: ' . $pedido->observacao;
 		}
 
 		return response()->json([
 			'pedido_id' => $pedido->id,
+			'cliente' => $pedido->cliente ? ($pedido->cliente->nome.' '.($pedido->cliente->sobre_nome ?? '')) : '',
 			'itens' => $itens,
+			'valor_total' => (float) $pedido->valor_total,
 			'valor_entrega' => $valorEntrega,
 			'desconto' => (float) ($pedido->desconto ?? 0),
-			'observacao' => $obs,
-			'cliente' => $clienteNome,
-			'troco_para' => (float) ($pedido->troco_para ?? 0),
-			'forma_pagamento' => $pedido->forma_pagamento ?? '',
+			'observacao' => $pedido->observacao ?? '',
+			'estado' => $pedido->estado,
 		]);
 	}
 
 
+	public function pdvLista()
+	{
+		try {
+			// So pedidos FINALIZADOS pelo cliente (nao carrinho / itens em montagem)
+			// nv: exige forma_pagamento + data_registro + valor
+			// ap/fz: ja passaram pela aprovacao/finalizacao
+			$pedidos = PedidoDelivery::with('cliente')
+				->where(function($q){
+					$q->whereIn('estado', ['ap', 'fz'])
+					  ->orWhere(function($q2){
+						$q2->where('estado', 'nv')
+						   ->where('valor_total', '>', 0)
+						   ->whereNotNull('data_registro')
+						   ->where('data_registro', '!=', '')
+						   ->whereNotNull('forma_pagamento')
+						   ->where('forma_pagamento', '!=', '');
+					  });
+				})
+				->orderBy('id', 'desc')
+				->limit(40)
+				->get();
 
+			$out = [];
+			foreach ($pedidos as $p) {
+				$nome = '';
+				try {
+					if ($p->cliente) {
+						$nome = trim(($p->cliente->nome ?? '') . ' ' . ($p->cliente->sobre_nome ?? ''));
+					}
+				} catch (\Exception $e) {}
+
+				$hora = '';
+				try {
+					if (!empty($p->data_registro)) {
+						$hora = \Carbon\Carbon::parse($p->data_registro)->format('H:i');
+					} elseif (!empty($p->created_at)) {
+						$hora = \Carbon\Carbon::parse($p->created_at)->format('H:i');
+					}
+				} catch (\Exception $e) {}
+
+				$valor = 0;
+				try {
+					$valor = (float) ($p->valor_total ?? 0);
+					if ($valor <= 0 && method_exists($p, 'somaItens')) {
+						$valor = (float) $p->somaItens();
+					}
+				} catch (\Exception $e) {}
+
+				$out[] = [
+					'id' => $p->id,
+					'estado' => $p->estado,
+					'valor_total' => $valor,
+					'cliente' => $nome ?: 'Cliente',
+					'hora' => $hora,
+				];
+			}
+
+			return response()->json(['pedidos' => $out]);
+		} catch (\Exception $e) {
+			\Log::error('pdvLista: '.$e->getMessage());
+			return response()->json(['pedidos' => [], 'erro' => $e->getMessage()], 500);
+		}
+	}
+
+	/**
+	 * Detalhe do pedido para workspace do PDV
+	 * GET /pedidosDelivery/pdvDetalhe/{id}
+	 */
+
+	public function pdvDetalhe($id)
+	{
+		try {
+			$pedido = PedidoDelivery::with([
+				'cliente',
+				'endereco',
+				'itens.produto.produto',
+				'itens.itensAdicionais.adicional',
+				'itens.tamanho',
+				'itens.sabores',
+			])->find($id);
+
+			if (!$pedido) {
+				return response()->json(['erro' => 'Pedido não encontrado'], 404);
+			}
+
+			$cliente = '';
+			$telefone = '';
+			if ($pedido->cliente) {
+				$cliente = trim(($pedido->cliente->nome ?? '') . ' ' . ($pedido->cliente->sobre_nome ?? ''));
+				$telefone = $pedido->cliente->celular ?? ($pedido->cliente->telefone ?? '');
+			}
+
+			$endereco = 'Retirada no balcão';
+			if ($pedido->endereco) {
+				$e = $pedido->endereco;
+				$endereco = trim(
+					($e->rua ?? '') . ', ' . ($e->numero ?? '') .
+					(!empty($e->bairro) ? ' - ' . $e->bairro : '') .
+					(!empty($e->cep) ? ' · CEP ' . $e->cep : '')
+				);
+				if (strlen($endereco) < 3) {
+					$endereco = 'Endereço cadastrado';
+				}
+			}
+
+			$itens = [];
+			foreach ($pedido->itens as $i) {
+				$nome = 'Item';
+				try {
+					$nome = $i->produto->produto->nome ?? ($i->produto->nome ?? 'Item');
+				} catch (\Exception $e) {}
+				try {
+					if (!empty($i->tamanho) && !empty($i->tamanho->nome)) {
+						$nome .= ' (' . $i->tamanho->nome . ')';
+					}
+				} catch (\Exception $e) {}
+
+				$ads = [];
+				try {
+					foreach ($i->itensAdicionais as $a) {
+						$ads[] = $a->adicional->nome ?? 'Adicional';
+					}
+				} catch (\Exception $e) {}
+
+				$qtd = (float) ($i->quantidade ?? 1);
+				$valor = 0;
+				try {
+					$valor = method_exists($i, 'valorProduto') ? (float) $i->valorProduto() : (float) ($i->valor ?? 0);
+				} catch (\Exception $e) {
+					$valor = (float) ($i->valor ?? 0);
+				}
+
+				$itens[] = [
+					'nome' => $nome,
+					'quantidade' => $qtd,
+					'subtotal' => round($qtd * $valor, 2),
+					'adicionais' => implode(', ', $ads),
+					'observacao' => $i->observacao ?? '',
+				];
+			}
+
+			$valorEntrega = 0;
+			try {
+				if ($pedido->endereco_id) {
+					$semFrete = method_exists($pedido, 'somaItensSemFrete') ? (float) $pedido->somaItensSemFrete() : 0;
+					$total = method_exists($pedido, 'somaItens') ? (float) $pedido->somaItens() : (float) $pedido->valor_total;
+					$valorEntrega = max(0, round($total - $semFrete + (float)($pedido->desconto ?? 0), 2));
+				}
+			} catch (\Exception $e) {}
+
+			return response()->json([
+				'id' => $pedido->id,
+				'estado' => $pedido->estado,
+				'cliente' => $cliente,
+				'telefone' => $telefone,
+				'forma_pagamento' => $pedido->forma_pagamento ?? '',
+				'endereco' => $endereco,
+				'observacao' => $pedido->observacao ?? '',
+				'valor_total' => (float) ($pedido->valor_total ?? 0),
+				'valor_entrega' => $valorEntrega,
+				'itens' => $itens,
+			]);
+		} catch (\Exception $e) {
+			\Log::error('pdvDetalhe: '.$e->getMessage());
+			return response()->json(['erro' => $e->getMessage()], 500);
+		}
+	}
+
+	/**
+	 * Lista para modal de apontar delivery
+	 * GET /pedidosDelivery/listaParaPdv
+	 */
 
 	public function listaParaPdv()
 	{
 		try {
 			$pedidos = PedidoDelivery::with(['cliente', 'itens'])
-				->where('valor_total', '>', 0)
-				->where(function($q){
-					$q->whereIn('estado', ['nv', 'ap', 'rp', 'novo', 'aprovado'])
-					  ->orWhereNull('estado');
-				})
+				->whereIn('estado', ['nv', 'ap', 'fz'])
 				->orderBy('id', 'desc')
 				->limit(100)
 				->get();
+
 			$lista = [];
 			foreach ($pedidos as $p) {
 				$cliente = '';
@@ -1327,7 +1565,7 @@ class PedidoDeliveryController extends Controller
 				$lista[] = [
 					'id' => $p->id,
 					'cliente' => $cliente,
-					'valor_total' => (float) $p->valor_total,
+					'valor_total' => (float) ($p->valor_total ?? 0),
 					'estado' => $p->estado,
 					'itens_count' => $p->itens ? count($p->itens) : 0,
 				];
@@ -1338,5 +1576,36 @@ class PedidoDeliveryController extends Controller
 		}
 	}
 
-	
+
+	/**
+	 * Marca pedido delivery como faturado (fd) apos venda no PDV.
+	 * GET /pedidosDelivery/marcarFaturado/{id}
+	 */
+	public function marcarFaturado($id)
+	{
+		$id = (int) $id;
+		if ($id <= 0) {
+			return response()->json(['ok' => false, 'erro' => 'ID invalido'], 400);
+		}
+		$pedido = \App\Models\PedidoDelivery::find($id);
+		if (!$pedido) {
+			return response()->json(['ok' => false, 'erro' => 'Pedido nao encontrado'], 404);
+		}
+		try {
+			\DB::table('pedido_deliveries')->where('id', $id)->update([
+				'estado' => 'fd',
+				'updated_at' => date('Y-m-d H:i:s')
+			]);
+		} catch (\Throwable $e) {
+			$pedido->estado = 'fd';
+			$pedido->save();
+		}
+		$pedido = \App\Models\PedidoDelivery::find($id);
+		return response()->json([
+			'ok' => true,
+			'id' => $id,
+			'estado' => $pedido ? $pedido->estado : 'fd'
+		]);
+	}
+
 }

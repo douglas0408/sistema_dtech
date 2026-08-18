@@ -28,9 +28,7 @@ class ProdutoEcommerceController extends Controller
 		$produtos = ProdutoEcommerce::
 		select('produto_ecommerces.*')
 		->join('produtos', 'produtos.id' , '=', 'produto_ecommerces.produto_id')
-
 		->orderBy('produto_ecommerces.id', 'desc')
-		->groupBy('produtos.referencia_grade')
 		->paginate(40);
 
 		// foreach($produtos as $p){
@@ -240,7 +238,7 @@ class ProdutoEcommerceController extends Controller
 				'referencia' => '',
 				'tela_id' => NULL,
 				'largura' => __replace($request->largura),
-				'comprimento' => __replace($request->altura),
+				'comprimento' => __replace($request->comprimento),
 				'altura' => __replace($request->altura),
 				'peso_liquido' => __replace($request->peso_liquido),
 				'peso_bruto' => __replace($request->peso_bruto),
@@ -261,7 +259,19 @@ class ProdutoEcommerceController extends Controller
 		$request->merge([ 'percentual_desconto_view' => $request->percentual_desconto_view ?? 0]);
 		$request->merge([ 'produto_id' => $pId]);
 
-		$result = ProdutoEcommerce::create($request->all());
+		$result = ProdutoEcommerce::create([
+			'produto_id' => $pId,
+			'categoria_id' => $request->categoria_id ?: null,
+			'descricao' => $request->descricao ?? '',
+			'controlar_estoque' => $request->input('controlar_estoque') ? true : false,
+			'status' => $request->input('status') ? true : false,
+			'destaque' => $request->input('destaque') ? true : false,
+			'valor' => __replace($request->valor),
+			'cep' => $request->cep ?? '',
+			'percentual_desconto_view' => $request->percentual_desconto_view ?? 0,
+			'frete_gratis_item' => $request->input('frete_gratis_item') ? true : false,
+			'tempo_preparo_dias' => (int)($request->tempo_preparo_dias ?? 0),
+		]);
 
 		//atualiza dimensões
 
@@ -304,18 +314,32 @@ class ProdutoEcommerceController extends Controller
 	private function _validate(Request $request){
 
 		$rules = [
-			'produto_id' => $request->id > 0 ? '' : 'required',
-			'descricao' => 'required',
+			'produto_id' => $request->id > 0 ? 'nullable' : 'required',
+			'categoria_id' => 'nullable|integer',
+			'descricao' => 'required|min:10',
 			'valor' => 'required',
+			'largura' => 'nullable|numeric|min:0',
+			'altura' => 'nullable|numeric|min:0',
+			'comprimento' => 'nullable|numeric|min:0',
+			'peso_liquido' => 'nullable|numeric|min:0',
+			'peso_bruto' => 'nullable|numeric|min:0',
+			'cep' => ['nullable', 'max:10', 'regex:/^(\d{5}-?\d{3})?$/'],
+			'percentual_desconto_view' => 'nullable|numeric|min:0|max:100',
+			'tempo_preparo_dias' => 'nullable|integer|min:0|max:365',
 		];
 
 		$messages = [
-			'produto_id.required' => 'O campo produto é obrigatório.',
-
-			'descricao.required' => 'O campo descricao é obrigatório.',
-			'descricao.min' => 'Minimo de 20 caracteres',
-
-			'valor.required' => 'O campo valor é obrigatório.',
+			'produto_id.required' => 'Selecione ou informe o produto.',
+			'descricao.required' => 'A descrição é obrigatória.',
+			'descricao.min' => 'Descrição: mínimo de 10 caracteres.',
+			'valor.required' => 'O valor de venda é obrigatório.',
+			'largura.numeric' => 'Largura inválida.',
+			'altura.numeric' => 'Altura inválida.',
+			'comprimento.numeric' => 'Comprimento inválido.',
+			'peso_liquido.numeric' => 'Peso líquido inválido.',
+			'peso_bruto.numeric' => 'Peso bruto inválido.',
+			'cep.regex' => 'CEP inválido. Use 00000-000.',
+			'percentual_desconto_view.max' => 'Desconto máximo: 100%.',
 		];
 
 		$this->validate($request, $rules, $messages);
@@ -432,7 +456,19 @@ class ProdutoEcommerceController extends Controller
 
     	$upload = $file->move(public_path('ecommerce/produtos'), $nomeImagem);
 
-    	$result = ImagemProdutoEcommerce::create($request->all());
+    	$result = ImagemProdutoEcommerce::create([
+			'produto_id' => $pId,
+			'categoria_id' => $request->categoria_id ?: null,
+			'descricao' => $request->descricao ?? '',
+			'controlar_estoque' => $request->input('controlar_estoque') ? true : false,
+			'status' => $request->input('status') ? true : false,
+			'destaque' => $request->input('destaque') ? true : false,
+			'valor' => __replace($request->valor),
+			'cep' => $request->cep ?? '',
+			'percentual_desconto_view' => $request->percentual_desconto_view ?? 0,
+			'frete_gratis_item' => $request->input('frete_gratis_item') ? true : false,
+			'tempo_preparo_dias' => (int)($request->tempo_preparo_dias ?? 0),
+		]);
 
     	if($result){
 
@@ -454,7 +490,7 @@ class ProdutoEcommerceController extends Controller
 
     	$this->_validate($request);
 
-    	$resp->categoria_id = $request->categoria_id;
+    	$resp->categoria_id = $request->categoria_id ?: null;
 
     	$resp->descricao = $request->descricao ?? '';
     	$resp->percentual_desconto_view = $request->percentual_desconto_view ?? 0;
@@ -465,6 +501,8 @@ class ProdutoEcommerceController extends Controller
     	$resp->controlar_estoque = $request->input('controlar_estoque') ? true : false;
     	$resp->status = $request->input('status') ? true : false;
     	$resp->destaque = $request->input('destaque') ? true : false;
+    	$resp->frete_gratis_item = $request->input('frete_gratis_item') ? true : false;
+    	$resp->tempo_preparo_dias = (int)($request->tempo_preparo_dias ?? 0);
 
     	$result = $resp->save();
 

@@ -61,7 +61,7 @@ class DeliveryComplementoController extends Controller
 		$id = (int) $request->input('id');
 		$resp = ComplementoDelivery::find($id);
 		if(!$resp){
-			session()->flash('mensagem_erro', 'Adicional não encontrado.');
+			session()->flash('mensagem_erro', 'Adicional nao encontrado.');
 			return redirect('/deliveryComplemento');
 		}
 
@@ -71,24 +71,22 @@ class DeliveryComplementoController extends Controller
 		$resp->valor = $data['valor'];
 		$resp->quantidade_minima = $data['quantidade_minima'];
 		$resp->quantidade_maxima = $data['quantidade_maxima'];
+		$resp->save();
 
-		if($resp->save()){
-			session()->flash('mensagem_sucesso', 'Adicional atualizado com sucesso!');
-		}else{
-			session()->flash('mensagem_erro', 'Erro ao editar adicional.');
-		}
+		session()->flash('mensagem_sucesso', 'Adicional atualizado com sucesso!');
 		return redirect('/deliveryComplemento');
 	}
 
 	public function delete($id){
-		try{
-			$resp = ComplementoDelivery::find($id);
-			if($resp){
-				$resp->delete();
-				session()->flash('mensagem_sucesso', 'Adicional removido!');
-			}
-		}catch(\Exception $e){
-			session()->flash('mensagem_erro', 'Erro ao remover: pode estar em uso.');
+		$complemento = ComplementoDelivery::find($id);
+		if(!$complemento){
+			session()->flash('mensagem_erro', 'Registro nao encontrado!');
+			return redirect('/deliveryComplemento');
+		}
+		if($complemento->delete()){
+			session()->flash('mensagem_sucesso', 'Registro removido!');
+		}else{
+			session()->flash('mensagem_erro', 'Erro!');
 		}
 		return redirect('/deliveryComplemento');
 	}
@@ -100,14 +98,17 @@ class DeliveryComplementoController extends Controller
 			$arr[$c->id.'_'.$c->nome.'_'.$c->valor] = false;
 		}
 
-		$produto = ProdutoDelivery::where('id', $_GET['produto_id'])->first();
-		$adicionais = $produto->adicionais;
-
-		foreach($adicionais as $a){
-			try{
-				$t = ComplementoDelivery::where('id', $a->complemento_id)->first();
-				$arr[$t->id.'_'.$t->nome.'_'.$t->valor] = true;
-			}catch(\Exception $e){}
+		$produto = ProdutoDelivery::where('id', $_GET['produto_id'] ?? 0)->first();
+		if($produto){
+			$adicionais = $produto->adicionais;
+			foreach($adicionais as $a){
+				try{
+					$t = ComplementoDelivery::where('id', $a->complemento_id)->first();
+					if($t){
+						$arr[$t->id.'_'.$t->nome.'_'.$t->valor] = true;
+					}
+				}catch(\Exception $e){}
+			}
 		}
 
 		return response()->json($arr, 200);
@@ -138,6 +139,59 @@ class DeliveryComplementoController extends Controller
 			session()->flash("mensagem_sucesso", "Adicionais definidos com sucesso!");
 		}catch(\Exception $e){
 			session()->flash('mensagem_erro', 'Erro: ' . $e->getMessage());
+		}
+
+		return redirect('/deliveryProduto');
+	}
+
+	/**
+	 * Tela de adicionais vinculados a um produto delivery
+	 * Rota: GET /deliveryProduto/adicionais/{produto_id}
+	 */
+	public function adicionais($produtoId){
+		$produto = ProdutoDelivery::with(['produto', 'adicionais'])->find($produtoId);
+		if(!$produto){
+			session()->flash('mensagem_erro', 'Produto nao encontrado.');
+			return redirect('/deliveryProduto');
+		}
+
+		$categorias = CategoriaAdicional::with('adicionais')->orderBy('nome')->get();
+
+		$adicionados = [];
+		foreach($produto->adicionais as $a){
+			$adicionados[] = $a->complemento_id;
+		}
+
+		return view('complementoDelivery/adicionais')
+			->with(compact('produto', 'categorias', 'adicionados'))
+			->with('title', 'Adicionais para o Produto');
+	}
+
+	/**
+	 * Salva adicionais do produto
+	 * Rota: POST /deliveryProduto/saveAdicionais
+	 */
+	public function saveAdicionais(Request $request){
+		try{
+			$produto = ProdutoDelivery::find($request->id);
+			if(!$produto){
+				session()->flash('mensagem_erro', 'Produto nao encontrado.');
+				return redirect('/deliveryProduto');
+			}
+
+			$selecionados = $this->validaSelecionados($request);
+
+			ListaComplementoDelivery::where('produto_id', $produto->id)->delete();
+			foreach($selecionados as $s){
+				ListaComplementoDelivery::create([
+					'produto_id' => $produto->id,
+					'complemento_id' => $s
+				]);
+			}
+
+			session()->flash("mensagem_sucesso", "Adicionais definidos com sucesso!");
+		}catch(\Exception $e){
+			session()->flash('mensagem_erro', 'Erro: '.$e->getMessage());
 		}
 
 		return redirect('/deliveryProduto');
@@ -179,9 +233,9 @@ class DeliveryComplementoController extends Controller
 			'categoria_id' => 'required',
 		];
 		$messages = [
-			'nome.required' => 'O campo nome é obrigatório.',
-			'nome.max' => 'Máximo de 50 caracteres.',
-			'valor.required' => 'O campo valor é obrigatório.',
+			'nome.required' => 'O campo nome e obrigatorio.',
+			'nome.max' => 'Maximo de 50 caracteres.',
+			'valor.required' => 'O campo valor e obrigatorio.',
 			'categoria_id.required' => 'Selecione a categoria.',
 		];
 		$this->validate($request, $rules, $messages);

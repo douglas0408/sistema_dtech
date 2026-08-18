@@ -598,34 +598,42 @@ $('#bairro').change(() => {
 })
 
 
-function imprimirItens(){
-  let ids = "";
-  $('#body tr').each(function(){
-    if($(this).find('#checkbox input').is(':checked')){
-      id = $(this).find('#item_id').html();
-      ids += id + ",";
+
+
+function coletarIdsItensSelecionados(){
+  if(typeof window.coletarIdsItensSelecionados === 'function' && window.coletarIdsItensSelecionados !== coletarIdsItensSelecionados){
+    // prefer inline if already defined differently - still run local
+  }
+  var ids = [];
+  var rows = document.querySelectorAll('#body tr');
+  for(var r=0;r<rows.length;r++){
+    var tr = rows[r];
+    var cb = tr.querySelector('input.check, input.item-check, input[type="checkbox"]');
+    if(!cb || !cb.checked) continue;
+    var id = cb.getAttribute('data-item-id') || '';
+    if(!id){
+      var td = tr.querySelector('.item-id');
+      if(td) id = (td.textContent || '').trim();
     }
-  })
-
-  window.open(path + 'pedidos/imprimirItens?ids='+ids);
-  location.href = window.location.href;
-
-
-
-  // $.get(path + 'pedidos/imprimirItens', {ids: ids})
-  // .done((res) => {
-  //   console.log(res)
-  // })
-  // .fail((err) => {
-  //   console.log(err)
-  // })
-
+    if(!id){
+      var tds = tr.querySelectorAll('td');
+      if(tds.length > 1) id = (tds[1].textContent || '').trim();
+    }
+    id = String(id || '').trim();
+    if(id && /^\d+$/.test(id)) ids.push(id);
+  }
+  return ids;
 }
 
+function imprimirItens(){ if(typeof imprimirItensSelecionados === 'function') imprimirItensSelecionados(); }
 
-
-
-
-
-
-
+function bindCheckAllComanda(){
+  var all = document.getElementById('check-all');
+  if(!all) return;
+  all.addEventListener('change', function(){
+    var on = !!all.checked;
+    document.querySelectorAll('#body input.check, #body input[type="checkbox"]').forEach(function(cb){ cb.checked = on; });
+  });
+}
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindCheckAllComanda);
+else bindCheckAllComanda();

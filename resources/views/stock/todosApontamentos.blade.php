@@ -86,7 +86,7 @@
 												{{$a->quantidade}}
 											</span></td>
 											<td class="datatable-cell"><span class="codigo" style="width: 80px;">
-												{{ \Carbon\Carbon::parse($a->data_registro)->format('d/m/Y H:i:s')}}
+												{{ $a->created_at ? \Carbon\Carbon::parse($a->created_at)->format('d/m/Y H:i:s') : '--' }}
 											</span></td>
 											<td class="datatable-cell"><span class="codigo" style="width: 80px;">
 												{{$a->produto->unidade_compra}}

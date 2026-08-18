@@ -128,6 +128,11 @@ class ConfigNotaController extends Controller
 				'ultimo_numero_mdfe' => $request->ultimo_numero_mdfe,
 				'numero_serie_nfe' => $request->numero_serie_nfe,
 				'numero_serie_nfce' => $request->numero_serie_nfce,
+				'inscricao_municipal' => $request->inscricao_municipal,
+				'numero_serie_nfse' => $request->numero_serie_nfse ?? '1',
+				'ultimo_numero_nfse' => $request->ultimo_numero_nfse ?? 0,
+				'nfse_ambiente' => $request->nfse_ambiente ?? 2,
+				'nfse_ativo' => $request->nfse_ativo ? 1 : 0,
 				'csc' => $request->csc,
 				'csc_id' => $request->csc_id,
 				'certificado_a3' => $request->certificado_a3 ? true: false,
@@ -167,6 +172,11 @@ class ConfigNotaController extends Controller
 			$config->ultimo_numero_mdfe = $request->ultimo_numero_mdfe;
 			$config->numero_serie_nfe = $request->numero_serie_nfe;
 			$config->numero_serie_nfce = $request->numero_serie_nfce;
+			$config->inscricao_municipal = $request->inscricao_municipal;
+			$config->numero_serie_nfse = $request->numero_serie_nfse ?? '1';
+			$config->ultimo_numero_nfse = $request->ultimo_numero_nfse ?? 0;
+			$config->nfse_ambiente = $request->nfse_ambiente ?? 2;
+			$config->nfse_ativo = $request->nfse_ativo ? 1 : 0;
 			$config->csc = $request->csc;
 			$config->csc_id = $request->csc_id;
 			$config->certificado_a3 = $request->certificado_a3 ? true : false;

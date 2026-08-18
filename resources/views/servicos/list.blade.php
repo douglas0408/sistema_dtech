@@ -92,6 +92,7 @@
 								<div class="kt-widget__info">
 									<span class="kt-widget__label">Comissão:</span>
 									<a target="_blank" class="kt-widget__data text-success">{{ $c->comissao }}</a>
+									<a target="_blank" class="kt-widget__data text-info">LC116: {{ $c->codigo_lc116 ?: '—' }} | ISS {{ number_format($c->aliquota_iss ?? 0, 2) }}%</a>
 								</div>
 						
 							</div>

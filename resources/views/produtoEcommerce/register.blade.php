@@ -1,364 +1,172 @@
 @extends('default.layout')
 @section('content')
+<style>
+.pe-wrap{max-width:960px;margin:0 auto;padding:0 12px 48px}
+.pe-head{margin-bottom:16px}
+.pe-head h2{margin:0;font-size:22px;font-weight:800;color:#0f172a}
+.pe-head p{margin:4px 0 0;color:#64748B;font-size:13px}
+.pe-card{background:#fff;border:1px solid #E4E8F0;border-radius:14px;box-shadow:0 4px 18px rgba(15,23,42,.05);margin-bottom:16px;overflow:hidden}
+.pe-card-h{padding:14px 18px;background:linear-gradient(135deg,#F8FAFC,#EEF2FF);border-bottom:1px solid #E4E8F0;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.pe-card-b{padding:18px}
+.pe-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pe-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:768px){.pe-grid,.pe-grid-3{grid-template-columns:1fr}}
+.pe-label{font-size:12px;font-weight:600;color:#475569;margin-bottom:6px;display:block}
+.pe-input{border:1.5px solid #E2E8F0!important;border-radius:10px!important;min-height:42px;width:100%}
+.pe-help{font-size:11px;color:#94A3B8;margin-top:4px}
+.pe-check{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1.5px solid #E2E8F0;border-radius:10px;background:#F8FAFC}
+.pe-btn{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:10px;font-weight:700;border:none;cursor:pointer;text-decoration:none}
+.pe-btn-primary{background:#4F46E5;color:#fff}
+.pe-btn-secondary{background:#E2E8F0;color:#334155}
+.pe-alert{padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:13px}
+.pe-alert-err{background:#FEE2E2;color:#991B1B}
+.invalid-feedback{display:block;color:#b91c1c;font-size:12px}
+</style>
+<div class="pe-wrap">
+  <div class="pe-head">
+    <h2>{{ isset($produto) ? 'Editar produto' : 'Novo produto' }} do Ecommerce</h2>
+    <p>Cadastro vinculado ao produto do sistema · dimensões para frete (Correios / transportadoras)</p>
+  </div>
 
-<div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+  @if($errors->any())
+  <div class="pe-alert pe-alert-err">
+    <strong>Corrija os campos:</strong>
+    <ul style="margin:6px 0 0;padding-left:18px">
+      @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+    </ul>
+  </div>
+  @endif
 
-	<div class="container">
-		<div class="card card-custom gutter-b example example-compact">
-			<div class="col-lg-12">
-				<!--begin::Portlet-->
+  <form method="post" action="{{ isset($produto) ? '/produtoEcommerce/update' : '/produtoEcommerce/save' }}" enctype="multipart/form-data">
+    @csrf
+    @if(isset($produto))
+      <input type="hidden" name="id" value="{{ $produto->id }}">
+    @endif
 
-				<form method="post" action="{{{ isset($produto) ? '/produtoEcommerce/update': '/produtoEcommerce/save' }}}" enctype="multipart/form-data">
-					<input type="hidden" name="id" value="{{{ isset($produto->id) ? $produto->id : 0 }}}">
+    <div class="pe-card">
+      <div class="pe-card-h"><i class="la la-box"></i> Dados principais</div>
+      <div class="pe-card-b">
+        <div class="pe-grid">
+          @if(!isset($produto))
+          <div>
+            <label class="pe-label">Produto do sistema (ID ou nome novo)</label>
+            <input type="text" name="produto" id="produto" class="form-control pe-input" value="{{ old('produto') }}" placeholder="Digite o nome para criar ou use o seletor">
+            <input type="hidden" name="produto_id" id="produto_id" value="{{ old('produto_id', 'null') }}">
+            <div class="pe-help">Se informar um nome novo, o produto será criado no cadastro principal.</div>
+          </div>
+          @else
+          <div>
+            <label class="pe-label">Produto</label>
+            <input class="form-control pe-input" value="{{ optional($produto->produto)->nome }}" disabled>
+            <input type="hidden" name="produto_id" value="{{ $produto->produto_id }}">
+          </div>
+          @endif
+          <div>
+            <label class="pe-label">Categoria ecommerce</label>
+            <select name="categoria_id" class="form-control pe-input">
+              <option value="">Sem categoria</option>
+              @foreach($categorias as $c)
+              <option value="{{ $c->id }}"
+                @if(old('categoria_id', isset($produto) ? $produto->categoria_id : '') == $c->id) selected @endif>
+                {{ $c->nome }}
+              </option>
+              @endforeach
+            </select>
+          </div>
+          <div>
+            <label class="pe-label">Valor de venda (R$) *</label>
+            <input type="text" name="valor" id="valor" class="form-control pe-input money @error('valor') is-invalid @enderror"
+              value="{{ old('valor', isset($produto) ? number_format($produto->valor, 2, ',', '.') : '') }}" required>
+            @error('valor')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          </div>
+          <div>
+            <label class="pe-label">% desconto exibido na vitrine</label>
+            <input type="number" step="0.01" min="0" max="100" name="percentual_desconto_view" class="form-control pe-input"
+              value="{{ old('percentual_desconto_view', isset($produto) ? $produto->percentual_desconto_view : 0) }}">
+          </div>
+        </div>
+        <div style="margin-top:14px" class="pe-grid-3">
+          <label class="pe-check"><input type="checkbox" name="status" value="true" @if(old('status', isset($produto) ? $produto->status : true)) checked @endif> Ativo na loja</label>
+          <label class="pe-check"><input type="checkbox" name="destaque" value="true" @if(old('destaque', isset($produto) ? $produto->destaque : false)) checked @endif> Destaque</label>
+          <label class="pe-check"><input type="checkbox" name="controlar_estoque" value="true" @if(old('controlar_estoque', isset($produto) ? $produto->controlar_estoque : false)) checked @endif> Controlar estoque</label>
+        </div>
+      </div>
+    </div>
 
+    <div class="pe-card">
+      <div class="pe-card-h"><i class="la la-truck"></i> Dimensões e frete (Correios / transportadoras)</div>
+      <div class="pe-card-b">
+        <p class="pe-help" style="margin-top:0">Mínimos típicos Correios (pacote): comprimento 16 cm · largura 11 cm · altura 2 cm. Peso em kg.</p>
+        <div class="pe-grid-3">
+          <div>
+            <label class="pe-label">Largura (cm)</label>
+            <input type="text" name="largura" id="largura" class="form-control pe-input"
+              value="{{ old('largura', isset($produto) ? optional($produto->produto)->largura : '') }}">
+          </div>
+          <div>
+            <label class="pe-label">Altura (cm)</label>
+            <input type="text" name="altura" id="altura" class="form-control pe-input"
+              value="{{ old('altura', isset($produto) ? optional($produto->produto)->altura : '') }}">
+          </div>
+          <div>
+            <label class="pe-label">Comprimento (cm)</label>
+            <input type="text" name="comprimento" id="comprimento" class="form-control pe-input"
+              value="{{ old('comprimento', isset($produto) ? optional($produto->produto)->comprimento : '') }}">
+          </div>
+          <div>
+            <label class="pe-label">Peso líquido (kg)</label>
+            <input type="text" name="peso_liquido" id="peso_liquido" class="form-control pe-input"
+              value="{{ old('peso_liquido', isset($produto) ? optional($produto->produto)->peso_liquido : '') }}">
+          </div>
+          <div>
+            <label class="pe-label">Peso bruto (kg)</label>
+            <input type="text" name="peso_bruto" id="peso_bruto" class="form-control pe-input"
+              value="{{ old('peso_bruto', isset($produto) ? optional($produto->produto)->peso_bruto : '') }}">
+          </div>
+          <div>
+            <label class="pe-label">CEP origem (opcional)</label>
+            <input type="text" name="cep" id="cep" class="form-control pe-input" maxlength="9" placeholder="00000-000"
+              value="{{ old('cep', isset($produto) ? $produto->cep : '') }}">
+            <div class="pe-help">Se vazio, usa o CEP da loja em /configEcommerce</div>
+          </div>
+          <div>
+            <label class="pe-label">Tempo de preparo (dias)</label>
+            <input type="number" min="0" name="tempo_preparo_dias" class="form-control pe-input"
+              value="{{ old('tempo_preparo_dias', isset($produto) ? ($produto->tempo_preparo_dias ?? 0) : 0) }}">
+          </div>
+          <div style="display:flex;align-items:end">
+            <label class="pe-check" style="width:100%">
+              <input type="checkbox" name="frete_gratis_item" value="true"
+                @if(old('frete_gratis_item', isset($produto) ? ($produto->frete_gratis_item ?? false) : false)) checked @endif>
+              Frete grátis neste item
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
 
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
+    <div class="pe-card">
+      <div class="pe-card-h"><i class="la la-align-left"></i> Descrição *</div>
+      <div class="pe-card-b">
+        <textarea name="descricao" id="descricao" class="form-control pe-input" rows="8" required>{{ old('descricao', isset($produto) ? $produto->descricao : '') }}</textarea>
+        @error('descricao')<div class="invalid-feedback">{{ $message }}</div>@enderror
+      </div>
+    </div>
 
-							<h3 class="card-title">{{isset($produto) ? 'Editar' : 'Novo'}} Produto</h3>
-						</div>
+    @if(!isset($produto))
+    <div class="pe-card">
+      <div class="pe-card-h"><i class="la la-image"></i> Imagem inicial</div>
+      <div class="pe-card-b">
+        <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp" class="form-control pe-input">
+        <div class="pe-help">Você pode adicionar mais imagens depois em Galeria.</div>
+      </div>
+    </div>
+    @endif
 
-					</div>
-					@csrf
-
-					<div class="row">
-						<div class="col-xl-2"></div>
-						<div class="col-xl-8">
-							<div class="kt-section kt-section--first">
-								<div class="kt-section__body">
-									<p class="text-danger">>> O produto de ecommerce depende do produto principal, isso é necessário para baixa de estoque e emissão fiscal</p>
-									<div class="row">
-										<div @if(old('produto') != "") style="display: none" @endif id="ref-prod" class="form-group validated col-sm-7 col-lg-7 col-10">
-											<label class="col-form-label" id="">Produto</label><br>
-											<select  @isset($produto) disabled @endisset class="form-control select2 @if($errors->has('produto_id')) is-invalid @endif" style="width: 100%" id="kt_select2_1" name="produto_id">
-												<option value="null">Selecione o produto</option>
-												@foreach($produtos as $p)
-												<option 
-												@if(isset($produto))
-												@if($p->id == $produto->produto->id)
-												selected
-												@endif
-
-												@else
-
-												@if(old('produto_id') == $p->id)
-												selected
-												@endif
-
-												@endif
-												value="{{$p->id}}">{{$p->id}} - {{$p->nome}}</option>
-												@endforeach
-											</select>
-											@if($errors->has('produto_id'))
-											<div class="invalid-feedback">
-												{{ $errors->first('produto_id') }}
-											</div>
-											@endif
-
-											
-										</div>
-
-										<div @if(old('produto') == "") style="display: none" @endif id="novo-prod" class="form-group validated col-sm-7 col-lg-7 col-10">
-											<label class="col-form-label">Nome do Produto</label>
-											<div class="">
-												<input value="{{old('produto')}}" type="text" class="form-control @if($errors->has('produto')) is-invalid @endif" name="produto" id="produto" >
-												@if($errors->has('produto'))
-												<div class="invalid-feedback">
-													{{ $errors->first('produto') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										@if(!isset($produto))
-										<div class="col-lg-1 col-md-1 col-sm-1 col-2">
-											<br>
-											<a id="novo-produto" style="margin-top: 18px;" class="btn btn-success">
-												<i class="la la-plus"></i>
-											</a>
-										</div>
-										@endif
-
-										<div class="form-group validated col-lg-4 col-md-4 col-sm-10">
-											<label class="col-form-label ">Categoria</label>
-
-											<select id="categoria-select" class="custom-select form-control" name="categoria_id">
-												@foreach($categorias as $c)
-												<option
-
-
-												@if($c->id == old('categoria_id'))
-												selected=""
-												@endif
-
-												@isset($produto)
-												@if($c->id == $produto->categoria_id)
-												selected=""
-												@endif
-												@endisset
-												value="{{$c->id}}">{{$c->nome}}</option>
-												@endforeach
-											</select>
-
-											@if($errors->has('categoria'))
-											<div class="invalid-feedback">
-												{{ $errors->first('categoria') }}
-											</div>
-											@endif
-										</div>
-									</div>
-								</div>
-
-
-
-								<div class="row">
-
-									<div class="form-group validated col-sm-4 col-lg-3">
-										<label class="col-form-label">Valor</label>
-										<div class="">
-											<input type="text" class="form-control @if($errors->has('valor')) is-invalid @endif" name="valor" id="valor" value="{{{ isset($produto) ? $produto->valor : old('valor') }}}">
-											@if($errors->has('valor'))
-											<div class="invalid-feedback">
-												{{ $errors->first('valor') }}
-											</div>
-											@endif
-										</div>
-									</div>
-
-									<div class="form-group validated col-sm-4 col-lg-3">
-										<label class="col-form-label">% desconto exibição</label>
-										<div class="">
-											<input data-mask="00" type="text" class="form-control @if($errors->has('percentual_desconto_view')) is-invalid @endif" name="percentual_desconto_view" id="percentual_desconto_view" value="{{{ isset($produto) ? $produto->percentual_desconto_view : old('percentual_desconto_view') }}}">
-											@if($errors->has('percentual_desconto_view'))
-											<div class="invalid-feedback">
-												{{ $errors->first('percentual_desconto_view') }}
-											</div>
-											@endif
-										</div>
-									</div>
-
-									<div class="col col-sm-3 col-lg-3">
-										<br>
-										<label>Controlar estoque:</label>
-
-										<div class="switch switch-outline switch-success">
-											<label class="">
-												<input @if(isset($produto->controlar_estoque) && $produto->controlar_estoque) checked @else
-												@if(old('controlar_estoque')) checked @endif @endif value="true" name="controlar_estoque" class="red-text" type="checkbox">
-												<span class="lever"></span>
-											</label>
-										</div>
-									</div>
-
-									<div class="col col-sm-3 col-lg-3">
-										<br>
-										<label>Ativo:</label>
-
-										<div class="switch switch-outline switch-info">
-											<label class="">
-												<input @if(isset($produto->status) && $produto->status) checked @else
-												@if(old('status')) checked @endif @endif value="true" name="status" class="red-text" type="checkbox">
-												<span class="lever"></span>
-											</label>
-										</div>
-									</div>
-
-									<div class="col col-sm-3 col-lg-3">
-										<br>
-										<label>Destaque:</label>
-
-										<div class="switch switch-outline switch-primary">
-											<label class="">
-												<input @if(isset($produto->destaque) && $produto->destaque) checked @else
-												@if(old('destaque')) checked @endif @endif value="true" name="destaque" class="red-text" type="checkbox">
-												<span class="lever"></span>
-											</label>
-										</div>
-									</div>
-
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">Largura (cm)</label>
-
-										<input type="text" id="largura" class="form-control @if($errors->has('largura')) is-invalid @endif" name="largura" 
-										value="{{{ isset($produto) ? $produto->produto->largura : old('largura') }}}">
-									</div>
-
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">Altura (cm)</label>
-
-										<input type="text" id="altura" class="form-control @if($errors->has('altura')) is-invalid @endif" name="altura" 
-										value="{{{ isset($produto) ? $produto->produto->altura : old('altura') }}}">
-									</div>
-
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">Comprimento (cm)</label>
-
-										<input type="text" id="comprimento" class="form-control @if($errors->has('comprimento')) is-invalid @endif" name="comprimento" value="{{{ isset($produto) ? $produto->produto->comprimento : old('comprimento') }}}">
-									</div>
-
-
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">Peso liquido</label>
-
-										<input type="text" id="peso_liquido" class="form-control @if($errors->has('peso_liquido')) is-invalid @endif" name="peso_liquido" 
-										value="{{{ isset($produto) ? $produto->produto->peso_liquido : old('peso_liquido') }}}">
-									</div>
-
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">Peso bruto</label>
-
-										<input type="text" id="peso_bruto" class="form-control @if($errors->has('peso_bruto')) is-invalid @endif" name="peso_bruto" 
-										value="{{{ isset($produto) ? $produto->produto->peso_bruto : old('peso_bruto') }}}">
-									</div>
-
-									@if(getenv("CEP_PRODUTO_ECOMMERCE") == 1)
-									<div class="form-group validated col-lg-3 col-md-3 col-sm-4">
-										<label class="col-form-label">CEP</label>
-
-										<input type="text" id="cep" class="form-control @if($errors->has('cep')) is-invalid @endif" name="cep" 
-										value="{{{ isset($produto) ? $produto->cep : old('cep') }}}">
-									</div>
-									@endif
-
-								</div>
-
-
-								<div class="row">
-									<div class="form-group validated col-sm-12 col-lg-12">
-										<label class="col-form-label">Descrição</label>
-										<div class="">
-
-											<div class="row">
-												<div class="col-12">
-													<textarea name="descricao" id="descricao" style="width:100%;height:500px;">{{isset($produto) ? $produto->descricao : old('descricao')}}</textarea>
-												</div>
-											</div>
-
-											@if($errors->has('descricao'))
-											<div class="invalid-feedback">
-												{{ $errors->first('descricao') }}
-											</div>
-											@endif
-										</div>
-									</div>
-								</div>
-
-								@if(!isset($produto))
-								<div class="row">
-									<div class="form-group validated col-sm-4 col-lg-4 col-6">
-										<label class="col-xl-12 col-lg-12 col-form-label text-left">Imagem </label>
-										<div class="col-lg-10 col-xl-6">
-
-											<div class="image-input image-input-outline" id="kt_image_1">
-												<div class="image-input-wrapper"
-												@if(isset($produto) && file_exists(public_path('ecommerce/produtos/').$produto->galeria[0]->path)) style="background-image: url(/ecommerce/produtos/{{$produto->galeria[0]->img}})" @else style="background-image: url(/imgs/no_image.png)" @endif
-												></div>
-												<label class="btn btn-xs btn-icon btn-circle btn-white btn-hover-text-primary btn-shadow" data-action="change" data-toggle="tooltip" title="" data-original-title="Change avatar">
-													<i class="fa fa-pencil icon-sm text-muted"></i>
-													<input type="file" name="file" accept=".png, .jpg">
-													<input type="hidden" name="profile_avatar_remove">
-												</label>
-												<span class="btn btn-xs btn-icon btn-circle btn-white btn-hover-text-primary btn-shadow" data-action="cancel" data-toggle="tooltip" title="" data-original-title="Cancel avatar">
-													<i class="fa fa-close icon-xs text-muted"></i>
-												</span>
-											</div>
-
-
-											<span class="form-text text-muted">.png</span>
-											@if($errors->has('file'))
-											<div class="invalid-feedback">
-												{{ $errors->first('file') }}
-											</div>
-											@endif
-										</div>
-									</div>
-								</div>
-								@endif
-
-							</div>
-
-						</div>
-					</div>
-					<div class="card-footer">
-
-						<div class="row">
-							<div class="col-xl-2">
-
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<a style="width: 100%" class="btn btn-danger" href="/deliveryCategoria">
-									<i class="la la-close"></i>
-									<span class="">Cancelar</span>
-								</a>
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<button style="width: 100%" type="submit" class="btn btn-success">
-									<i class="la la-check"></i>
-									<span class="">Salvar</span>
-								</button>
-							</div>
-
-						</div>
-					</div>
-
-				</form>
-			</div>
-		</div>
-	</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a href="/produtoEcommerce" class="pe-btn pe-btn-secondary">Cancelar</a>
+      <button type="submit" class="pe-btn pe-btn-primary">{{ isset($produto) ? 'Salvar alterações' : 'Cadastrar produto' }}</button>
+    </div>
+  </form>
 </div>
-
-@section('javascript')
-<script type="text/javascript">
-	var PRODUTONOVO = false;
-	$('#kt_select2_1').change(() => {
-		let uri = window.location.pathname;
-		if(uri.split('/')[2] != 'apontamentoManual' && uri.split('/')[2] != 'receita'){
-			let id = $('#kt_select2_1').val()
-			getProduto(id, (data) => {
-				if(!data.ecommerce){
-					$('#valor').val(parseFloat(data.valor_venda).toFixed(casas_decimais))
-					$('#largura').val(data.largura)
-					$('#altura').val(data.altura)
-					$('#comprimento').val(data.comprimento)
-					$('#peso_liquido').val(data.peso_liquido)
-					$('#peso_bruto').val(data.peso_bruto)
-
-					console.log(data)
-				}else{
-					swal('Erro', 'Este produto já possui cadastro no ecommerce', 'error')
-					$('#kt_select2_1').val('null').change();
-				}
-			})
-		}
-	})
-
-	function getProduto(id, data){
-		$.ajax
-		({
-			type: 'GET',
-			url: path + 'produtos/getProduto/'+id,
-			dataType: 'json',
-			success: function(e){
-				data(e)
-			}, error: function(e){
-				console.log(e)
-			}
-
-		});
-	}
-
-	$('#novo-produto').click(() => {
-		if(!PRODUTONOVO){
-			$('#novo-prod').css('display', 'block')
-			$('#ref-prod').css('display', 'none')
-		}else{
-			$('#novo-prod').css('display', 'none')
-			$('#ref-prod').css('display', 'block')
-		}
-
-		PRODUTONOVO = !PRODUTONOVO
-	})
-
-</script>
-@endsection
 @endsection

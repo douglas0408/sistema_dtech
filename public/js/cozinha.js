@@ -1,11 +1,11 @@
 var TELA = 0;
 var ULTIMO_ITEM = null;
-var COZINHA_PRIORIDADE = 0;
-var COZINHA_LARGURA = 2;
+var ULTIMA_LISTA = [];
+var POLLS_VAZIOS = 0;
 
 $(function () {
-	TELA = $('#tela').val() || 0;
-	console.log('TELA ativa:', TELA);
+	TELA = $('#tela').val();
+	if (!TELA) TELA = 0;
 
 	setTimeout(function () {
 		buscar(function (res) {
@@ -25,260 +25,81 @@ $(function () {
 function buscar(call) {
 	$.get(path + 'controleCozinha/buscar', { tela: TELA })
 		.done(function (data) {
-			console.log('Resposta buscar:', data);
-			call(data);
-		})
-		.fail(function (err) {
-			console.log('Erro buscar:', err);
-			call(false);
-		});
-}
-
-function montaHtml(data) {
-	var obj = [];
-	var contDeliveryGlobal = null;
-	var contComandaGlobal = null;
-	var prioridade = 0;
-	var larguraCard = 2;
-
-	try {
-		if (Array.isArray(data)) {
-			obj = data;
-		} else if (data && typeof data === 'object') {
-			obj = data.itens || data.data || [];
-			if (typeof data.contDelivery !== 'undefined') contDeliveryGlobal = data.contDelivery;
-			if (typeof data.contComanda !== 'undefined') contComandaGlobal = data.contComanda;
-			if (typeof data.prioridade !== 'undefined') prioridade = parseInt(data.prioridade, 10) || 0;
-			if (typeof data.largura_card !== 'undefined') larguraCard = parseInt(data.largura_card, 10) || 2;
-		}
-	} catch (e) {
-		console.log('montaHtml parse error', e);
-		obj = [];
-	}
-
-	COZINHA_PRIORIDADE = prioridade;
-	COZINHA_LARGURA = larguraCard;
-
-	var html = '';
-	var contDelivery = 0;
-	var contComanda = 0;
-
-	if (!obj || !obj.length) {
-		$('#itens').html('');
-		$('#contDelivery').html(contDeliveryGlobal !== null ? contDeliveryGlobal : 0);
-		$('#contComanda').html(contComandaGlobal !== null ? contComandaGlobal : 0);
-		$('#sem-itens').css('display', 'block');
-		return;
-	}
-
-	$('#sem-itens').css('display', 'none');
-
-	for (var idx = 0; idx < obj.length; idx++) {
-		var v = obj[idx];
-		var isPrioritario = prioridade > 0 && idx < prioridade;
-
-		try {
-			// Card agrupado (comanda por lote ou delivery agrupado)
-			if (v && (v.agrupado == 1 || v.agrupado === true || v.agrupado === '1')) {
-				if (v.tipo === 'comanda') contComanda++;
-				else contDelivery++;
-				html += criaDivPedido(v, isPrioritario);
-				continue;
+			// Resposta de debug antiga: ignora e mantém lista
+			if (data && data._debug) {
+				call(ULTIMA_LISTA.slice());
+				return;
 			}
 
-			// Item individual
-			var comanda = (v.comanda !== undefined && v.comanda !== null) ? v.comanda : null;
-			if (comanda === null || comanda === '') contDelivery++;
-			else contComanda++;
+			// Garante array
+			var lista = [];
+			if (Array.isArray(data)) {
+				lista = data;
+			} else if (data && Array.isArray(data.dados)) {
+				lista = data.dados;
+			}
 
-			var nome = '';
-			if (v.produto && v.produto.nome) nome = v.produto.nome;
-			else if (v.produto && v.produto.produto && v.produto.produto.nome) nome = v.produto.produto.nome;
-			else if (v.nome) nome = v.nome;
+			// Se veio vazio mas tínhamos itens, tolera 1 ciclo (evita sumir por falha transitória)
+			if (lista.length === 0 && ULTIMA_LISTA.length > 0) {
+				POLLS_VAZIOS++;
+				if (POLLS_VAZIOS < 2) {
+					call(ULTIMA_LISTA.slice());
+					return;
+				}
+			} else {
+				POLLS_VAZIOS = 0;
+			}
 
-			html += criaDivItem(
-				comanda,
-				nome,
-				v.quantidade,
-				v.data || '',
-				v.id,
-				v.adicionais || '',
-				v.saboresPizza || '',
-				v.tamanhoPizza || false,
-				v.pedido_id,
-				v.observacao || '',
-				v.cor || 'white',
-				v.mesa || '',
-				isPrioritario
-			);
-		} catch (eItem) {
-			console.log('erro card', eItem, v);
-		}
-	}
-
-	$('#contDelivery').html(contDeliveryGlobal !== null ? contDeliveryGlobal : contDelivery);
-	$('#contComanda').html(contComandaGlobal !== null ? contComandaGlobal : contComanda);
-	$('#itens').html(html);
-}
-
-function colClassPorLargura(largura, isPrioritario) {
-	var map = {
-		1: 'col-6 col-sm-4 col-md-3 col-lg-2',
-		2: 'col-6 col-sm-4 col-md-3 col-lg-3',
-		3: 'col-6 col-sm-4 col-md-4 col-lg-3',
-		4: 'col-12 col-sm-6 col-md-4 col-lg-4',
-		5: 'col-12 col-sm-6 col-md-6 col-lg-4'
-	};
-	var mapP = {
-		1: 'col-6 col-sm-4 col-md-4 col-lg-3',
-		2: 'col-6 col-sm-6 col-md-4 col-lg-4',
-		3: 'col-12 col-sm-6 col-md-6 col-lg-4',
-		4: 'col-12 col-sm-6 col-md-6 col-lg-5',
-		5: 'col-12 col-sm-12 col-md-6 col-lg-6'
-	};
-	if (isPrioritario) return mapP[largura] || mapP[2];
-	return map[largura] || map[2];
-}
-
-function criaDivItem(comanda, nome, quantidade, data, item_id, adicionais,
-	saboresPizza, tamanhoPizza, pedidoId, obs, cor, mesa, isPrioritario) {
-
-	var tipoData = (comanda !== null && comanda !== '') ? 'comanda' : 'delivery';
-	var corClass = 'cor-white';
-	if (cor === 'yellow') corClass = 'cor-yellow';
-	if (cor === 'red') corClass = 'cor-red';
-	if (isPrioritario) corClass += ' card-prioritario';
-
-	var col = colClassPorLargura(COZINHA_LARGURA || 2, isPrioritario);
-	var html = '<div class="' + col + '" id="item-card-' + item_id + '">';
-	html += '<div class="item-card ' + corClass + '" data-tipo="' + tipoData + '">';
-
-	html += '<div class="item-header">';
-	if (isPrioritario) html += '<span class="badge-prioridade">PRIORITÁRIO</span> ';
-	if (tipoData === 'comanda') {
-		html += 'COMANDA <strong class="text-success">' + (comanda || '') + '</strong>';
-		if (mesa) html += ' | <span class="text-info">' + mesa + '</span>';
-	} else {
-		html += 'DELIVERY #' + (pedidoId || '');
-	}
-	html += '</div>';
-
-	html += '<div class="item-body">';
-	html += '<h6 style="font-size:10px;color:#B5B5C3;margin-bottom:4px;">' + (data || '') + '</h6>';
-	html += '<h6>Item: <strong>' + (nome || '') + '</strong>';
-	if (tamanhoPizza) {
-		html += ' <span class="badge badge-danger" style="font-size:9px;">' + tamanhoPizza + '</span>';
-	}
-	html += '</h6>';
-	if (saboresPizza) html += '<h6>Sabores: <strong>' + saboresPizza + '</strong></h6>';
-	html += '<h6>Qtd: <strong style="font-size:14px;">' + quantidade + '</strong></h6>';
-	if (adicionais) html += '<h6>Adic: <strong>' + adicionais + '</strong></h6>';
-	if (obs && obs !== 'null') html += '<h6>Obs: <strong class="text-danger">' + obs + '</strong></h6>';
-	html += '</div>';
-
-	var ehDel = (tipoData === 'delivery') ? 'true' : 'false';
-	html += '<div class="item-footer">';
-	html += '<a onclick="pronto(' + item_id + ', ' + ehDel + ')" class="btn btn-success btn-block">';
-	html += '<i class="la la-check"></i> ITEM PRONTO</a>';
-	html += '</div>';
-
-	html += '</div></div>';
-	return html;
-}
-
-function criaDivPedido(pedido, isPrioritario) {
-	var corClass = 'cor-white';
-	if (pedido.cor === 'yellow') corClass = 'cor-yellow';
-	if (pedido.cor === 'red') corClass = 'cor-red';
-	if (isPrioritario) corClass += ' card-prioritario';
-
-	var tipoCard = pedido.tipo || 'delivery';
-	var col = colClassPorLargura(COZINHA_LARGURA || 2, isPrioritario);
-	var cardId = 'pedido-card-' + (pedido.pedido_id || '0') + '-' + (pedido.lote || '0');
-	var html = '<div class="' + col + '" id="' + cardId + '">';
-	html += '<div class="item-card ' + corClass + '" data-tipo="' + tipoCard + '">';
-
-	html += '<div class="item-header">';
-	if (isPrioritario) html += '<span class="badge-prioridade">PRIORITÁRIO</span> ';
-	if (tipoCard === 'comanda') {
-		html += 'COMANDA <strong class="text-success">' + (pedido.comanda || '') + '</strong>';
-		if (pedido.mesa) html += ' | <span class="text-info">' + pedido.mesa + '</span>';
-	} else {
-		html += 'DELIVERY #' + (pedido.pedido_id || '');
-		if (pedido.cliente) html += '<br><span style="font-size:11px;">' + pedido.cliente + '</span>';
-	}
-	html += '</div>';
-
-	html += '<div class="item-body">';
-	html += '<h6 style="font-size:10px;color:#B5B5C3;margin-bottom:6px;">' + (pedido.data || '') + '</h6>';
-
-	var ids = [];
-	var itens = pedido.itens || [];
-	for (var i = 0; i < itens.length; i++) {
-		var item = itens[i];
-		if (item.id) ids.push(item.id);
-		html += '<div style="border-bottom:1px solid #eee;padding:4px 0;margin-bottom:4px;">';
-		html += '<h6 style="margin:0;"><strong>' + (item.quantidade || '') + 'x</strong> ' + (item.nome || '') + '</h6>';
-		if (item.tamanhoPizza) html += '<h6 style="margin:0;font-size:11px;">Tam: ' + item.tamanhoPizza + '</h6>';
-		if (item.saboresPizza) html += '<h6 style="margin:0;font-size:11px;">Sabores: ' + item.saboresPizza + '</h6>';
-		if (item.adicionais) html += '<h6 style="margin:0;font-size:11px;">Adic: ' + item.adicionais + '</h6>';
-		if (item.observacao && item.observacao !== 'null') {
-			html += '<h6 style="margin:0;font-size:11px;" class="text-danger">Obs: ' + item.observacao + '</h6>';
-		}
-		html += '</div>';
-	}
-	if (pedido.observacao) {
-		html += '<h6 class="text-danger">Obs: <strong>' + pedido.observacao + '</strong></h6>';
-	}
-	html += '</div>';
-
-	html += '<div class="item-footer">';
-	html += '<a href="javascript:void(0)" onclick="prontoPedido(' + (pedido.pedido_id || 0) + ', \'' + tipoCard + '\', \'' + ids.join(',') + '\')" class="btn btn-success btn-block">';
-	html += '<i class="la la-check"></i> PEDIDO PRONTO</a>';
-	html += '</div>';
-
-	html += '</div></div>';
-	return html;
+			ULTIMA_LISTA = lista;
+			call(lista);
+		})
+		.fail(function () {
+			// Em erro de rede, mantém o que está na tela
+			call(ULTIMA_LISTA.slice());
+		});
 }
 
 function pronto(id, ehDelivery) {
+	if (!id) return;
+	// Remove da lista local imediatamente e marca no servidor
+	ULTIMA_LISTA = ULTIMA_LISTA.filter(function (v) {
+		if (v && v.agrupado) return true;
+		return String(v.id) !== String(id);
+	});
+
 	$.get(path + 'controleCozinha/concluido', {
 		id: id,
 		ehDelivery: ehDelivery ? 1 : 0
-	}).done(function () {
-		ULTIMO_ITEM = { id: id, ehDelivery: ehDelivery ? 1 : 0 };
-		$('#item-card-' + id).fadeOut(150, function () {
-			$(this).remove();
+	})
+		.done(function () {
+			ULTIMO_ITEM = { id: id, ehDelivery: ehDelivery ? 1 : 0 };
+			$('#item-card-' + id).fadeOut(150, function () {
+				$(this).remove();
+				atualizarContadores();
+			});
+		})
+		.fail(function (err) {
+			console.log(err);
 		});
-		setTimeout(function () {
-			buscar(function (res) { if (res !== false) montaHtml(res); });
-		}, 300);
-	}).fail(function (err) {
-		console.log(err);
-		alert('Erro ao marcar como pronto');
-	});
 }
 
-function prontoPedido(pedidoId, tipo, itemIds) {
-	tipo = tipo || 'delivery';
-	itemIds = itemIds || '';
-	$.get(path + 'controleCozinha/concluidoPedido', {
-		pedido_id: pedidoId,
-		tipo: tipo,
-		ehDelivery: (tipo === 'delivery' ? 1 : 0),
-		item_ids: itemIds
-	}).done(function () {
-		ULTIMO_ITEM = { pedido_id: pedidoId, ehDelivery: (tipo === 'delivery' ? 1 : 0), tipo: tipo };
-		$('[id^="pedido-card-' + pedidoId + '"]').fadeOut(150, function () {
-			$(this).remove();
-		});
-		setTimeout(function () {
-			buscar(function (res) { if (res !== false) montaHtml(res); });
-		}, 300);
-	}).fail(function (err) {
-		console.log(err);
-		alert('Erro ao marcar pedido como pronto');
+function prontoPedido(pedidoId) {
+	if (!pedidoId) return;
+	ULTIMA_LISTA = ULTIMA_LISTA.filter(function (v) {
+		return !(v && v.agrupado && String(v.pedido_id) === String(pedidoId));
 	});
+
+	$.get(path + 'controleCozinha/concluidoPedido', { pedido_id: pedidoId })
+		.done(function () {
+			ULTIMO_ITEM = { pedido_id: pedidoId, ehDelivery: 1 };
+			$('#pedido-card-' + pedidoId).fadeOut(150, function () {
+				$(this).remove();
+				atualizarContadores();
+			});
+		})
+		.fail(function (err) {
+			console.log(err);
+		});
 }
 
 function desfazerUltimo() {
@@ -289,14 +110,202 @@ function desfazerUltimo() {
 	$.get(path + 'controleCozinha/desfazer', ULTIMO_ITEM)
 		.done(function () {
 			ULTIMO_ITEM = null;
-			buscar(function (res) { if (res !== false) montaHtml(res); });
+			POLLS_VAZIOS = 0;
+			buscar(function (res) {
+				if (res !== false) montaHtml(res);
+			});
 		})
 		.fail(function (err) {
 			console.log(err);
-			alert('Erro ao desfazer');
+			alert('Erro ao desfazer.');
 		});
 }
 
+function montaHtml(obj) {
+
+if (!document.getElementById('css-prioritario')) {
+	var st = document.createElement('style');
+	st.id = 'css-prioritario';
+	st.innerHTML = '.item-card.pedido-prioritario{border:2.5px solid #F64E60 !important;box-shadow:0 0 0 3px rgba(246,78,96,.18),0 4px 12px rgba(246,78,96,.12) !important;} .item-card.pedido-prioritario .item-header{background:#FFE2E5 !important;color:#F64E60 !important;font-weight:800;}';
+	document.head.appendChild(st);
+}
+
+	var html = '';
+	var contDelivery = 0;
+	var contComanda = 0;
+
+	if (!obj || !obj.length) {
+		$('#itens').html('');
+		$('#contDelivery').html(0);
+		$('#contComanda').html(0);
+		$('#sem-itens').show();
+		return;
+	}
+
+	$('#sem-itens').hide();
+
+	obj.forEach(function (v) {
+		if (!v) return;
+
+		// Pedido delivery AGRUPADO
+		if (v.agrupado == 1 || v.agrupado === true || v.agrupado === '1') {
+			if (v.tipo === 'comanda') { contComanda++; } else { contDelivery++; }
+			html += criaDivPedido(v);
+			return;
+		}
+
+		var isDelivery = (v.comanda === null || v.comanda === undefined || v.comanda === '' || v.eh_delivery == 1);
+		if (isDelivery) contDelivery++;
+		else contComanda++;
+
+		var nome = '';
+		if (v.nome_produto) {
+			nome = v.nome_produto;
+		} else if (v.produto) {
+			nome = v.produto.nome || '';
+			if (!nome && v.produto.produto) nome = v.produto.produto.nome || '';
+		}
+
+		window.__itemPrioritario = (v.prioritario == 1 || v.prioritario === true || v.prioritario === "1");
+		html += criaDivItem(
+			isDelivery ? null : v.comanda,
+			nome,
+			v.quantidade,
+			v.data,
+			v.id,
+			v.adicionais || '',
+			v.saboresPizza || '',
+			v.tamanhoPizza || false,
+			v.pedido_id,
+			v.observacao,
+			v.cor,
+			v.mesa
+		);
+	});
+
+	$('#contDelivery').html(contDelivery);
+	$('#contComanda').html(contComanda);
+	$('#itens').html(html);
+	$('.progresso').css('display', 'none');
+}
+
 function atualizarContadores() {
-	// mantido por compatibilidade
+	var delivery = 0;
+	var comanda = 0;
+	$('.item-card').each(function () {
+		if ($(this).data('tipo') === 'delivery') delivery++;
+		else comanda++;
+	});
+	$('#contDelivery').html(delivery);
+	$('#contComanda').html(comanda);
+	if (delivery + comanda === 0) $('#sem-itens').show();
+}
+
+function criaDivItem(comanda, nome, quantidade, data, item_id, adicionais,
+	saboresPizza, tamanhoPizza, pedidoId, obs, cor, mesa) {
+
+	var tipo = comanda != null ? 'COMANDA' : 'DELIVERY #' + pedidoId;
+	var tipoData = comanda != null ? 'comanda' : 'delivery';
+	var corClass = 'cor-white';
+	if (cor === 'yellow') corClass = 'cor-yellow';
+	if (cor === 'red') corClass = 'cor-red';
+
+	var html = '<div class="col-6 col-sm-4 col-md-3 col-xl-2" id="item-card-' + item_id + '">';
+	var priorClass = (window.__itemPrioritario ? ' pedido-prioritario' : '');
+	window.__itemPrioritario = false;
+	html += '<div class="item-card ' + corClass + priorClass + '" data-tipo="' + tipoData + '">';
+	html += '<div class="item-header">' + tipo;
+	if (comanda != null) html += ' <strong class="text-success">' + comanda + '</strong>';
+	if (mesa) html += ' | <span class="text-info">' + mesa + '</span>';
+	html += '</div><div class="item-body">';
+	html += '<h6 style="font-size:10px;color:#B5B5C3;margin-bottom:4px;">' + (data || '') + '</h6>';
+	html += '<h6>Item: <strong>' + (nome || '') + '</strong>';
+	if (tamanhoPizza) html += ' <span class="badge badge-danger" style="font-size:9px;">' + tamanhoPizza + '</span>';
+	html += '</h6>';
+	if (saboresPizza) html += '<h6>Sabores: <strong>' + saboresPizza + '</strong></h6>';
+	html += '<h6>Qtd: <strong style="font-size:14px;">' + quantidade + '</strong></h6>';
+	if (adicionais) html += '<h6>Adic: <strong>' + adicionais + '</strong></h6>';
+	if (obs && obs !== 'null') html += '<h6>Obs: <strong class="text-danger">' + obs + '</strong></h6>';
+	html += '</div><div class="item-footer">';
+	html += '<a href="javascript:void(0)" onclick="pronto(' + item_id + ', ' + (comanda == null ? 'true' : 'false') + ');return false;" class="btn btn-success btn-block">';
+	html += '<i class="la la-check"></i> PEDIDO PRONTO</a></div></div></div>';
+	return html;
+}
+
+function criaDivPedido(pedido) {
+	var corClass = 'cor-white';
+	if (pedido.cor === 'yellow') corClass = 'cor-yellow';
+	if (pedido.cor === 'red') corClass = 'cor-red';
+
+	var isComanda = (pedido.tipo === 'comanda');
+	var cardId = isComanda ? ('lote-card-' + (pedido.lote_token || pedido.pedido_id)) : ('pedido-card-' + pedido.pedido_id);
+	var tipoData = isComanda ? 'comanda' : 'delivery';
+
+	var html = '<div class="col-6 col-sm-4 col-md-3 col-xl-2" id="' + cardId + '">';
+	var priorClass = (pedido.prioritario == 1 || pedido.prioritario === true || pedido.prioritario === '1') ? ' pedido-prioritario' : '';
+	html += '<div class="item-card ' + corClass + priorClass + '" data-tipo="' + tipoData + '">';
+
+	html += '<div class="item-header">';
+	if (isComanda) {
+		html += 'COMANDA <strong>' + (pedido.comanda || '') + '</strong>';
+		if (pedido.mesa) html += ' · Mesa ' + pedido.mesa;
+	} else {
+		html += 'DELIVERY #' + pedido.pedido_id;
+		if (pedido.cliente) html += '<br><span style="font-size:11px;">' + pedido.cliente + '</span>';
+	}
+	html += '</div>';
+
+	html += '<div class="item-body">';
+	html += '<h6 style="font-size:10px;color:#B5B5C3;margin-bottom:6px;">' + (pedido.data || '') + '</h6>';
+
+	if (pedido.itens && pedido.itens.length) {
+		pedido.itens.forEach(function (item) {
+			var isRef = (item.eh_reforco == 1 || item.eh_reforco === true || item.eh_reforco === '1');
+			// Item novo (mesmo lote, dentro do prazo): contorno laranja + negrito SO no nome do produto
+			var nomeStyle = isRef
+				? 'margin:0;font-weight:800;color:#181C32;-webkit-text-stroke:0.35px #FFA800;text-shadow:0 0 1px #FFA800,1px 0 0 #FFA800,-1px 0 0 #FFA800,0 1px 0 #FFA800,0 -1px 0 #FFA800;'
+				: 'margin:0;font-weight:400;';
+			html += '<div style="border-bottom:1px solid #eee;padding:4px 0;margin-bottom:4px;">';
+			html += '<h6 style="' + nomeStyle + '"><strong>' + item.quantidade + 'x</strong> ' + item.nome;
+			if (item.tamanhoPizza) html += ' <span class="badge badge-danger" style="font-size:9px;">' + item.tamanhoPizza + '</span>';
+			html += '</h6>';
+			if (item.saboresPizza) html += '<h6 style="margin:0;font-size:11px;">Sabores: ' + item.saboresPizza + '</h6>';
+			if (item.adicionais) html += '<h6 style="margin:0;font-size:11px;">Adic: ' + item.adicionais + '</h6>';
+			if (item.observacao && item.observacao !== 'null') {
+				html += '<h6 style="margin:0;font-size:11px;" class="text-danger">Obs: ' + item.observacao + '</h6>';
+			}
+			html += '</div>';
+		});
+	}
+
+	if (pedido.observacao && pedido.observacao !== '') {
+		html += '<h6 class="text-danger">Obs pedido: <strong>' + pedido.observacao + '</strong></h6>';
+	}
+
+	html += '</div>';
+	html += '<div class="item-footer">';
+	if (isComanda) {
+		html += '<a href="javascript:void(0)" onclick="prontoLote(\'' + (pedido.lote_token || '') + '\');return false;" class="btn btn-success btn-block">';
+		html += '<i class="la la-check"></i> PEDIDO PRONTO</a>';
+	} else {
+		html += '<a href="javascript:void(0)" onclick="prontoPedido(' + pedido.pedido_id + ');return false;" class="btn btn-success btn-block">';
+		html += '<i class="la la-check"></i> PEDIDO PRONTO</a>';
+	}
+	html += '</div></div></div>';
+	return html;
+}
+
+function prontoLote(loteToken) {
+	if (!loteToken) return;
+	$.get(path + 'controleCozinha/concluidoLote', { lote_token: loteToken })
+		.done(function () {
+			ULTIMO_ITEM = { lote_token: loteToken };
+			var el = document.getElementById('lote-card-' + loteToken);
+			if (el) {
+				$(el).fadeOut(150, function () { $(this).remove(); atualizarContadores(); });
+			} else {
+				buscar(function (res) { if (res != false) montaHtml(res); });
+			}
+		})
+		.fail(function (err) { console.log(err); });
 }

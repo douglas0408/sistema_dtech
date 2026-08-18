@@ -1,227 +1,156 @@
 @extends('default.layout')
 @section('content')
 
-<div class="card card-custom gutter-b">
-	<div class="card-body">
-		<div class="">
+<style>
+.pd-wrap { max-width: 1200px; margin: 0 auto; }
+.pd-header {
+	display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+	gap: 12px; margin-bottom: 18px;
+}
+.pd-header h3 {
+	margin: 0; font-size: 20px; font-weight: 800; text-transform: uppercase; color: #181C32;
+}
+.pd-header .sub { font-size: 13px; color: #7E8299; }
+.pd-search {
+	background: #fff; border: 1px solid #E4E8F0; border-radius: 12px;
+	padding: 14px 16px; margin-bottom: 16px;
+}
+.pd-card {
+	background: #fff; border: 1px solid #E4E8F0; border-radius: 14px;
+	padding: 14px; height: 100%; display: flex; flex-direction: column;
+	transition: box-shadow .15s ease, border-color .15s ease;
+}
+.pd-card:hover { border-color: #3699FF; box-shadow: 0 6px 18px rgba(54,153,255,.12); }
+.pd-card .thumb {
+	width: 100%; height: 120px; border-radius: 10px; object-fit: cover;
+	background: #F3F6F9; margin-bottom: 10px;
+}
+.pd-card .nome {
+	font-size: 14px; font-weight: 700; color: #181C32; line-height: 1.3;
+	min-height: 36px; margin-bottom: 6px;
+}
+.pd-card .info { font-size: 12px; color: #7E8299; margin-bottom: 10px; flex: 1; }
+.pd-card .info b { color: #3F4254; }
+.pd-card .acoes {
+	display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 8px;
+	border-top: 1px solid #F3F6F9;
+}
+.pd-card .acoes .btn {
+	font-size: 11px; font-weight: 700; border-radius: 8px; padding: 4px 8px;
+}
+.pd-badge {
+	display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px;
+	border-radius: 6px; margin-right: 4px; margin-top: 4px;
+}
+.pd-badge-ok { background: #E8FFF3; color: #1BC5BD; }
+.pd-badge-off { background: #F3F6F9; color: #7E8299; }
+.pd-badge-star { background: #FFF4DE; color: #FFA800; }
+.pd-badge-pizza { background: #EEE5FF; color: #8950FC; }
+</style>
 
-			<div class="col-sm-12 col-lg-4 col-md-6 col-xl-4">
+<div class="pd-wrap">
 
-				<a href="/deliveryProduto/new" class="btn btn-lg btn-success">
-					<i class="fa fa-plus"></i>Novo Produto de Delivery
-				</a>
-			</div>
+	<div class="pd-header">
+		<div>
+			<h3>Produtos Delivery</h3>
+			<span class="sub">Total: <strong>{{ is_countable($produtos) ? count($produtos) : 0 }}</strong> registro(s)</span>
 		</div>
-		<br>
-		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
-			<br>
-			<h4>Lista de Produtos de Delivery</h4>
-			<label>Numero de registros: <strong class="text-info">{{sizeof($produtos)}}</strong></label>					
+		<a href="/deliveryProduto/new" class="btn btn-success font-weight-bold">
+			<i class="la la-plus"></i> Novo Produto
+		</a>
+	</div>
 
-			<form method="get" action="/deliveryProduto/pesquisa">
-				<div class="row align-items-center">
-					<div class="col-lg-5 col-xl-5">
-						<div class="row align-items-center">
-							<div class="col-md-12 my-2 my-md-0">
-								<div class="input-icon">
-									<input type="text" name="pesquisa" class="form-control" value="{{{isset($pesquisa) ? $pesquisa : ''}}}"
-									placeholder="Produto..." id="kt_datatable_search_query">
-									<span>
-										<i class="fa fa-search"></i>
-									</span>
-								</div>
-							</div>
-
-						</div>
-					</div>
-					<div class="col-lg-2 col-xl-2 mt-2 mt-lg-0">
-						<button type="submit" class="btn btn-light-primary px-6 font-weight-bold">Buscar</button>
-					</div>
-				</div>
-				<br>
-			</form>
-			<div class="row">
-
-				@foreach($produtos as $p)
-
-
-				<div class="col-xl-4 col-lg-6 col-md-6 col-sm-6">
-					<!--begin::Card-->
-					<div class="card card-custom gutter-b card-stretch">
-						<!--begin::Body-->
-						<div class="card-body pt-4">
-							<!--begin::Toolbar-->
-							<div class="d-flex justify-content-end">
-								<div class="dropdown dropdown-inline" data-toggle="tooltip" title="" data-placement="left" >
-									<a href="#" class="btn btn-clean btn-hover-light-primary btn-sm btn-icon" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-										<i class="fa fa-ellipsis-h"></i>
-									</a>
-									<div class="dropdown-menu dropdown-menu-md dropdown-menu-right">
-										<!--begin::Navigation-->
-										<ul class="navi navi-hover">
-											<li class="navi-header font-weight-bold py-4">
-												<span class="font-size-lg">Ações:</span>
-												
-											</li>
-											<li class="navi-separator mb-3 opacity-70"></li>
-
-											<li class="navi-item">
-												<a href="/deliveryProduto/edit/{{ $p->id }}" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-primary">Editar</span>
-													</span>
-												</a>
-											</li>
-											<li class="navi-item">
-												<a onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/deliveryProduto/delete/{{ $p->id }}" }else{return false} })' href="#!" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-danger">Remover</span>
-													</span>
-												</a>
-											</li>
-											<li class="navi-item">
-												<a href="/deliveryProduto/push/{{ $p->id }}" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-info">Criar Push</span>
-													</span>
-												</a>
-											</li>
-
-											<li class="navi-item">
-												<a href="/deliveryProduto/galeria/{{ $p->id }}" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-success">Galeria</span>
-													</span>
-												</a>
-											</li>
-
-											<li class="navi-item">
-												<a href="/deliveryProduto/adicionais/{{ $p->id }}" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-warning">Adicionais</span>
-													</span>
-												</a>
-											</li>
-
-											@if($p->produto->composto)
-											<li class="navi-item">
-												<a href="/deliveryProduto/receita/{{ $p->id }}" class="navi-link">
-													<span class="navi-text">
-														<span class="label label-xl label-inline label-light-warning">Receita</span>
-													</span>
-												</a>
-											</li>
-											
-											@endif
-										</ul>
-										<!--end::Navigation-->
-									</div>
-								</div>
-							</div>
-							<!--end::Toolbar-->
-							<!--begin::User-->
-							<div class="d-flex align-items-end mb-7">
-								<!--begin::Pic-->
-								<div class="d-flex align-items-center">
-									<!--begin::Pic-->
-									<div class="flex-shrink-0 mr-4 mt-lg-0 mt-3">
-										<div class="symbol symbol-circle symbol-lg-75">
-
-											@if(sizeof($p->galeria) > 0)
-											<img src="/imagens_produtos/{{$p->galeria[0]->path}}" alt="image">
-											@else
-											<img src="/imgs/no_image.png" alt="image">
-											@endif
-										</div>
-										<div class="symbol symbol-lg-75 symbol-circle symbol-primary d-none">
-											<span class="font-size-h3 font-weight-boldest">JM</span>
-										</div>
-									</div>
-									<!--end::Pic-->
-									<!--begin::Title-->
-									<div class="d-flex flex-column">
-										<a class="text-dark font-weight-bold text-hover-primary font-size-h4 mb-0">{{$p->id}} - {{$p->produto->nome}}</a>
-
-									</div>
-									<!--end::Title-->
-								</div>
-								<!--end::Title-->
-							</div>
-							<!--end::User-->
-							<!--begin::Desc-->
-
-							<div class="mb-7">
-								<div class="d-flex justify-content-between align-items-center">
-									<span class="text-dark-75 font-weight-bolder mr-2">Categoria:</span>
-									<a href="#" class="text-danger">{{$p->categoria->nome}}</a>
-								</div>
-								<div class="d-flex justify-content-between align-items-cente my-1">
-									<span class="text-dark-75 font-weight-bolder mr-2">Valor:</span>
-									<a href="#" class="text-danger">
-										@if(sizeof($p->pizza) > 0)
-										<label>
-											@foreach($p->pizza as $key => $pz)
-											{{$pz->valor}} {{$key < count($p->pizza)-1 ? '|' : ''}}
-											@endforeach
-										</label>
-										@else
-										<label>R$ {{ $p->valor }}</label>
-										@endif
-									</a>
-								</div>
-								<div class="d-flex justify-content-between align-items-center">
-									<span class="text-dark-75 font-weight-bolder mr-2">Limite diário:</span>
-									<span class="text-danger">{{$p->limite_diario}}</span>
-								</div>
-								<div class="d-flex justify-content-between align-items-center">
-									<span class="text-dark-75 font-weight-bolder mr-2">Total de imagens:</span>
-									<span class="text-danger">{{count($p->galeria)}}</span>
-								</div>
-								<div class="d-flex justify-content-between align-items-center">
-									<span class="text-dark-75 font-weight-bolder mr-2">Destaque:</span>
-									<span class="text-danger">
-										<div class="switch switch-outline switch-success">
-											<label class="">
-												<input onclick="alterarDestaque({{$p->id}})" @if($p->destaque) checked @endif value="true" name="status" class="red-text" type="checkbox">
-												<span class="lever"></span>
-											</label>
-										</div>
-									</span>
-								</div>
-
-								<div class="d-flex justify-content-between align-items-center">
-									<span class="text-dark-75 font-weight-bolder mr-2">Ativo no delivery:</span>
-									<span class="text-danger">
-										<div class="switch switch-outline switch-info">
-											<label class="">
-												<input onclick="alterarStatus({{$p->id}})" @if($p->status) checked @endif value="true" name="status" class="red-text" type="checkbox">
-												<span class="lever"></span>
-											</label>
-										</div>
-									</span>
-								</div>
-							</div>
-
-							<!--end::Info-->
-							<a onclick='swal("", "{{$p->descricao}}", "info")' class="btn btn-block btn-sm btn-light-info font-weight-bolder text-uppercase py-4">Descrição</a>
-							<a onclick='swal("", "{{$p->ingredientes}}", "info")' class="btn btn-block btn-sm btn-light-primary font-weight-bolder text-uppercase py-4">Ingredientes</a>
-						</div>
-						<!--end::Body-->
-					</div>
-					<!--end::Card-->
-				</div>
-
-				@endforeach
+	<div class="pd-search">
+		<form method="get" action="/deliveryProduto/pesquisa" class="row align-items-end">
+			<div class="col-md-8 mb-2 mb-md-0">
+				<label class="font-weight-bold" style="font-size:12px;">Buscar produto</label>
+				<input type="text" name="pesquisa" class="form-control"
+					value="{{ isset($pesquisa) ? $pesquisa : '' }}"
+					placeholder="Nome do produto...">
 			</div>
-			<div class="d-flex justify-content-between align-items-center flex-wrap">
-				<div class="d-flex flex-wrap py-2 mr-3">
-					@if(isset($links))
-					{{$produtos->links()}}
+			<div class="col-md-4">
+				<button type="submit" class="btn btn-light-primary font-weight-bold btn-block">
+					<i class="la la-search"></i> Buscar
+				</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="row">
+		@forelse($produtos as $p)
+		@php
+			$nome = $p->produto->nome ?? ($p->nome ?? 'Produto');
+			$isPizza = isset($p->pizza) && count($p->pizza) > 0;
+			$temGaleria = isset($p->galeria) && count($p->galeria) > 0;
+			$img = $temGaleria ? '/imagens_produtos/'.$p->galeria[0]->path : '/imgs/no_image.png';
+		@endphp
+		<div class="col-sm-12 col-md-6 col-xl-3 mb-4">
+			<div class="pd-card">
+				<img src="{{ $img }}" alt="" class="thumb" onerror="this.src='/imgs/no_image.png'">
+
+				<div class="nome">{{ $nome }}</div>
+
+				<div class="info">
+					@if($isPizza)
+						<div>
+							<b>Valores (pizza):</b>
+							@foreach($p->pizza as $key => $pz)
+								R$ {{ number_format($pz->valor ?? 0, 2, ',', '.') }}{{ $key < count($p->pizza)-1 ? ' | ' : '' }}
+							@endforeach
+						</div>
+						<span class="pd-badge pd-badge-pizza">Pizza</span>
+					@else
+						<div><b>Valor:</b> R$ {{ number_format($p->valor ?? 0, 2, ',', '.') }}</div>
+					@endif
+
+					@if(isset($p->categoria) && $p->categoria)
+						<div><b>Categoria:</b> {{ $p->categoria->nome ?? '--' }}</div>
+					@endif
+
+					@if(!empty($p->status))
+						<span class="pd-badge pd-badge-ok">Ativo</span>
+					@else
+						<span class="pd-badge pd-badge-off">Inativo</span>
+					@endif
+
+					@if(!empty($p->destaque))
+						<span class="pd-badge pd-badge-star">Destaque</span>
 					@endif
 				</div>
+
+				<div class="acoes">
+					<a href="/deliveryProduto/edit/{{ $p->id }}" class="btn btn-sm btn-primary" title="Editar">
+						<i class="la la-edit"></i> Editar
+					</a>
+					<a href="/deliveryProduto/push/{{ $p->id }}" class="btn btn-sm btn-info" title="Criar Push">
+						<i class="la la-bell"></i> Push
+					</a>
+					<a href="/deliveryProduto/galeria/{{ $p->id }}" class="btn btn-sm btn-success" title="Imagens">
+						<i class="la la-image"></i> Imagens
+					</a>
+					<a href="/deliveryProduto/adicionais/{{ $p->id }}" class="btn btn-sm btn-warning" title="Adicionais">
+						<i class="la la-plus-circle"></i> Adicionais
+					</a>
+					<a href="#!" class="btn btn-sm btn-danger" title="Remover"
+						onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim)=>{if(sim){location.href="/deliveryProduto/delete/{{ $p->id }}"}})'>
+						<i class="la la-trash"></i> Remover
+					</a>
+				</div>
 			</div>
 		</div>
+		@empty
+		<div class="col-12">
+			<div class="alert alert-light text-center">Nenhum produto delivery cadastrado.</div>
+		</div>
+		@endforelse
 	</div>
+
+	@if(isset($links) && method_exists($produtos, 'links'))
+	<div class="d-flex justify-content-center mt-2 mb-4">
+		{{ $produtos->links() }}
+	</div>
+	@endif
+
 </div>
 
-@endsection	
+@endsection

@@ -215,7 +215,7 @@
 							</span>
 						</div>
 					</div>
-					<div class="form-group validated col-sm-4 col-lg-4">
+					<div class="form-group validated col-sm-6 col-lg-6">
 						<label>Separar Cozinha / Delivery</label>
 						<div>
 							<span class="switch switch-outline switch-success">
@@ -229,25 +229,58 @@
 							</small>
 						</div>
 					</div>
-					<div class="form-group validated col-sm-4 col-lg-4">
-						<label>Pedido inteiro na produção</label>
-						<div>
-							<span class="switch switch-outline switch-primary">
-								<label>
-									<input @if(isset($config->pedido_inteiro_producao) && $config->pedido_inteiro_producao) checked @endisset value="true" name="pedido_inteiro_producao" type="checkbox">
-									<span></span>
+				</div>
+
+				<div class="row mt-3">
+					<div class="form-group validated col-12">
+						<label style="font-weight:700;">Modo de controle dos pedidos</label>
+						<small class="form-text text-muted mb-2 d-block">
+							Define como a produção opera com os pedidos de delivery.
+						</small>
+						<div class="row">
+							<div class="col-md-6 mb-2">
+								<label class="d-block p-3" style="border:1.5px solid #E4E6EF;border-radius:10px;cursor:pointer;height:100%;background:#Fafbfc;">
+									<input type="radio" name="modo_controle_pedido" value="tela"
+										@if(!isset($config) || empty($config->modo_controle_pedido) || $config->modo_controle_pedido == 'tela') checked @endif>
+									<strong>Controle em tela</strong>
+									<br><small class="text-muted">Ao aprovar, itens ficam <b>Pendente</b> na cozinha até concluir. Controle pela tela de produção.</small>
 								</label>
-							</span>
-							<small class="form-text text-muted">
-								Se ativo, itens da comanda só vão para produção após confirmar o pedido inteiro.
-							</small>
+							</div>
+							<div class="col-md-6 mb-2">
+								<label class="d-block p-3" style="border:1.5px solid #E4E6EF;border-radius:10px;cursor:pointer;height:100%;background:#Fafbfc;">
+									<input type="radio" name="modo_controle_pedido" value="impressao"
+										@if(isset($config) && $config->modo_controle_pedido == 'impressao') checked @endif>
+									<strong>Controle por impressão</strong>
+									<br><small class="text-muted">Ao aprovar/finalizar, gera o impresso. O controle é pelo papel — a tela de produção do delivery não é usada.</small>
+								</label>
+							</div>
 						</div>
 					</div>
 				</div>
+
 			</div>
 
 			{{-- POLÍTICA E LOGO --}}
 			<div class="section-card">
+				
+			{{-- Gestão no PDV --}}
+			<div class="section-card">
+				<div class="section-title">Gestão de pedidos no PDV</div>
+				<div class="row">
+					<div class="form-group col-12">
+						<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:700;">
+							<input type="checkbox" name="gestao_delivery_pdv" value="1"
+								@if(isset($config) && !empty($config->gestao_delivery_pdv)) checked @endif
+								style="margin-top:4px;">
+							<span>
+								Permitir gestão minimalista de pedidos Delivery no PDV
+								<br><small class="text-muted" style="font-weight:600;">Quando ativo, o caixa vê um painel no PDV para aprovar, reprovar, finalizar ou recusar pedidos sem sair da tela de venda.</small>
+							</span>
+						</label>
+					</div>
+				</div>
+			</div>
+
 				<div class="section-title">Política e Logo</div>
 				<div class="row">
 					<div class="form-group validated col-sm-8 col-lg-8">

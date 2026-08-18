@@ -298,21 +298,13 @@
 						href="#!"
 					@endif>
 
-										<div class="img-wrap">
+					<div class="img-wrap">
 						@if(count($p->galeria) > 0)
 						<img src="/imagens_produtos/{{ $p->galeria[0]->path }}"
 							alt="{{ $p->produto->nome }}"
-							loading="lazy"
-							onerror="deliveryImgFail(this)">
-						<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;">
-							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
-						</div>
+							loading="lazy">
 						@else
-						<div class="delivery-no-photo">
-							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
-						</div>
+						<img src="/imagens/sem-imagem.png" alt="Sem imagem" loading="lazy">
 						@endif
 					</div>
 
@@ -348,18 +340,7 @@
 				<div class="cat-card">
 					<div class="img-wrap">
 						<a href="/cardapio/{{ $c->id }}">
-							@if(!empty($c->path))
-							<img loading="lazy" src="/imagens_categorias/{{ $c->path }}" alt="{{ $c->nome }}" style="width:100%;height:100%;object-fit:cover;" onerror="deliveryImgFail(this)">
-							<div class="delivery-no-photo delivery-no-photo-fail" style="display:none;">
-							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-							<span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>
-						</div>
-							@else
-							<div class="delivery-no-photo">
-								<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-								<span class="delivery-no-photo-text">CATEGORIA SEM FOTO</span>
-							</div>
-							@endif
+							<img loading="lazy" src="/imagens_categorias/{{ $c->path }}" alt="{{ $c->nome }}">
 						</a>
 					</div>
 					<div class="body">

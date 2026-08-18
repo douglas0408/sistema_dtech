@@ -70,12 +70,16 @@ function adicionar(){
 		produto_id: produto_id,
 		adicionais: adicionais,
 		quantidade: quantidade,
-		observacao: observacao
+		observacao: observacao,
+		novo_pedido: (window.__NOVO_PEDIDO_FORCE ? 1 : 0)
 	})
 	.done(function(data) {
 
-		if(data == 'false'){
-			alert("Você está com um pedido pendente, aguarde o processamento");
+		if(data == 'false' || data === false){
+			(function(){
+			var msg = "Você está com um pedido pendente, deseja fazer um outro pedido?";
+			if(window.confirm(msg)){ window.__NOVO_PEDIDO_FORCE = 1; adicionar(); }
+		})();
 		}else{
 			sucesso();
 		}

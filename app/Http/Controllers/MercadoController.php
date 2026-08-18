@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+require_once __DIR__ . '/../../Helpers/EnvModulo.php';
+require_once __DIR__ . '/../../Helpers/ModuloBootstrap.php';
+
 use Illuminate\Http\Request;
 use App\Models\DeliveryConfig;
 use App\Models\MercadoConfig;
@@ -24,6 +27,11 @@ class MercadoController extends Controller
 
     protected $imagensRandom = [];
     public function __construct(){
+        if (function_exists('env_modulo_ativo') && env_modulo_ativo('DELIVERY_MERCADO')) {
+            try {
+                \App\Helpers\ModuloBootstrap::ensureMercado();
+            } catch (\Throwable $e) {}
+        }
         $categorias = CategoriaProdutoDelivery::all();
         if(sizeof($categorias) > 0){
             $temp = [];
@@ -36,27 +44,32 @@ class MercadoController extends Controller
 
     public function index(){
 
-        $deliveryLancheAtivo = getenv('DELIVERY');
-        $deliveryMercadoAtivo = getenv('DELIVERY_MERCADO');
+        $deliveryLancheAtivo = env_modulo('DELIVERY', '0');
+        $deliveryMercadoAtivo = env_modulo('DELIVERY_MERCADO', '0');
 
-        if($deliveryMercadoAtivo == 0 && $deliveryLancheAtivo == 1){
-            return redirect('/');
-        }else if($deliveryMercadoAtivo == 0 && $deliveryLancheAtivo == 0){
+        // Modulo mercado desligado
+        if (!env_modulo_ativo('DELIVERY_MERCADO')) {
+            if (env_modulo_ativo('DELIVERY')) {
+                return redirect('/cardapio');
+            }
             return redirect('/login');
         }
 
-        $config = DeliveryConfig::first();
-        if(!$config) return redirect('/login');
-        $mercadoConfig = MercadoConfig::first();
+        // Cria configs de teste se ainda nao existirem
+        $boot = \App\Helpers\ModuloBootstrap::ensureMercado();
+        $config = $boot['delivery'] ?? DeliveryConfig::first();
+        $mercadoConfig = $boot['mercado'] ?? MercadoConfig::first();
+
+        if (!$config || !$mercadoConfig) {
+            // ultimo recurso: ainda sem tabelas/permissoes
+            return response('Modulo Delivery Mercado ativo, mas nao foi possivel criar a configuracao automatica. Cadastre em /configMercado e /configDelivery.', 503);
+        }
+
         $categoriaBlocos = $this->categoriaBlocos();
         $itesMaisVendidosDaSemana = ItemPedidoDelivery::maisVendidosDaSemana();
 
         $produtos = $this->produtosDeliveryLimit();
         if($itesMaisVendidosDaSemana == null) $itesMaisVendidosDaSemana = [];
-
-        if($mercadoConfig == null){
-            return redirect('/login');
-        }
 
         $bannersTopo = BannerTopo::where('ativo', true)->get();
         $maisVendido = null;

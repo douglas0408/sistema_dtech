@@ -242,9 +242,7 @@ $('#maquineta').click(() => {
 $('#pagseguro').click(() => {
 	verificaBotaoFinalizarSemCartao();
 
-	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta' :  
-	$('#dinheiro').is(':checked') ? 'dinheiro' : $('#pagseguro').is(':checked') ?
-	'pagseguro' : '';
+	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta' : ($('#dinheiro').is(':checked') ? 'dinheiro' : ($('#cartao_mp').is(':checked') ? 'cartao' : ($('#pix_mp').is(':checked') ? 'pix' : ($('#pagseguro').is(':checked') ? 'pagseguro' : ''))));
 
 	let troco = $('#troco_para').val();
 	let telefone = $('#telefone').val();
@@ -342,13 +340,14 @@ function set_endereco(id){
 	
 	if(id == 'balcao'){
 		$('#endereco_select_balcao').css('background', '#81c784')
+		$('.card.med-blog').removeClass('selected-end')
+		$('#endereco_select_balcao').addClass('selected-end')
 		$('#acrescimo-entrega').css('display', 'none')
-		if(ENTREGA == true){
-			VALORENTREGA = 0;
-			$('#total').html("R$ "+parseFloat(TOTAL).toFixed(2))
-		}
-
-
+		$('#entrega-distante').css('display', 'none')
+		VALORENTREGA = 0;
+		ENTREGA = false;
+		ENTREGADISTANTE = false;
+		$('#total').html("R$ "+parseFloat(TOTAL).toFixed(2))
 	}else{
 		getValorEntrega((d) => {
 			let j = JSON.parse(d)
@@ -442,8 +441,9 @@ function set_endereco(id){
 			ENTREGA = true;
 		})
 
-		$('#endereco_select_balcao').css('background', '#fff')
-		$('#endereco_select_'+id).css('background', '#81c784')
+		$('#endereco_select_balcao').css('background', '#fff').removeClass('selected-end');
+		$('.card.med-blog').removeClass('selected-end');
+		$('#endereco_select_'+id).css('background', '#81c784').addClass('selected-end');
 		
 	}
 	enderecoSelecionado = id;
@@ -452,72 +452,69 @@ function set_endereco(id){
 
 
 $('#finalizar-venda').click(() => {
-	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta' :  
-	$('#dinheiro').is(':checked') ? 'dinheiro' : $('#pagseguro').is(':checked') ?
-	'pagseguro' : '';
+	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta'
+		: ($('#dinheiro').is(':checked') ? 'dinheiro'
+		: ($('#cartao_mp').is(':checked') ? 'cartao'
+		: ($('#pix_mp').is(':checked') ? 'pix'
+		: ($('#pagseguro').is(':checked') ? 'pagseguro' : ''))));
 
-	let troco = $('#troco_para').val();
-	let telefone = $('#telefone').val();
-	let cupom = $('#cupom').val();
-	let js = {
+	let troco = String($('#troco_para').val() || '');
+	let telefone = String($('#telefone').val() || '');
+	let cupom = String($('#cupom').val() || '');
+	let telDigits = telefone.replace(/\D/g, '');
+
+	let payload = {
 		forma_pagamento: formaPagamento,
-		troco: troco.replace(",", "."),
-		observacao: $('#observacao').val(),
+		troco: troco.replace(',', '.'),
+		observacao: $('#observacao').val() || '',
 		endereco_id: enderecoSelecionado,
 		pedido_id: $('#pedido_id').val(),
 		telefone: telefone,
 		desconto: DESCONTO,
 		valor_entrega: VALORENTREGA,
 		cupom: DESCONTO > 0 ? cupom : ''
-	}
+	};
 
 	if(!formaPagamento){
-		swal("Atenção!", "Por favor selecione a forma de pagamento!", "warning")
+		swal("Atenção!", "Por favor selecione a forma de pagamento!", "warning");
+		return;
 	}
-	else if(!enderecoSelecionado){
-		swal("Atenção!", "Por favor selecione a forma de entrega!", "warning")
+	if(!enderecoSelecionado){
+		swal("Atenção!", "Por favor selecione a forma de entrega (Balcão ou Endereço)!", "warning");
+		return;
 	}
-	else if(telefone.length <= 12){
-		swal("Atenção!", "Por favor informe um telefone de contato (11) 99999-9999", "warning")
-
+	if(telDigits.length < 10){
+		swal("Atenção!", "Por favor informe um telefone de contato com DDD", "warning");
+		return;
 	}
-
-	else if(formaPagamento == 'dinheiro' && troco.length == 0 || parseFloat(troco.replace(",", ".")) == 0){
-
-		swal("Atenção!", "Por favor insira o valor de troco para!", "warning")
+	if(formaPagamento == 'dinheiro' && troco.length > 0){
+		let trocoNum = parseFloat(troco.replace(',', '.'));
+		if(!isNaN(trocoNum) && trocoNum > 0 && trocoNum < TOTAL){
+			swal("Atenção!", "Se informar troco, o valor deve ser maior ou igual ao total do pedido!", "warning");
+			return;
+		}
 	}
-
-	else if(formaPagamento == 'dinheiro' && parseFloat(troco.replace(",", ".")) < TOTAL){
-		swal("Atenção!", "Valor do troco deve ser maior que o valor total do pedido!", "warning")
-
-
-		if(ENTREGA){
-			swal("Atenção!", 'Total com entrega: R$' + TOTAL.toFixed(2), "warning")
-
-		} else{
-			swal("Atenção!", 'Total: R$' + TOTAL.toFixed(2), "warning")
-		} 
+	if(formaPagamento == 'cartao' || formaPagamento == 'pix'){
+		return;
 	}
 
-	else{
-
-		let tk = $('#_token').val()
-
-		$.post(path+'carrinho/finalizarPedido', {_token : tk, data: js})
+	let tk = $('#_token').val();
+	$.post(path+'carrinho/finalizarPedido', {_token: tk, data: payload})
 		.done(function(data){
-			data = JSON.parse(data)
-
-			sucesso(data.id)
-
+			try{
+				if(typeof data === 'string') data = JSON.parse(data);
+			}catch(e){}
+			if(data && data.id){
+				sucesso(data.id);
+			}else{
+				swal("Erro", "Nao foi possivel finalizar o pedido. Tente novamente.", "error");
+			}
 		})
-		.fail( function(err) {
-			console.log(err)
-
+		.fail(function(err){
+			console.log(err);
+			swal("Erro", "Falha ao finalizar o pedido.", "error");
 		});
-
-	}
-
-})
+});
 
 function getValorEntrega(call){
 	$.get(path+'carrinho/configDelivery')
@@ -662,10 +659,34 @@ $('#btn-end-map').click(() => {
 	$('#form-endereco').css('display', 'block');
 })
 
-$('#novo-endereco').click(() => {
+$('#novo-endereco').click(function(e){
+	e.preventDefault();
+	var $gal = $('#gal2');
+	$gal.addClass('show-map');
+	$gal.css({display:'block', visibility:'visible', opacity:1, 'z-index':9999});
 	$('#info-mapa').css('display', 'block');
 	$('#form-endereco').css('display', 'none');
-})
+	// Garante mapa Google inicializado
+	try{
+		var latPadrao = (typeof LATITUDE_PADRAO !== 'undefined') ? LATITUDE_PADRAO : -27.36;
+		var lngPadrao = (typeof LONGITUDE_PADRAO !== 'undefined') ? LONGITUDE_PADRAO : -48.55;
+		if(navigator.geolocation){
+			navigator.geolocation.getCurrentPosition(function(pos){
+				if(typeof initMap === 'function'){
+					initMap(pos.coords.latitude, pos.coords.longitude);
+				}
+			}, function(){
+				if(typeof initMap === 'function'){ initMap(latPadrao, lngPadrao); }
+			}, {timeout:5000});
+		}else if(typeof initMap === 'function'){
+			initMap(latPadrao, lngPadrao);
+		}
+	}catch(err){ console.log('mapa', err); }
+	return false;
+});
+$(document).on('click', '#gal2 .close', function(){
+	$('#gal2').removeClass('show-map').css({display:'', visibility:'', opacity:''});
+});
 
 $('.fr').keyup(() => {
 	validaCamposNovoEndereco()
@@ -693,9 +714,7 @@ $('#finalizar-venda-cartao').click(() => {
 	getTokenCartao();
 	$('#icon-spin').css('display', 'inline-block')
 
-	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta' :  
-	$('#dinheiro').is(':checked') ? 'dinheiro' : $('#pagseguro').is(':checked') ?
-	'pagseguro' : '';
+	let formaPagamento = $('#maquineta').is(':checked') ? 'maquineta' : ($('#dinheiro').is(':checked') ? 'dinheiro' : ($('#cartao_mp').is(':checked') ? 'cartao' : ($('#pix_mp').is(':checked') ? 'pix' : ($('#pagseguro').is(':checked') ? 'pagseguro' : ''))));
 
 	let troco = $('#troco_para').val();
 	let telefone = $('#telefone').val();

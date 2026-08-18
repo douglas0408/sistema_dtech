@@ -1,0 +1,10 @@
+
+/* Botao imprimir na lista delivery do PDV */
+.pdv-deliv-item-acts{margin-top:6px;}
+.pdv-deliv-btn-print{
+	border:0;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;
+	background:#3F4254;color:#fff;cursor:pointer;line-height:1.2;
+}
+.pdv-deliv-btn-print:hover{background:#1a1a2e;}
+.pdv-deliv-btn-print:disabled{opacity:.6;cursor:wait;}
+.pdv-deliv-detail-box .acts .print{background:#3F4254;}

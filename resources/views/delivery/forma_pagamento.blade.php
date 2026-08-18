@@ -82,67 +82,149 @@
 	<!-- <input id="nome-cliente" type="hidden" value="{{$pedido->cliente->nome}} {{$pedido->cliente->sobre_nome}}" name=""> -->
 	<input type="hidden" id="email-cliente" value="{{$cliente->email}}">
 
-	<section class="blog_w3ls">
-		<div class="container">
-			<div class="title-section text-center mb-md-5 mb-4">
-				<h3 class="w3ls-title mb-3">Forma de Entrega</h3>
+	
+<style>
+.ent-wrap{max-width:820px;margin:0 auto 8px;}
+.ent-title{font-size:20px;font-weight:800;color:#1a1a2e;margin:0 0 6px;text-align:center;}
+.ent-sub{text-align:center;color:#7E8299;font-size:14px;margin:0 0 16px;font-weight:600;}
+.ent-ops{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+@media(max-width:575px){.ent-ops{grid-template-columns:1fr;}}
+.ent-op{border:2px solid #E4E8F0;border-radius:16px;padding:18px 14px;background:#fff;cursor:pointer;text-align:center;transition:.15s;user-select:none;}
+.ent-op:hover{border-color:#3699FF;}
+.ent-op.active{border-color:#0BB783;background:#E8FFF3;box-shadow:0 0 0 3px rgba(11,183,131,.18);}
+.ent-op .ico{font-size:28px;line-height:1;margin-bottom:8px;}
+.ent-op .ttl{font-weight:800;font-size:16px;color:#1a1a2e;margin:0;}
+.ent-op .desc{font-size:12px;color:#7E8299;font-weight:600;margin:4px 0 0;}
+.ent-badge{display:none;margin-top:8px;font-size:11px;font-weight:800;color:#0BB783;text-transform:uppercase;letter-spacing:.4px;}
+.ent-op.active .ent-badge{display:inline-block;}
+.ent-panel{display:none;margin-top:8px;}
+.ent-panel.show{display:block;}
+.addr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:14px;}
+.addr-card{border:1.5px solid #E4E8F0;border-radius:14px;padding:14px;background:#fff;cursor:pointer;transition:.15s;}
+.addr-card:hover{border-color:#3699FF;}
+.addr-card.active{border-color:#0BB783;background:#E8FFF3;box-shadow:0 0 0 2px rgba(11,183,131,.2);}
+.addr-card .rua{font-weight:800;font-size:14px;color:#1a1a2e;margin:0;}
+.addr-card .comp{font-size:13px;color:#5E6278;margin:4px 0 0;font-weight:600;}
+.addr-card .ref{font-size:12px;color:#A1A5B7;margin:4px 0 0;}
+.form-addr{border:1px solid #EEF1F6;border-radius:16px;padding:16px;background:#FBFCFD;margin-top:8px;}
+.form-addr h4{font-size:15px;font-weight:800;margin:0 0 12px;color:#1a1a2e;}
+.form-addr .fg{margin-bottom:10px;}
+.form-addr label{font-size:12px;font-weight:800;color:#7E8299;display:block;margin-bottom:4px;}
+.form-addr input,.form-addr select{width:100%;min-height:46px;border:1.5px solid #E4E8F0;border-radius:10px;padding:8px 12px;font-size:16px;font-weight:600;}
+.form-addr .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:575px){.form-addr .row2{grid-template-columns:1fr;}}
+.btn-salvar-end{width:100%;min-height:48px;border:none;border-radius:12px;font-weight:800;font-size:15px;background:linear-gradient(135deg,#3699FF,#2A7DE1);color:#fff;cursor:pointer;margin-top:6px;}
+.btn-salvar-end:disabled{opacity:.45;cursor:not-allowed;}
+.btn-map-toggle{width:100%;min-height:42px;border:1.5px dashed #B5B5C3;border-radius:10px;background:#fff;color:#5E6278;font-weight:700;font-size:13px;cursor:pointer;margin:8px 0;}
+.map-box{display:none;margin-top:8px;}
+.map-box.show{display:block;}
+#map{width:100%;height:260px;border-radius:12px;background:#e9ecef;}
+.ent-hint{font-size:12px;color:#A1A5B7;font-weight:600;margin-top:4px;}
+
+#cep-status{font-size:12px;font-weight:700;margin-top:6px;min-height:18px;}
+#cep-status.cep-ok{color:#0BB783;}
+#cep-status.cep-erro{color:#F64E60;}
+#cep-status.cep-load{color:#3699FF;}
+#cep.is-cep-ok{border-color:#0BB783 !important;box-shadow:0 0 0 3px rgba(11,183,131,.15);}
+#cep.is-cep-erro{border-color:#F64E60 !important;box-shadow:0 0 0 3px rgba(246,78,96,.12);}
+
+</style>
+
+<section class="blog_w3ls py-4">
+	<div class="container">
+		<div class="ent-wrap">
+			<h3 class="ent-title">Forma de Entrega</h3>
+			<p class="ent-sub">Escolha retirar no balcão ou receber no endereço</p>
+
+			<input type="hidden" id="lat_padrao" value="{{ getenv('LATITUDE_PADRAO') }}">
+			<input type="hidden" id="lng_padrao" value="{{ getenv('LONGITUDE_PADRAO') }}">
+			<input type="hidden" id="usar_bairros" value="{{ $usar_bairros }}">
+			<input type="hidden" id="cliente_id" value="{{ $cliente->id }}">
+			<input type="hidden" id="_token" value="{{ csrf_token() }}">
+			<input type="hidden" id="entrega_modo" value="">
+
+			<div class="ent-ops">
+				<div class="ent-op" id="op-balcao" role="button" tabindex="0">
+					<div class="ico">🏪</div>
+					<p class="ttl">Retirar no Balcão</p>
+					<p class="desc">Você busca o pedido no local</p>
+					<span class="ent-badge">Selecionado</span>
+				</div>
+				<div class="ent-op" id="op-entrega" role="button" tabindex="0">
+					<div class="ico">🛵</div>
+					<p class="ttl">Receber no Endereço</p>
+					<p class="desc">Delivery no local informado</p>
+					<span class="ent-badge">Selecionado</span>
+				</div>
+			</div>
+
+			<div class="ent-panel" id="panel-entrega" data-tem-endereco="{{ count($enderecos) > 0 ? 1 : 0 }}">
 				@if(count($enderecos) > 0)
-				<p>Seus Endereços Cadastrados</p>
+				<p style="font-weight:800;font-size:14px;margin:0 0 8px;">Seus endereços</p>
+				<div class="addr-list" id="lista-enderecos">
+					@foreach($enderecos as $e)
+					<div class="addr-card" data-id="{{ $e->id }}" id="endereco_select_{{ $e->id }}">
+						<p class="rua">{{ $e->rua }}, {{ $e->numero }}</p>
+						<p class="comp">{{ $e->bairroComValor() }}@if(!empty($e->cep)) · CEP {{ $e->cep }}@endif</p>
+						<p class="ref">Ref: {{ $e->referencia }}</p>
+					</div>
+					@endforeach
+				</div>
+				@else
+				<p class="text-warning" style="font-weight:700;">Você ainda não possui endereços cadastrados.</p>
 				@endif
-			</div>
-			<input type="hidden" id="lat_padrao" value="{{getenv('LATITUDE_PADRAO')}}">
-			<input type="hidden" id="lng_padrao" value="{{getenv('LONGITUDE_PADRAO')}}">
-			<input type="hidden" id="usar_bairros" value="{{$usar_bairros}}">
 
-
-			@if(count($enderecos) == 0)
-			<p style="margin-left: 10px;" class="text-warning">Você ainda não possui endereços cadastrados</p><br>
-
-			@endif
-
-			<h4 class="w3ls-title mb-4">Selecione o endereço de entrega:</h4>
-
-			<div class="row ends">
-
-				@foreach($enderecos as $e)
-
-				<div class="col-lg-4 col-md-6" onclick="set_endereco({{$e->id}})">
-
-					<div id="endereco_select_{{$e->id}}" class="card border-0 med-blog">
-
-						<div class="card-body border border-top-0">
-							<h5 class="blog-title card-title m-0">
-								{{$e->rua}}, {{$e->numero}}
-							</h5>
-							<h5>{{$e->bairro}}</h5>
-							<p>Referencia: {{$e->referencia}}</p>
+				<button type="button" class="btn-map-toggle" id="btn-add-endereco" style="margin-bottom:10px;">＋ Adicionar novo endereço</button>
+				<div class="form-addr" id="form-novo-endereco" style="display:none;">
+					<h4>Cadastrar endereço</h4>
+					<div class="fg">
+						<label for="cep">CEP <span style="color:#F64E60">*</span></label>
+						<input type="text" id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="postal-code">
+						<div id="cep-status"></div>
+					</div>
+					<div class="fg">
+						<label for="rua">Rua</label>
+						<input type="text" id="rua" class="fr" placeholder="Nome da rua" autocomplete="street-address">
+					</div>
+					<div class="row2">
+						<div class="fg">
+							<label for="numero">Número</label>
+							<input type="text" id="numero" class="fr" placeholder="Nº">
+						</div>
+						<div class="fg">
+							<label for="bairro">Bairro</label>
+							@if($usar_bairros == 1)
+							<select id="bairro" class="fr">
+								<option value="">Selecione o bairro...</option>
+								@foreach($bairros as $b)
+								<option value="id:{{ $b->id }}">{{ $b->nome }} - R$ {{ number_format($b->valor_entrega, 2, ',', '.') }}</option>
+								@endforeach
+							</select>
+							@else
+							<input type="text" id="bairro" class="fr" placeholder="Bairro">
+							@endif
 						</div>
 					</div>
-				</div>
-
-				@endforeach
-
-				<div class="col-lg-4 col-md-6" onclick="set_endereco('balcao')">
-					<div id="endereco_select_balcao" class="card border-0 med-blog">
-
-						<div class="card-body border border-top-0">
-							<h5 class="blog-title card-title m-0">
-								Retirar no Balcão
-							</h5>
-
-						</div>
+					<div class="fg">
+						<label for="referencia">Referência / complemento</label>
+						<input type="text" id="referencia" class="fr" placeholder="Apto, bloco, ponto de referência">
 					</div>
+
+					<button type="button" class="btn-map-toggle" id="toggle-mapa">📍 Ajustar no mapa (opcional)</button>
+					<div class="map-box" id="map-box">
+						<div id="map"></div>
+						<p class="ent-hint">Arraste o pino se quiser ajustar a localização.</p>
+					</div>
+
+					<input type="hidden" id="lat" value="">
+					<input type="hidden" id="lng" value="">
+
+					<button type="button" class="btn-salvar-end" id="salvar_endereco" disabled>Salvar endereço</button>
 				</div>
 			</div>
-			
-			<div class="container"><br>
-				<a href="#gal2" id="novo-endereco" class="btn btn-success btn-lg">Novo Endereço</a>
-
-			</div>
-
-
 		</div>
-	</section>
+	</div>
+</section>
 
 	<hr>
 
@@ -196,48 +278,144 @@
 			</div>
 			<div class="container">
 
-				<fieldset class="form-group">
-					<div class="row">
-						<div class="col-sm-12">
-							<div class="form-check">
+				
+<style>
+.pay-wrap{max-width:720px;margin:16px auto 0;}
+.pay-title{font-size:18px;font-weight:800;color:#1a1a2e;margin:0 0 12px;}
+.pay-options{display:grid;gap:10px;}
+.pay-card{
+	border:1.5px solid #E4E8F0;border-radius:14px;padding:14px 16px;background:#fff;
+	display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s;
+	position:relative;
+}
+.pay-card:hover{border-color:#3699FF;}
+.pay-card.active{border-color:#3699FF;box-shadow:0 0 0 3px rgba(54,153,255,.15);background:#F3F9FF;}
+/* Radio alinhado, sem sobrepor o texto */
+.pay-card input[type="radio"]{
+	position:static !important;
+	width:20px !important;
+	height:20px !important;
+	min-width:20px;
+	margin:0 !important;
+	flex-shrink:0;
+	accent-color:#3699FF;
+	float:none !important;
+}
+.pay-card .form-check-input{
+	position:static !important;
+	margin-top:0 !important;
+	margin-left:0 !important;
+}
+.pay-card .lbl{flex:1;font-weight:800;font-size:15px;color:#1a1a2e;line-height:1.3;}
+.pay-card .tag{font-size:11px;font-weight:700;color:#7E8299;white-space:nowrap;}
+.pay-card img{width:40px;height:auto;flex-shrink:0;}
+.pay-extra{margin-top:10px;padding:12px;border-radius:12px;background:#F8F9FC;border:1px solid #EEF1F6;display:none;}
+.pay-extra label{font-size:12px;font-weight:700;color:#7E8299;display:block;margin-bottom:4px;}
+.pay-extra input,.pay-extra select{min-height:46px;border-radius:10px!important;font-size:16px!important;width:100%;}
+.btn-finalizar-modern{
+	width:100%;border:none;border-radius:14px;padding:16px;font-weight:800;font-size:17px;
+	background:linear-gradient(135deg,#0BB783,#0A9B6F);color:#fff;margin-top:14px;
+	box-shadow:0 8px 20px rgba(11,183,131,.3);cursor:pointer;
+}
+#mp-pix-box{text-align:center;display:none;margin-top:14px;padding:16px;border-radius:14px;background:#fff;border:1px solid #E4E8F0;}
+#mp-pix-box img{max-width:220px;margin:10px auto;display:block;}
+#mp-pix-code{word-break:break-all;font-size:12px;background:#F3F6F9;padding:10px;border-radius:8px;}
+.mp-card-fields{display:none;margin-top:10px;}
+.mp-card-fields .row-mp{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+@media(max-width:575px){.mp-card-fields .row-mp{grid-template-columns:1fr;}.pay-card .tag{display:none;}}
 
-								<input class="form-check-input" type="radio" name="gridRadios" id="maquineta" value="maquineta">
-								<label class="form-check-label" for="maquineta">
-									Maquina de cartão Crédito/Débito
-								</label>
-								<img width="40" src="/imgs/credit-card.png">
+/* Endereco / balcao cards clicaveis */
+.card.med-blog{cursor:pointer;transition:background .15s,box-shadow .15s;}
+.card.med-blog:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);}
+#endereco_select_balcao.selected-end,
+.card.med-blog.selected-end{background:#81c784 !important;}
 
-							</div>
-							<div class="form-check">
-								<input class="form-check-input" type="radio" name="gridRadios" id="dinheiro" value="dinheiro">
-								<label class="form-check-label" for="dinheiro">
-									Dinheiro
-								</label>
-								<img width="50" src="/imgs/100-real.png">
+/* Modal endereco mapa */
+#gal2.pop-overlay:target,
+#gal2.show-map{
+	display:block !important;
+	visibility:visible !important;
+	opacity:1 !important;
+	z-index:9999;
+}
+#map{width:100%;height:280px;background:#e9ecef;border-radius:10px;}
+</style>
 
-								<div id="div_do_troco" style="display: none" class="form-group">
-									<label class="mb-2">Valor Pago em Dinheiro (Gerar Troco)</label>
-									<div class="col-sm-3">
-										<input type="text" placeholder="Ex:  {{ $total%10 == 0 ? $total : ((int)($total/10) +1)*10}},00" class="form-control" id="troco_para">
+<div class="pay-wrap">
+	<p class="pay-title">Forma de pagamento</p>
+	<div class="pay-options">
+		<label class="pay-card" id="card-dinheiro" for="dinheiro">
+			<input type="radio" name="gridRadios" id="dinheiro" value="dinheiro">
+			<span class="lbl">1 · Dinheiro</span>
+			<span class="tag">Troco opcional</span>
+			<img src="/imgs/100-real.png" alt="Dinheiro">
+		</label>
+		<div class="pay-extra" id="div_do_troco">
+			<label for="troco_para">Troco para (opcional)</label>
+			<input type="text" class="form-control" id="troco_para" placeholder="Ex: {{ $total%10 == 0 ? $total : ((int)($total/10) +1)*10 }},00">
+			<small class="text-muted">Se nao precisar de troco, deixe em branco.</small>
+		</div>
 
-									</div>
-								</div>
-							</div>
+		<label class="pay-card" id="card-cartao" for="cartao_mp">
+			<input type="radio" name="gridRadios" id="cartao_mp" value="cartao">
+			<span class="lbl">2 · Cartao Credito/Debito</span>
+			<span class="tag">Mercado Pago</span>
+			<img src="/imgs/debit-card.png" alt="Cartao">
+		</label>
+		<div class="pay-extra mp-card-fields" id="div_cartao_mp">
+			<div class="form-group">
+				<label>Numero do cartao</label>
+				<input type="text" class="form-control" id="mp_card_number" maxlength="19" placeholder="ACCT-000003" autocomplete="cc-number">
+			</div>
+			<div class="row-mp">
+				<div class="form-group">
+					<label>Validade (MM/AA)</label>
+					<input type="text" class="form-control" id="mp_card_exp" maxlength="5" placeholder="12/28" autocomplete="cc-exp">
+				</div>
+				<div class="form-group">
+					<label>CVV</label>
+					<input type="text" class="form-control" id="mp_card_cvv" maxlength="4" placeholder="123" autocomplete="cc-csc">
+				</div>
+			</div>
+			<div class="form-group">
+				<label>Nome no cartao</label>
+				<input type="text" class="form-control" id="mp_card_name" placeholder="Como esta no cartao">
+			</div>
+			<div class="row-mp">
+				<div class="form-group">
+					<label>CPF do titular</label>
+					<input type="text" class="form-control" id="mp_doc_number" placeholder="000.000.000-00">
+				</div>
+				<div class="form-group">
+					<label>Parcelas</label>
+					<select class="form-control" id="mp_installments">
+						<option value="1">1x</option>
+					</select>
+				</div>
+			</div>
+		</div>
 
-							@if($pagseguroAtivado == true)
-							<div class="form-check">
-								<input class="form-check-input" type="radio" name="gridRadios" id="pagseguro" value="pagseguro">
-								<label class="form-check-label" for="debito">
-									Cartão de Crédito
-								</label>
-								<img width="40" src="/imgs/debit-card.png">
+		<label class="pay-card" id="card-pix" for="pix_mp">
+			<input type="radio" name="gridRadios" id="pix_mp" value="pix">
+			<span class="lbl">3 · Carteira Digital (PIX)</span>
+			<span class="tag">Mercado Pago</span>
+			<img src="/imgs/debit-card.png" alt="PIX" style="opacity:.85">
+		</label>
+	</div>
 
-							</div>
-							@endif
+	<input type="hidden" id="mp_public_key" value="{{ getenv('MERCADOPAGO_PUBLIC_KEY') }}">
+	<input type="hidden" id="mp_enabled" value="{{ (strlen(getenv('MERCADOPAGO_ACCESS_TOKEN') ?: '') > 10 && strlen(getenv('MERCADOPAGO_PUBLIC_KEY') ?: '') > 10) ? '1' : '0' }}">
 
-						</div>
-					</div>
-				</fieldset>
+	<div id="mp-pix-box">
+		<p style="font-weight:800;margin:0;">Pague com PIX</p>
+		<p class="text-muted" style="font-size:13px;">Escaneie o QR Code ou copie o codigo</p>
+		<img id="mp-pix-qr" src="" alt="QR Code PIX">
+		<div id="mp-pix-code"></div>
+		<button type="button" class="btn btn-outline-primary btn-sm mt-2" id="mp-copy-pix">Copiar codigo PIX</button>
+		<p class="mt-2" id="mp-pix-status" style="font-weight:700;color:#3699FF;">Aguardando pagamento...</p>
+	</div>
+</div>
+
 
 			</div>
 
@@ -247,73 +425,13 @@
 	<input type="hidden" id="pedido_id" value="{{$pedido->id}}">
 	<input type="hidden" id="total-init" value="{{$total}}">
 
-	<a href="#!" type="button" id="finalizar-venda" class="btn btn-success btn-lg btn-block">
-		<span class="fa fa-check mr-2"></span> FINALIZAR <strong id="total"></strong>
-	</a>
+	<button type="button" id="finalizar-venda" class="btn-finalizar-modern">
+		<span class="fa fa-check"></span> FINALIZAR <strong id="total"></strong>
+	</button>
 	<br>
 </div>
 
-<div id="gal2" class="pop-overlay">
-	<div id="endereco-modal" class="popup">
-
-		<div id="info-mapa">
-			<p>Deslize o pino até sua localização!</p>
-			<div id="map">	
-			</div>
-			<a style="color: #fff" id="btn-end-map" class="btn btn-success btn-block mb-4">Pronto</a>
-		</div>
-
-		<div id="form-endereco" style="display: none">
-			
-			<a style="color: #fff" id="abrir-mapa" class="btn btn-success btn-block mb-4">Abrir Mapa</a>
-
-
-
-			<input type="hidden" id="_token" value="{{ csrf_token() }}">
-			<input type="hidden" id="cliente_id" value="{{$cliente->id}}">
-			
-			<div class="form-group">
-				<label>Rua</label>
-				<input type="text" class="form-control fr" id="rua" placeholder="" required="">
-			</div>
-
-			<div class="form-group">
-				<label class="mb-2">Número</label>
-				<input type="text" class="form-control fr" id="numero" required="true">
-			</div>
-
-
-			@if($usar_bairros == 1)
-
-			<div class="form-group">
-				<label class="mb-2">Bairro</label>
-				<select id="bairro" class="form-control">
-					<option value="" disabled selected hidden>Selecione o bairro...</option>
-					@foreach($bairros as $b)
-					<option value="id:{{$b->id}}">{{$b->nome}} - R$ {{number_format($b->valor_entrega, 2)}}</option>
-					@endforeach
-				</select>
-			</div>
-
-			@else
-			<div class="form-group">
-				<label class="mb-2">Bairro</label>
-				<input type="text" class="form-control fr" id="bairro" required="true">
-			</div>
-			@endif
-
-			<div class="form-group">
-				<label class="mb-2">Referencia ou apartamento</label>
-				<input type="text" class="form-control fr" id="referencia" required="">
-			</div>
-			<a href="#!" id="salvar_endereco" class="btn btn-danger btn-block mb-4 disabled">Salvar</a>
-
-
-		</div>
-		<a class="close" href="#!">×</a>
-	</div>
-</div>
-
+<!-- formulario de endereco agora e inline -->
 <div id="modal-pagseguro" class="pop-overlay">
 	<div style="overflow-y: scroll; overflow-x: scroll;" class="popup">
 		<div class="row" id="div-cartao-antigo" @if(sizeof($cartoes) > 0) style="display: block" @else style="display: none" @endif>
@@ -418,4 +536,9 @@
 </div>
 
 
-@endsection	
+
+<script src="https://sdk.mercadopago.com/js/v2"></script>
+<script src="/jsd/forma_pagamento_mp.js"></script>
+<script src="/jsd/forma_pagamento_entrega.js"></script>
+@endsection
+	

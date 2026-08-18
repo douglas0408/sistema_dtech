@@ -1,0 +1,17 @@
+:root {
+  --ec-bg: #fff7ed;
+  --ec-surface: #ffffff;
+  --ec-text: #1c1917;
+  --ec-muted: #78716c;
+  --ec-primary: #ea580c;
+  --ec-primary-ink: #ffffff;
+  --ec-border: #fed7aa;
+  --ec-head: #ffffff;
+  --ec-head-ink: #1c1917;
+  --ec-top: #c2410c;
+  --ec-top-ink: #ffedd5;
+  --ec-foot: #9a3412;
+  --ec-foot-ink: #ffedd5;
+  --ec-radius: 14px;
+  --ec-shadow: 0 8px 24px rgba(234,88,12,.12);
+}

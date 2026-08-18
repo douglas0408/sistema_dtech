@@ -8,7 +8,15 @@ class ProdutoEcommerce extends Model
 {
 	protected $fillable = [
 		'produto_id', 'categoria_id', 'descricao', 'controlar_estoque', 'status',
-		'valor', 'destaque', 'cep', 'percentual_desconto_view'
+		'valor', 'destaque', 'cep', 'percentual_desconto_view',
+		'frete_gratis_item', 'tempo_preparo_dias',
+	];
+
+	protected $casts = [
+		'controlar_estoque' => 'boolean',
+		'status' => 'boolean',
+		'destaque' => 'boolean',
+		'frete_gratis_item' => 'boolean',
 	];
 
 	public function galeria(){

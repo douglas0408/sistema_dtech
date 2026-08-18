@@ -34,6 +34,29 @@ class VendaCaixaController extends Controller
   public function save(Request $request){
 
     $venda = $request->venda;
+    if(is_string($venda)){
+      $decoded = json_decode($venda, true);
+      if(is_array($decoded)) $venda = $decoded;
+    }
+    if(!is_array($venda)){
+      $venda = $request->input('venda', []);
+    }
+    // Resolve delivery id
+    $deliveryId = 0;
+    foreach(['delivery_id', 'pedido_delivery_id', 'pedidoDeliveryId'] as $k){
+      if(!empty($venda[$k]) && $venda[$k] !== '0' && $venda[$k] !== 0){
+        $deliveryId = (int)$venda[$k];
+        break;
+      }
+    }
+    if($deliveryId <= 0){
+      $extra = $request->input('delivery_id', $request->input('pedido_delivery_id', 0));
+      if(!empty($extra) && $extra !== '0') $deliveryId = (int)$extra;
+    }
+    if($deliveryId > 0){
+      $venda['delivery_id'] = $deliveryId;
+    }
+
     $agendamento_id = $venda['agendamento_id'];
 
     $config = ConfigNota::first();
@@ -249,7 +272,37 @@ class VendaCaixaController extends Controller
       }
     }
 
-    $usuario = Usuario::find(get_id_user());
+    
+    // FATURADO no caixa: pedido delivery → status fd
+    try {
+      $pdId = 0;
+      if(isset($venda['delivery_id']) && (int)$venda['delivery_id'] > 0){
+        $pdId = (int)$venda['delivery_id'];
+      } elseif(isset($venda['pedido_delivery_id']) && (int)$venda['pedido_delivery_id'] > 0){
+        $pdId = (int)$venda['pedido_delivery_id'];
+      } elseif(!empty($result->pedido_delivery_id)){
+        $pdId = (int)$result->pedido_delivery_id;
+      }
+      if($pdId > 0){
+        \DB::table('pedido_deliveries')->where('id', $pdId)->update([
+          'estado' => 'fd',
+          'updated_at' => date('Y-m-d H:i:s')
+        ]);
+        if(is_object($result)){
+          $result->pedido_delivery_id = $pdId;
+          $result->delivery_status_fd = true;
+        }
+      }
+    } catch (\Throwable $e) {
+      try {
+        if(!empty($venda['delivery_id'])){
+          $pd = PedidoDelivery::find($venda['delivery_id']);
+          if($pd){ $pd->estado = 'fd'; $pd->save(); }
+        }
+      } catch (\Throwable $e2) {}
+    }
+
+$usuario = Usuario::find(get_id_user());
     if(isset($usuario->funcionario)){
       $percentual_comissao = $usuario->funcionario->percentual_comissao;
       $valorComissao = ($totalVenda * $percentual_comissao) / 100;

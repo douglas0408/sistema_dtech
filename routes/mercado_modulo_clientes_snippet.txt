@@ -1,0 +1,3 @@
+// Cole no routes/mercado_modulo.php (ou no web.php):
+require __DIR__.'/clientes_mercado_rotas.php';
+// OU as rotas do arquivo clientes_mercado_rotas.php

@@ -1,85 +1,39 @@
 @extends('ecommerce.default')
 @section('content')
+<section style="padding:28px 0 48px;">
+	<div class="container">
+		<div class="row justify-content-center">
+			<div class="col-lg-5 col-md-7 col-12">
+				<div class="ec-auth-card checkout__form">
+					<h4 style="font-weight:900;margin-bottom:6px;">Entrar</h4>
+					<p style="color:#64748b;font-size:14px;margin-bottom:18px;">Acesse sua conta da loja</p>
 
-<section class="">
-    <div class="container">
+					@if(session('mensagem_erro'))
+					<div class="alert alert-danger">{{ session('mensagem_erro') }}</div>
+					@endif
+					@if(session('mensagem_sucesso'))
+					<div class="alert alert-success">{{ session('mensagem_sucesso') }}</div>
+					@endif
 
-        <div class="checkout__form">
-            <h4>Informe suas credenciais
-            </h4>
-
-            <form method="post">
-                @csrf
-
-                <div class="row">
-                    <div class="col-lg-4">
-                    </div>
-                    <div class="col-lg-4 col-12">
-                        <div class="row">
-                            <div class="col-lg-12">
-                                <div class="checkout__input">
-                                    <label>Email</label>
-                                    <input autocomplete="" name="email" type="email">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-lg-12">
-                                <div class="checkout__input">
-                                    <label>Senha</label>
-                                    <input name="senha" type="password">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-lg-12">
-                                <button type="submit" class="btn btn-lg btn-block primary-btn">Login</button>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-lg-12" style="margin-top: 5px; margin-bottom: 5px;">
-                                <a href="{{$rota}}/esquecisenha" class="btn btn-outline-danger" href="">Esqueci minha senha</a>
-                            </div>
-                        </div>
-
-                        @if($default['config']->politica_privacidade != "")
-                        <div class="row">
-                            <div class="col-lg-12" style="margin-top: 10px;">
-                                <center>
-                                    <a href="{{$rota}}/esquecisenha" class="text-info" data-toggle="modal" data-target="#modal-politica">Politica de privacidade</a>
-                                </center>
-                            </div>
-                        </div>
-                        @endif
-
-                    </div>
-                    
-                </div>
-            </form>
-        </div>
-    </div>
+					<form method="post" action="{{ $rota }}/login">
+						@csrf
+						<div class="checkout__input">
+							<label>E-mail</label>
+							<input autocomplete="username" name="email" type="email" required value="{{ old('email') }}">
+						</div>
+						<div class="checkout__input">
+							<label>Senha</label>
+							<input name="senha" type="password" required autocomplete="current-password">
+						</div>
+						<button type="submit" class="site-btn" style="width:100%;">Entrar</button>
+						<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;text-align:center;">
+							<a href="{{$rota}}/esquecisenha">Esqueci minha senha</a>
+							<a href="{{$rota}}/cadastro" style="font-weight:800;">Criar conta</a>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
 </section>
-
-<div class="modal fade" id="modal-politica" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Politica de privacidade</h5>
-            </div>
-            <div class="modal-body">
-
-                {{$default['config']->politica_privacidade}}
-
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-danger" data-dismiss="modal">Fechar</button>
-            </div>
-
-        </div>
-    </div>
-</div>
-@endsection 
+@endsection

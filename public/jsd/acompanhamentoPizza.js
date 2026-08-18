@@ -114,7 +114,8 @@ function adicionar(){
 		tamanho: tamanho,
 		adicionais: adicionais,
 		quantidade: quantidade,
-		observacao: observacao
+		observacao: observacao,
+		novo_pedido: (window.__NOVO_PEDIDO_FORCE ? 1 : 0)
 	};
 
 	$.post(path + "carrinho/addPizza", js
@@ -123,8 +124,31 @@ function adicionar(){
 		if(data == '401'){
 			swal("", "Você precisa estar logado", "error")
 		}
-		else if(data == 'false'){
-			swal("", "Você está com um pedido pendente, aguarde o processamento", "warning")
+		else if(data == 'false' || data === false){
+			(function(){
+					var msg = "Você está com um pedido pendente, deseja fazer um outro pedido?";
+					var retry = function(){
+						window.__NOVO_PEDIDO_FORCE = 1;
+						adicionar();
+					};
+					if(typeof swal === "function"){
+						try {
+							swal({
+								title: "",
+								text: msg,
+								type: "warning",
+								showCancelButton: true,
+								confirmButtonText: "Sim",
+								cancelButtonText: "Não",
+								closeOnConfirm: true
+							}, function(ok){ if(ok) retry(); });
+						} catch(e) {
+							if(window.confirm(msg)) retry();
+						}
+					} else {
+						if(window.confirm(msg)) retry();
+					}
+				})()
 
 		}else{
 			sucesso();
@@ -138,6 +162,7 @@ function adicionar(){
 }
 
 function sucesso(){
+	window.__NOVO_PEDIDO_FORCE = 0;
 	$('#content').css('display', 'none');
 	$('#anime').css('display', 'block');
 	setTimeout(() => {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\ItemPedido;
 use App\Models\ItemPedidoDelivery;
+use App\Models\DeliveryConfig;
 use App\Models\TelaPedido;
 use NFePHP\DA\NFe\Itens;
 
@@ -201,8 +202,19 @@ class GeraArquivoController extends Controller
 				array_push($tempArr, $a['value']);
 				$p = $a['value'];
 				$p->impresso = true;
-				if(getenv("STATUS_IMPRIMIR_ITEM") == 1)
-					$p->status = true;
+				// Delivery + modo tela: nao marca OK (cozinha controla)
+				// Delivery + modo impressao OU mesa com STATUS_IMPRIMIR_ITEM: marca OK
+				$cfg = DeliveryConfig::first();
+				$modoImp = $cfg && (($cfg->modo_controle_pedido ?? 'tela') === 'impressao');
+				if($p instanceof ItemPedidoDelivery){
+					if($modoImp){
+						$p->status = true;
+					}
+				} else {
+					if(getenv("STATUS_IMPRIMIR_ITEM") == 1){
+						$p->status = true;
+					}
+				}
 				$p->save();
 			}
 		}

@@ -3,6 +3,10 @@
 namespace App\Helpers;
 use App\Models\Usuario;
 
+if (file_exists(__DIR__ . '/EnvModulo.php')) {
+    require_once __DIR__ . '/EnvModulo.php';
+}
+
 class Menu {
 
 	protected $menu;
@@ -305,6 +309,45 @@ class Menu {
 						'nome' => 'Códigos Promocionais',
 						'rota' => '/codigoDesconto'
 					]
+				]
+			],
+
+			[
+				'titulo' => 'Mercado',
+				'icone' => $this->getIcone('Delivery'),
+				'subs' => [
+					[
+						'nome' => 'Clientes',
+						'rota' => '/clientesMercado'
+					],
+					[
+						'nome' => 'Categorias',
+						'rota' => '/mercadoCategoria'
+					],
+					[
+						'nome' => 'Produtos',
+						'rota' => '/mercadoProduto'
+					],
+					[
+						'nome' => 'Bairros',
+						'rota' => '/mercadoBairro'
+					],
+					[
+						'nome' => 'Motoboys',
+						'rota' => '/mercadoMotoboy'
+					],
+					[
+						'nome' => 'Pedidos',
+						'rota' => '/mercadoPedido'
+					],
+					[
+						'nome' => 'Configuração',
+						'rota' => '/configMercado'
+					],
+					[
+						'nome' => 'Abrir Webapp',
+						'rota' => '/mercado'
+					],
 				]
 			],
 			[
@@ -635,6 +678,18 @@ class Menu {
 			}
 
 			if($m['titulo'] == 'Delivery' && getenv('DELIVERY') == 0){
+				$add = false;
+			}
+
+			// Módulo Mercado (separado do delivery de lanchonete)
+			$mercadoAtivo = false;
+			if (function_exists('env_modulo_ativo')) {
+				$mercadoAtivo = env_modulo_ativo('DELIVERY_MERCADO');
+			} else {
+				$v = getenv('DELIVERY_MERCADO');
+				$mercadoAtivo = ($v == 1 || $v === '1' || strtolower((string)$v) === 'true');
+			}
+			if($m['titulo'] == 'Mercado' && !$mercadoAtivo){
 				$add = false;
 			}
 			

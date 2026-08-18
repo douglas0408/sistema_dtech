@@ -513,7 +513,40 @@
 									</div>
 
 									<div class="row">
-										<div class="form-group validated col-lg-3 col-md-3 col-sm-10">
+										
+										<div class="col-12 mt-4">
+											<h4 class="text-dark">NFS-e (padrão nacional)</h4>
+										</div>
+										<div class="form-group validated col-lg-4 col-md-4 col-sm-12">
+											<label class="col-form-label">Inscrição municipal (IM)</label>
+											<input type="text" class="form-control" name="inscricao_municipal"
+												value="{{{ isset($config) ? $config->inscricao_municipal : old('inscricao_municipal') }}}">
+										</div>
+										<div class="form-group validated col-lg-2 col-md-2 col-sm-6">
+											<label class="col-form-label">Série NFS-e</label>
+											<input type="text" class="form-control" name="numero_serie_nfse"
+												value="{{{ isset($config) ? ($config->numero_serie_nfse ?? '1') : old('numero_serie_nfse', '1') }}}">
+										</div>
+										<div class="form-group validated col-lg-2 col-md-2 col-sm-6">
+											<label class="col-form-label">Último nº NFS-e</label>
+											<input type="text" class="form-control" name="ultimo_numero_nfse"
+												value="{{{ isset($config) ? ($config->ultimo_numero_nfse ?? 0) : old('ultimo_numero_nfse', 0) }}}">
+										</div>
+										<div class="form-group validated col-lg-2 col-md-2 col-sm-6">
+											<label class="col-form-label">Ambiente NFS-e</label>
+											<select class="custom-select form-control" name="nfse_ambiente">
+												<option value="2" @if(isset($config) && (int)($config->nfse_ambiente ?? 2) === 2) selected @endif>2 - Homologação</option>
+												<option value="1" @if(isset($config) && (int)($config->nfse_ambiente ?? 2) === 1) selected @endif>1 - Produção</option>
+											</select>
+										</div>
+										<div class="form-group validated col-lg-2 col-md-2 col-sm-6">
+											<label class="col-form-label">NFS-e ativo</label>
+											<select class="custom-select form-control" name="nfse_ativo">
+												<option value="0" @if(isset($config) && empty($config->nfse_ativo)) selected @endif>Não</option>
+												<option value="1" @if(isset($config) && !empty($config->nfse_ativo)) selected @endif>Sim</option>
+											</select>
+										</div>
+<div class="form-group validated col-lg-3 col-md-3 col-sm-10">
 											<label class="col-form-label text-left col-lg-12 col-sm-12">Ultimo Nº NF-e</label>
 											<div class="">
 												<input id="ultimo_numero_nfe" type="text" class="form-control @if($errors->has('ultimo_numero_nfe')) is-invalid @endif" name="ultimo_numero_nfe" value="{{{ isset($config) ? $config->ultimo_numero_nfe : old('ultimo_numero_nfe') }}}">

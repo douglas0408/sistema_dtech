@@ -1,169 +1,144 @@
 @extends('default.layout')
 @section('content')
 
-<div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+<style>
+.ap-wrap { max-width: 980px; margin: 0 auto; }
+.ap-hero {
+	background: linear-gradient(135deg, #1B1D29 0%, #2A2E45 55%, #3699FF 160%);
+	border-radius: 16px; color: #fff; padding: 20px 24px; margin-bottom: 16px;
+}
+.ap-hero h3 { margin: 0; font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: .3px; }
+.ap-hero p { margin: 6px 0 0; opacity: .85; font-size: 13px; }
+.ap-card {
+	background: #fff; border: 1px solid #E4E8F0; border-radius: 14px;
+	padding: 20px 22px; margin-bottom: 16px;
+}
+.ap-card h4 {
+	font-size: 13px; font-weight: 800; color: #7E8299; text-transform: uppercase;
+	letter-spacing: .4px; margin: 0 0 14px;
+}
+.ap-card label { font-size: 12px; font-weight: 700; color: #3F4254; }
+.ap-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.ap-actions .btn { min-width: 140px; font-weight: 700; border-radius: 10px; }
+.ap-table thead th {
+	font-size: 11px; text-transform: uppercase; font-weight: 700; color: #7E8299;
+	border-top: none; background: #F8F9FC;
+}
+.ap-table tbody td { vertical-align: middle; font-size: 13px; color: #3F4254; }
+.ap-empty { text-align: center; color: #7E8299; padding: 24px; }
+</style>
 
-	<div class="container">
-		<div class="card card-custom gutter-b example example-compact">
-			<div class="col-lg-12">
-				<!--begin::Portlet-->
+<div class="ap-wrap">
 
-				<form method="post" action="/estoque/saveApontamento" enctype="multipart/form-data">
-
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-
-							<h3 class="card-title">Apontamento de produção</h3>
-						</div>
-
-					</div>
-					@csrf
-
-					<div class="row">
-						<div class="col-xl-2"></div>
-						<div class="col-xl-8">
-
-							<div class="kt-section kt-section--first">
-								<div class="kt-section__body">
-
-									<div class="row">
-										<div class="form-group validated col-lg-8 col-md-8 col-sm-10">
-											<label class="col-form-label text-left col-lg-4 col-sm-12">Produto</label>
-											<select class="form-control select2" id="kt_select2_2" name="produto">
-												@foreach($produtos as $p)
-												<option value="{{$p->id}}">{{$p->id}} - {{$p->nome}}</option>
-												@endforeach
-											</select>
-											@if($errors->has('produto'))
-											<div class="invalid-feedback">
-												{{ $errors->first('produto') }}
-											</div>
-											@endif
-										</div>
-									</div>
-
-									<div class="row">
-										<div class="form-group validated col-sm-6 col-lg-4">
-											<label class="col-form-label">Quantiade</label>
-											<div class="">
-												<input type="text" id="quantidade" class="form-control @if($errors->has('quantidade')) is-invalid @endif" name="quantidade" value="{{{ old('quantidade') }}}">
-												@if($errors->has('quantidade'))
-												<div class="invalid-feedback">
-													{{ $errors->first('quantidade') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-									</div>
-
-								</div>
-							</div>
-						</div>
-					</div>
-					<div class="card-footer">
-
-						<div class="row">
-							<div class="col-xl-2">
-
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<a style="width: 100%" class="btn btn-danger" href="">
-									<i class="la la-close"></i>
-									<span class="">Cancelar</span>
-								</a>
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<button style="width: 100%" type="submit" class="btn btn-success">
-									<i class="la la-check"></i>
-									<span class="">Salvar</span>
-								</button>
-							</div>
-
-						</div>
-					</div>
-				</form>
-			</div>
+	<div class="ap-hero d-flex flex-wrap justify-content-between align-items-center">
+		<div>
+			<h3>Apontamento de produção</h3>
+			<p>Registre a produção de produtos compostos e atualize o estoque automaticamente.</p>
 		</div>
+		<div class="mt-2 mt-md-0">
+			<a href="/estoque" class="btn btn-light btn-sm font-weight-bold">
+				<i class="la la-arrow-left"></i> Voltar ao estoque
+			</a>
+		</div>
+	</div>
 
-		<div class="card card-custom gutter-b">
+	@if(session('mensagem_sucesso'))
+	<div class="alert alert-success">{{ session('mensagem_sucesso') }}</div>
+	@endif
+	@if(session('mensagem_erro'))
+	<div class="alert alert-danger">{{ session('mensagem_erro') }}</div>
+	@endif
 
-			<div class="card-body">
+	<div class="ap-card">
+		<h4>Novo apontamento</h4>
 
-				<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
+		<form method="post" action="/estoque/saveApontamento">
+			@csrf
 
-							<div class="col-xl-12">
-								<div class="row">
-									<div class="col-xl-12">
-										<div id="kt_datatable" class="datatable datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded">
-											<br>
-											<h4>Ultimos 5 Apontamentos</h4>
+			<div class="row">
+				<div class="form-group col-lg-8 col-md-8">
+					<label>Produto composto</label>
+					<select class="form-control select2 @if($errors->has('produto')) is-invalid @endif" id="kt_select2_2" name="produto" required>
+						<option value="">Selecione o produto</option>
+						@foreach($produtos as $p)
+						<option value="{{ $p->id }}" @if(old('produto') == $p->id) selected @endif>
+							{{ $p->id }} — {{ $p->nome }}
+						</option>
+						@endforeach
+					</select>
+					@if($errors->has('produto'))
+					<div class="invalid-feedback d-block">{{ $errors->first('produto') }}</div>
+					@endif
+					@if(count($produtos) == 0)
+					<small class="text-muted">Nenhum produto composto cadastrado. Cadastre produtos do tipo composto para usar esta função.</small>
+					@endif
+				</div>
 
-											<table class="datatable-table" style="max-width: 100%; overflow: scroll">
-												<thead class="datatable-head">
-													<tr class="datatable-row" style="left: 0px;">
-
-														<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 150px;">Produto</span></th>
-														<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 80px;">Quantidade</span></th>
-														<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 80px;">Data de registro</span></th>
-														
-
-														<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 80px;">Usuário</span></th>
-														
-
-														<!-- <th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 80px;">Ações</span></th> -->
-
-													</tr>
-												</thead>
-												<tbody class="datatable-body">
-													
-													@foreach($apontamentos as $a)
-													<tr class="datatable-row" style="left: 0px;">
-														<td class="datatable-cell"><span class="codigo" style="width: 150px;">
-															{{$a->produto->nome}}
-														</span></td>
-														<td class="datatable-cell"><span class="codigo" style="width: 80px;">
-															{{$a->quantidade}}
-														</span></td>
-														<td class="datatable-cell"><span class="codigo" style="width: 80px;">
-															{{ \Carbon\Carbon::parse($a->data_registro)->format('d/m/Y H:i:s')}}
-														</span></td>
-														<td class="datatable-cell"><span class="codigo" style="width: 80px;">
-															{{$a->usuario->nome}}
-														</span></td>
-
-														<!-- <td class="datatable-cell">
-															<span class="codigo" style="width: 80px;">
-																<a onclick='swal("Atenção!", "Deseja excluir este registro? O estoque de produtos será alterado!", "warning").then((sim) => {if(sim){ location.href="/estoque/deleteApontamento/{{$a->id}}" }else{return false} })' href="#!">
-																	<span class="label label-xl label-inline label-light-danger">Remover</span>
-																</a>
-															</span>
-														</td>	 -->													
-													</tr>
-													@endforeach
-												</tbody>
-											</table>
-										</div>
-									</div>
-								</div>
-
-							</div>
-						</div>
-
-					</div>
-					<a href="/estoque/todosApontamentos">
-						<span class="label label-xl label-inline label-light-primary">Ver todos</span>
-					</a>
+				<div class="form-group col-lg-4 col-md-4">
+					<label>Quantidade</label>
+					<input type="text" id="quantidade" name="quantidade"
+						class="form-control @if($errors->has('quantidade')) is-invalid @endif"
+						value="{{ old('quantidade') }}"
+						placeholder="Ex: 10 ou 10,5" required>
+					@if($errors->has('quantidade'))
+					<div class="invalid-feedback d-block">{{ $errors->first('quantidade') }}</div>
+					@endif
 				</div>
 			</div>
 
+			<div class="ap-actions">
+				<button type="submit" class="btn btn-success">
+					<i class="la la-check"></i> Salvar apontamento
+				</button>
+				<a href="/estoque" class="btn btn-light-danger">
+					<i class="la la-close"></i> Cancelar
+				</a>
+				<a href="/estoque/todosApontamentos" class="btn btn-light-primary">
+					<i class="la la-list"></i> Ver todos os apontamentos
+				</a>
+			</div>
+		</form>
+	</div>
+
+	<div class="ap-card">
+		<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+			<h4 class="mb-0">Últimos apontamentos</h4>
+			<a href="/estoque/todosApontamentos" class="btn btn-sm btn-light-primary font-weight-bold">
+				Ver todos
+			</a>
 		</div>
 
+		@if(count($apontamentos) > 0)
+		<div class="table-responsive">
+			<table class="table table-hover ap-table mb-0">
+				<thead>
+					<tr>
+						<th>Produto</th>
+						<th>Quantidade</th>
+						<th>Data de registro</th>
+						<th>Usuário</th>
+					</tr>
+				</thead>
+				<tbody>
+					@foreach($apontamentos as $a)
+					<tr>
+						<td><strong>{{ $a->produto->nome ?? 'Produto removido' }}</strong></td>
+						<td>{{ $a->quantidade }}</td>
+						<td>{{ $a->created_at ? \Carbon\Carbon::parse($a->created_at)->format('d/m/Y H:i') : '--' }}</td>
+						<td>{{ $a->usuario->nome ?? '--' }}</td>
+					</tr>
+					@endforeach
+				</tbody>
+			</table>
+		</div>
+		@else
+		<div class="ap-empty">
+			<i class="la la-inbox" style="font-size:28px;display:block;margin-bottom:8px;"></i>
+			Nenhum apontamento registrado ainda.
+		</div>
+		@endif
 	</div>
+
 </div>
 
 @endsection
-
-

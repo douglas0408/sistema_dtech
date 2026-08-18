@@ -1,275 +1,206 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\ProdutoDelivery;
-use App\Models\ClienteDelivery;
-use App\Models\DeliveryConfig;
-use App\Models\PedidoDelivery;
-use App\Models\ItemPedidoDelivery;
-use App\Models\CategoriaProdutoDelivery;
-use App\Models\MercadoConfig;
+use App\Models\ProdutoMercado;
+use App\Models\CategoriaMercado;
+use App\Models\Produto;
+use App\Models\Categoria;
+use App\Models\ConfigNota;
+use App\Models\Tributacao;
+use Illuminate\Support\Str;
 
 class MercadoProdutoController extends Controller
-{	
-	protected $imagensRandom = [];
-	public function __construct(){
-		$categorias = CategoriaProdutoDelivery::all();
-		$temp = [];
-		for($aux = 0; $aux < 4; $aux++){
+{
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            if (!session('user_logged')) return redirect('/login');
+            return $next($request);
+        });
+    }
 
-			$n = rand(0, sizeof($categorias)-1);
-			array_push($this->imagensRandom, $categorias[$n]->path);
-		}
-	}
+    private function money($v)
+    {
+        if ($v === null || $v === '') return 0;
+        $v = str_replace('R$', '', $v);
+        $v = str_replace(' ', '', $v);
+        if (strpos($v, ',') !== false) {
+            $v = str_replace('.', '', $v);
+            $v = str_replace(',', '.', $v);
+        }
+        return (float) $v;
+    }
 
-	public function addProduto(Request $request){
-		$produto = ProdutoDelivery::find($request->id);
-		$cliente = session('cliente_log');
-		$cliente = ClienteDelivery::find($cliente['id']);
+    public function index(Request $request)
+    {
+        $q = ProdutoMercado::with(['categoria', 'produto'])->orderByDesc('id');
+        if ($request->pesquisa) {
+            $p = $request->pesquisa;
+            $q->where(function ($w) use ($p) {
+                $w->where('nome', 'like', "%$p%")
+                  ->orWhere('codigo_barras', 'like', "%$p%")
+                  ->orWhere('referencia', 'like', "%$p%");
+            });
+        }
+        return view('mercado.produto.list')
+            ->with('produtos', $q->paginate(40))
+            ->with('links', true)
+            ->with('title', 'Produtos do Mercado');
+    }
 
+    public function new()
+    {
+        return view('mercado.produto.register')
+            ->with('categorias', CategoriaMercado::orderBy('nome')->get())
+            ->with('produtos', Produto::orderBy('nome')->get())
+            ->with('title', 'Cadastrar Produto para Mercado');
+    }
 
-		$pedido = PedidoDelivery::where('estado', 'nv')
-		->where('cliente_id', $cliente->id)
-		->first();
+    public function edit($id)
+    {
+        return view('mercado.produto.register')
+            ->with('produto', ProdutoMercado::findOrFail($id))
+            ->with('categorias', CategoriaMercado::orderBy('nome')->get())
+            ->with('produtos', Produto::orderBy('nome')->get())
+            ->with('title', 'Editar Produto de Mercado');
+    }
 
-		if($pedido == null){ 
-			$pedido = PedidoDelivery::create([
-				'cliente_id' => $cliente->id,
-				'valor_total' => 0,
-				'telefone' => '',
-				'observacao' => '',
-				'forma_pagamento' => '',
-				'estado'=> 'nv',
-				'motivoEstado'=> '',
-				'endereco_id' => NULL,
-				'troco_para' => 0,
-				'desconto' => 0,
-				'cupom_id' => NULL,
-				'app' => false
-			]);
-		} 
+    public function save(Request $request)
+    {
+        $request->validate([
+            'categoria_id' => 'required',
+            'valor' => 'required',
+        ]);
 
-		if($pedido->valor_total == 0){
-			$item = ItemPedidoDelivery::
-			where('produto_id', $produto->id)
-			->where('pedido_id', $pedido->id)
-			->first();
+        $categoria = CategoriaMercado::findOrFail($request->categoria_id);
+        $produtoId = $request->produto_id;
+        $nome = $request->nome;
 
-			if($item == null){
-				ItemPedidoDelivery::create([
-					'pedido_id' => $pedido->id,
-					'produto_id' => $produto->id,
-					'status' => false,
-					'observacao' => '',
-					'quantidade' => $request->qtd,
-					'tamanho_id' => null
-				]);
-			}else{
-				if($item->produto->produto->unidade_venda == 'UNID'){
-					$item->quantidade += 1;
-				}else{
-					$item->quantidade += 0.1;
-				}
-				$item->save();
-			}
-		}else{
-			return response()->json(false, 403);
-		}
+        // Se não selecionou produto do estoque e digitou nome → cria no cadastro principal
+        if (empty($produtoId) && !empty($request->produto_novo)) {
+            $nome = $request->produto_novo;
+            $catSistema = Categoria::first();
+            $config = ConfigNota::first();
+            $natureza = method_exists(Produto::class, 'firstNatureza') ? Produto::firstNatureza() : null;
 
-		$pedido = PedidoDelivery::find($pedido->id);
+            $novo = [
+                'nome' => $nome,
+                'categoria_id' => $catSistema->id ?? 1,
+                'cor' => $request->cor ?? '',
+                'valor_venda' => $this->money($request->valor),
+                'valor_compra' => 0,
+                'percentual_lucro' => 0,
+                'NCM' => $request->NCM ?? '',
+                'codBarras' => $request->codigo_barras ?? '',
+                'referencia' => $request->referencia ?? '',
+                'unidade_venda' => $request->unidade ?: 'UN',
+                'gerenciar_estoque' => 0,
+                'estoque_minimo' => 0,
+                'alerta_venc' => 0,
+            ];
+            if ($natureza) $novo['natureza_id'] = $natureza->id ?? ($natureza['id'] ?? null);
+            if ($config) {
+                // campos opcionais
+            }
+            try {
+                $prod = Produto::create($novo);
+                $produtoId = $prod->id;
+            } catch (\Throwable $e) {
+                // fallback mínimo
+                try {
+                    $prod = Produto::create([
+                        'nome' => $nome,
+                        'categoria_id' => $catSistema->id ?? 1,
+                        'valor_venda' => $this->money($request->valor),
+                        'valor_compra' => 0,
+                        'unidade_venda' => $request->unidade ?: 'UN',
+                    ]);
+                    $produtoId = $prod->id;
+                } catch (\Throwable $e2) {
+                    session()->flash('mensagem_erro', 'Não foi possível criar o produto no cadastro principal: ' . $e2->getMessage());
+                    return redirect()->back()->withInput();
+                }
+            }
+        }
 
-		foreach($pedido->itens as $i){
-			$i->produto->produto;
-			if(sizeof($i->produto->galeria) > 0){
-				$path = $i->produto->galeria[0]->path;
-				$i->imagem = "/imagens_produtos/$path";
-			}else{
-				$i->imagem = "/imgs/no_image.png";
-			}
-			if($i->produto->produto->unidade_venda == 'UNID'){
-				$i->quantidade = (int) $i->quantidade;
-			}
+        if ($produtoId && empty($nome)) {
+            $pBase = Produto::find($produtoId);
+            $nome = $pBase->nome ?? 'Produto';
+        }
 
-		}
-		$pedido->soma = $pedido->somaItens();
-		return response()->json($pedido, 200);
-	}
+        $img = '';
+        if ($request->hasFile('file')) {
+            @mkdir(public_path('imagens_produtos_mercado'), 0755, true);
+            $img = Str::random(20) . '.' . $request->file('file')->getClientOriginalExtension();
+            $request->file('file')->move(public_path('imagens_produtos_mercado'), $img);
+        }
 
-	public function downProduto(Request $request){
-		$produto = ProdutoDelivery::find($request->id);
-		$cliente = session('cliente_log');
-		$cliente = ClienteDelivery::find($cliente['id']);
+        ProdutoMercado::create([
+            'categoria_id' => $categoria->id,
+            'produto_id' => $produtoId ?: null,
+            'nome' => $nome,
+            'descricao' => $request->descricao ?? '',
+            'valor' => $this->money($request->valor),
+            'valor_anterior' => $this->money($request->valor_anterior),
+            'imagem' => $img,
+            'codigo_barras' => $request->codigo_barras ?? '',
+            'referencia' => $request->referencia ?? '',
+            'unidade' => $request->unidade ?: 'UN',
+            'status' => 1,
+            'destaque' => $request->has('destaque') ? 1 : 0,
+            'estoque' => $request->estoque !== null && $request->estoque !== '' ? $request->estoque : null,
+        ]);
 
+        session()->flash('mensagem_sucesso', 'Produto de mercado cadastrado!');
+        return redirect('/mercadoProduto');
+    }
 
-		$pedido = PedidoDelivery::where('estado', 'nv')
-		->where('cliente_id', $cliente->id)
-		->where('valor_total', '=', 0)
-		->first();
+    public function update(Request $request)
+    {
+        $p = ProdutoMercado::findOrFail($request->id);
+        $p->categoria_id = $request->categoria_id;
+        if ($request->produto_id) $p->produto_id = $request->produto_id;
+        $p->nome = $request->nome ?: $p->nome;
+        $p->descricao = $request->descricao ?? '';
+        $p->valor = $this->money($request->valor);
+        $p->valor_anterior = $this->money($request->valor_anterior);
+        $p->codigo_barras = $request->codigo_barras ?? '';
+        $p->referencia = $request->referencia ?? '';
+        $p->unidade = $request->unidade ?: 'UN';
+        $p->status = $request->has('status') ? 1 : 0;
+        $p->destaque = $request->has('destaque') ? 1 : 0;
+        if ($request->hasFile('file')) {
+            @mkdir(public_path('imagens_produtos_mercado'), 0755, true);
+            $img = Str::random(20) . '.' . $request->file('file')->getClientOriginalExtension();
+            $request->file('file')->move(public_path('imagens_produtos_mercado'), $img);
+            $p->imagem = $img;
+        }
+        $p->save();
+        session()->flash('mensagem_sucesso', 'Produto atualizado!');
+        return redirect('/mercadoProduto');
+    }
 
-		if($pedido != null){ 
-			$item = ItemPedidoDelivery::
-			where('produto_id', $produto->id)
-			->where('pedido_id', $pedido->id)
-			->first();
+    public function delete($id)
+    {
+        ProdutoMercado::where('id', $id)->delete();
+        session()->flash('mensagem_sucesso', 'Removido.');
+        return redirect('/mercadoProduto');
+    }
 
-			if($item->quantidade == 1 || $item->quantidade == 0.1){
-				$item->delete();
-			}else{
+    public function alterarStatus($id)
+    {
+        $p = ProdutoMercado::findOrFail($id);
+        $p->status = $p->status ? 0 : 1;
+        $p->save();
+        return redirect('/mercadoProduto');
+    }
 
-				if($item->produto->produto->unidade_venda == 'UNID'){
-					$item->quantidade -= 1;
-				}else{
-					$item->quantidade -= 0.1;
-				}
-				$item->save();
-			}
-
-			$pedido = PedidoDelivery::find($pedido->id);
-			foreach($pedido->itens as $i){
-				$i->produto->produto;
-				if(sizeof($i->produto->galeria) > 0){
-					$path = $i->produto->galeria[0]->path;
-					$i->imagem = "/imagens_produtos/$path";
-				}else{
-					$i->imagem = "/imgs/no_image.png";
-				}
-
-				if($i->produto->produto->unidade_venda == 'UNID'){
-					$i->quantidade = (int) $i->quantidade;
-				}
-
-			}
-			$pedido->soma = $pedido->somaItens();
-			return response()->json($pedido, 200);
-		}else{
-			return response()->json(false, 403);
-		}
-
-		
-	}
-
-	public function novoCliente(){
-		$rota = 'login';
-		$config = DeliveryConfig::first();
-		$mercadoConfig = MercadoConfig::first();
-
-		return view('delivery_mercado/login_first')
-		->with('config', $config)
-		->with('mercadoConfig', $mercadoConfig)
-		->with('rota', $rota)
-		->with('imagens', $this->imagensRandom)
-		->with('title', 'Login');
-	}
-
-	public function carrinho(){
-		$cliente = session('cliente_log');
-		$cliente = ClienteDelivery::find($cliente['id']);
-
-		if($cliente == null) return response()->json([], 402);
-
-		$pedido = PedidoDelivery::where('estado', 'nv')
-		->where('cliente_id', $cliente->id)
-		->where('valor_total', '=', 0)
-		->first();
-
-		if($pedido == null) return response()->json([], 403);
-
-		foreach($pedido->itens as $i){
-			$i->produto->produto;
-			if(sizeof($i->produto->galeria) > 0){
-				$path = $i->produto->galeria[0]->path;
-				$i->imagem = "/imagens_produtos/$path";
-			}else{
-				$i->imagem = "/imgs/no_image.png";
-			}
-			if($i->produto->produto->unidade_venda == 'UNID'){
-				$i->quantidade = (int) $i->quantidade;
-			}else{
-				$i->quantidade = number_format($i->quantidade, 3);
-			}
-		}
-		$pedido->soma = $pedido->somaItens();
-		return response()->json($pedido, 200);
-	}
-
-	public function alterCart(Request $request){
-		$item = ItemPedidoDelivery::find($request->item_id);
-		if($item->pedido_id != $request->pedido_id){
-			return response()->json(false, 401);
-		}
-
-		$item->quantidade = $request->qtd;
-		$item = $item->save();
-		$item = ItemPedidoDelivery::find($request->item_id);
-		$pedido = $item->pedido;
-		$pedido->soma = $pedido->somaItens();
-		return response()->json($pedido, 200);
-
-	}
-
-	public function adicionarProduto($id){
-		$produto = ProdutoDelivery::find($id);
-		$cliente = session('cliente_log');
-		$cliente = ClienteDelivery::find($cliente['id']);
-
-		if($cliente == null){
-			session()->flash("message_erro", "Faça o login para continuar!");
-			return redirect('/delivery/login');
-		}
-
-		$pedido = PedidoDelivery::where('estado', 'nv')
-		->where('cliente_id', $cliente->id)
-		->where('valor_total', '=', 0)
-		->first();
-
-		if($pedido == null){ 
-			$pedido = PedidoDelivery::create([
-				'cliente_id' => $cliente->id,
-				'valor_total' => 0,
-				'telefone' => '',
-				'observacao' => '',
-				'forma_pagamento' => '',
-				'estado'=> 'nv',
-				'motivoEstado'=> '',
-				'endereco_id' => NULL,
-				'troco_para' => 0,
-				'desconto' => 0,
-				'cupom_id' => NULL,
-				'app' => false
-			]);
-		} 
-
-		if($pedido->valor_total == 0){
-			$item = ItemPedidoDelivery::
-			where('produto_id', $produto->id)
-			->where('pedido_id', $pedido->id)
-			->first();
-
-			if($item == null){
-				ItemPedidoDelivery::create([
-					'pedido_id' => $pedido->id,
-					'produto_id' => $produto->id,
-					'status' => false,
-					'observacao' => '',
-					'quantidade' => 1,
-					'tamanho_id' => null
-				]);
-			}else{
-				if($item->produto->produto->unidade_venda == 'UNID'){
-					$item->quantidade += 1;
-				}else{
-					$item->quantidade += 0.1;
-				}
-				$item->save();
-			}
-			session()->flash("message_sucesso", "Produto adicionado!");
-			return redirect('/delivery/carrinho');
-		}else{
-			session()->flash("message_erro", "Você possui um pedido em aberto, aguarde por favor!");
-			return redirect('/delivery');
-		}
-	}
-
+    public function alterarDestaque($id)
+    {
+        $p = ProdutoMercado::findOrFail($id);
+        $p->destaque = $p->destaque ? 0 : 1;
+        $p->save();
+        return redirect('/mercadoProduto');
+    }
 }

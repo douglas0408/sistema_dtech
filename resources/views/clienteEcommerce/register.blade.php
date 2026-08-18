@@ -1,158 +1,78 @@
 @extends('default.layout')
 @section('content')
-
 <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
-
 	<div class="container">
-		<div class="card card-custom gutter-b example example-compact">
-			<div class="col-lg-12">
-				<!--begin::Portlet-->
-
-				<form method="post" action="{{{ isset($cliente) ? '/clienteEcommerce/update': '/clienteEcommerce/save' }}}">
-
-
-					<input type="hidden" name="id" value="{{{ isset($cliente) ? $cliente->id : 0 }}}">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-
-							<h3 class="card-title">{{isset($cliente) ? 'Editar' : 'Novo'}} Cliente</h3>
+		<div class="card card-custom gutter-b">
+			<form method="post" action="{{ isset($cliente) ? '/clienteEcommerce/update' : '/clienteEcommerce/save' }}">
+				@csrf
+				<input type="hidden" name="id" value="{{ isset($cliente) ? $cliente->id : 0 }}">
+				<div class="card-header">
+					<h3 class="card-title">{{ isset($cliente) ? 'Editar' : 'Novo' }} Cliente Ecommerce</h3>
+				</div>
+				<div class="card-body">
+					@if($errors->any())
+						<div class="alert alert-danger">
+							<ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
 						</div>
-
-					</div>
-					@csrf
-
+					@endif
 					<div class="row">
-						<div class="col-xl-2"></div>
-						<div class="col-xl-8">
-							<div class="kt-section kt-section--first">
-								<div class="kt-section__body">
-
-									<div class="row">
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Nome</label>
-											<div class="">
-												<input type="text" class="form-control @if($errors->has('nome')) is-invalid @endif" name="nome" value="{{{ isset($cliente) ? $cliente->nome : old('nome') }}}">
-												@if($errors->has('nome'))
-												<div class="invalid-feedback">
-													{{ $errors->first('nome') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Sobre Nome</label>
-											<div class="">
-												<input type="text" class="form-control @if($errors->has('sobre_nome')) is-invalid @endif" name="sobre_nome" value="{{{ isset($cliente) ? $cliente->sobre_nome : old('sobre_nome') }}}">
-												@if($errors->has('sobre_nome'))
-												<div class="invalid-feedback">
-													{{ $errors->first('sobre_nome') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-2 col-lg-2">
-											<label class="col-form-label">Tipo Doc.</label>
-											<div class="">
-												<select id="tp_doc" class="custom-select">
-													<option value="cpf">CPF</option>
-													<option value="cnpj">CNPJ</option>
-												</select>
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-4 col-lg-4">
-											<label class="col-form-label">Documento</label>
-											<div class="">
-												<input data-mask="000.000.000-00" data-mask-reverse="true" type="text" class="form-control @if($errors->has('cpf')) is-invalid @endif" id="doc" name="cpf" value="{{{ isset($cliente) ? $cliente->cpf : old('cpf') }}}">
-												@if($errors->has('cpf'))
-												<div class="invalid-feedback">
-													{{ $errors->first('cpf') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Email</label>
-											<div class="">
-												<input type="email" class="form-control @if($errors->has('email')) is-invalid @endif" name="email" value="{{{ isset($cliente) ? $cliente->email : old('email') }}}">
-												@if($errors->has('email'))
-												<div class="invalid-feedback">
-													{{ $errors->first('email') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Telefone</label>
-											<div class="">
-												<input data-mask="(00) 00000-0000" type="text" class="form-control @if($errors->has('telefone')) is-invalid @endif" name="telefone" value="{{{ isset($cliente) ? $cliente->telefone : old('telefone') }}}">
-												@if($errors->has('telefone'))
-												<div class="invalid-feedback">
-													{{ $errors->first('telefone') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Senha</label>
-											<div class="">
-												<input type="password" class="form-control @if($errors->has('senha')) is-invalid @endif" name="senha" value="">
-												@if($errors->has('senha'))
-												<div class="invalid-feedback">
-													{{ $errors->first('senha') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-									</div>
-
-								</div>
-							</div>
+						<div class="form-group col-md-6">
+							<label>Nome *</label>
+							<input type="text" name="nome" class="form-control @error('nome') is-invalid @enderror" value="{{ old('nome', $cliente->nome ?? '') }}" required maxlength="50">
+							@error('nome')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>Sobrenome *</label>
+							<input type="text" name="sobre_nome" class="form-control @error('sobre_nome') is-invalid @enderror" value="{{ old('sobre_nome', $cliente->sobre_nome ?? '') }}" required maxlength="50">
+							@error('sobre_nome')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>CPF *</label>
+							<input type="text" name="cpf" id="cpf" class="form-control @error('cpf') is-invalid @enderror" value="{{ old('cpf', $cliente->cpf ?? '') }}" required maxlength="14" placeholder="000.000.000-00">
+							@error('cpf')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>Telefone *</label>
+							<input type="text" name="telefone" id="telefone" class="form-control @error('telefone') is-invalid @enderror" value="{{ old('telefone', $cliente->telefone ?? '') }}" required maxlength="20" placeholder="(00) 00000-0000">
+							@error('telefone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>E-mail *</label>
+							<input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $cliente->email ?? '') }}" required maxlength="80">
+							@error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>Senha @if(isset($cliente))(deixe em branco para manter)@else*@endif</label>
+							<input type="password" name="senha" class="form-control @error('senha') is-invalid @enderror" value="" @if(!isset($cliente)) required @endif minlength="4" maxlength="30" autocomplete="new-password">
+							@error('senha')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						</div>
+						<div class="form-group col-md-6">
+							<label>Status da conta</label>
+							<select name="status" class="form-control">
+								@php $st = (int) old('status', isset($cliente) ? $cliente->status : 1); @endphp
+								<option value="1" @if($st === 1) selected @endif>Ativo (pode logar na loja)</option>
+								<option value="0" @if($st === 0) selected @endif>Inativo / aguardando ativação</option>
+							</select>
 						</div>
 					</div>
-					<div class="card-footer">
-
-						<div class="row">
-							<div class="col-xl-2">
-
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<a style="width: 100%" class="btn btn-danger" href="/categoriaEcommerce">
-									<i class="la la-close"></i>
-									<span class="">Cancelar</span>
-								</a>
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<button style="width: 100%" type="submit" class="btn btn-success">
-									<i class="la la-check"></i>
-									<span class="">Salvar</span>
-								</button>
-							</div>
-
-						</div>
-					</div>
-				</form>
-			</div>
+				</div>
+				<div class="card-footer">
+					<a href="/clienteEcommerce" class="btn btn-secondary">Cancelar</a>
+					<button type="submit" class="btn btn-success">Salvar</button>
+				</div>
+			</form>
 		</div>
 	</div>
 </div>
+@endsection
 @section('javascript')
-<script type="text/javascript">
-    $('#tp_doc').change((target) => {
-        let v = target.target.value
-        if(v == 'cpf'){
-            $('#doc').mask('000.000.000-00', {reverse: true});
-        }else{
-            $('#doc').mask('00.000.000/0000-00', {reverse: true});
-        }
-    })
+<script>
+(function(){
+  function maskCPF(v){v=(v||'').replace(/\D/g,'').slice(0,11);v=v.replace(/(\d{3})(\d)/,'$1.$2');v=v.replace(/(\d{3})(\d)/,'$1.$2');v=v.replace(/(\d{3})(\d{1,2})$/,'$1-$2');return v;}
+  function maskTel(v){v=(v||'').replace(/\D/g,'').slice(0,11);if(v.length>10)return v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3');if(v.length>6)return v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3');if(v.length>2)return v.replace(/(\d{2})(\d{0,5})/,'($1) $2');return v;}
+  var c=document.getElementById('cpf'), t=document.getElementById('telefone');
+  if(c){c.addEventListener('input',function(){this.value=maskCPF(this.value)});c.value=maskCPF(c.value)}
+  if(t){t.addEventListener('input',function(){this.value=maskTel(this.value)});t.value=maskTel(t.value)}
+})();
 </script>
-@endsection 
-
 @endsection

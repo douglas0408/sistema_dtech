@@ -3,7 +3,7 @@
 <style>
 .cmp-page{max-width:1100px;margin:0 auto;}
 .cmp-card{background:#fff;border:1px solid #E4E8F0;border-radius:14px;box-shadow:0 6px 20px rgba(27,29,41,.05);margin-bottom:18px;overflow:hidden;}
-.cmp-card .hd{padding:14px 18px;border-bottom:1px solid #E4E8F0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F8F9FC;}
+.cmp-card .hd{padding:14px 18px;border-bottom:1px solid #E4E8F0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F8F9FC;flex-wrap:wrap;}
 .cmp-card .hd h5{margin:0;font-size:15px;font-weight:800;color:#1B1D29;}
 .cmp-card .bd{padding:16px 18px;}
 .cmp-grid{display:grid;grid-template-columns:2fr 1.2fr 1fr .7fr .7fr auto;gap:10px;align-items:end;}
@@ -21,13 +21,23 @@
 .cmp-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#E1F0FF;color:#3699FF;font-size:11px;font-weight:700;}
 .cmp-val{font-weight:800;color:#F64E60;}
 .cmp-empty{text-align:center;padding:36px 16px;color:#7E8299;}
-.btn-cmp{border:none;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.btn-cmp{border:none;border-radius:10px;padding:9px 14px;font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
 .btn-cmp-primary{background:#3699FF;color:#fff;}
 .btn-cmp-success{background:#0BB783;color:#fff;}
 .btn-cmp-light{background:#F3F6F9;color:#3F4254;}
 .btn-cmp-danger{background:#FFE2E5;color:#F64E60;}
+.btn-cmp-info{background:#EEE5FF;color:#8950FC;}
 .btn-cmp-sm{padding:6px 10px;font-size:12px;}
 .cmp-editing{background:#FFF8DD!important;}
+.cat-grid{display:grid;grid-template-columns:2fr auto;gap:10px;align-items:end;}
+@media(max-width:560px){.cat-grid{grid-template-columns:1fr;}}
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.cat-chip{
+	display:inline-flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;
+	background:#F3F6F9;border-radius:999px;font-size:12px;font-weight:700;color:#3F4254;
+}
+.cat-chip a{color:#F64E60;font-size:14px;text-decoration:none;}
+.cat-chip a:hover{opacity:.8;}
 </style>
 
 <div class="card card-custom gutter-b">
@@ -40,6 +50,47 @@
 			<div class="alert alert-danger">{{ session('mensagem_erro') }}</div>
 			@endif
 
+			{{-- CATEGORIAS DE ADICIONAL --}}
+			<div class="cmp-card">
+				<div class="hd">
+					<h5><i class="la la-tags text-info"></i> Categorias de adicional</h5>
+					<a href="/categoriasAdicional" class="btn-cmp btn-cmp-info btn-cmp-sm">
+						<i class="la la-list"></i> Gerenciar categorias
+					</a>
+				</div>
+				<div class="bd">
+					<form method="post" action="/categoriasAdicional/save" class="cat-grid">
+						@csrf
+						<input type="hidden" name="voltar" value="/deliveryComplemento">
+						<div class="cmp-field">
+							<label>Nova categoria</label>
+							<input type="text" name="nome" class="form-control" placeholder="Ex: Bordas, Bebidas, Molhos..." required maxlength="50">
+						</div>
+						<button type="submit" class="btn-cmp btn-cmp-success">
+							<i class="la la-plus"></i> Adicionar categoria
+						</button>
+					</form>
+
+					@if(isset($categorias) && count($categorias) > 0)
+					<div class="cat-chips">
+						@foreach($categorias as $cat)
+						<span class="cat-chip">
+							{{ $cat->nome }}
+							<a href="/categoriasAdicional/delete/{{ $cat->id }}"
+								title="Remover"
+								onclick="return confirm('Remover a categoria {{ $cat->nome }}?');">
+								<i class="la la-times"></i>
+							</a>
+						</span>
+						@endforeach
+					</div>
+					@else
+					<p class="text-muted mb-0 mt-3" style="font-size:13px;">Nenhuma categoria cadastrada. Cadastre uma para organizar os adicionais.</p>
+					@endif
+				</div>
+			</div>
+
+			{{-- FORM ADICIONAL --}}
 			<div class="cmp-card">
 				<div class="hd">
 					<h5 id="form-title"><i class="la la-plus-circle text-success"></i> Novo adicional</h5>
@@ -53,68 +104,59 @@
 						<input type="hidden" name="id" id="cmp_id" value="">
 						<div class="cmp-grid">
 							<div class="cmp-field">
-								<label>Nome *</label>
-								<input type="text" name="nome" id="cmp_nome" class="form-control" placeholder="Ex: Bacon extra" required maxlength="50" value="{{ old('nome') }}">
-								@if($errors->has('nome'))
-								<small class="text-danger">{{ $errors->first('nome') }}</small>
-								@endif
+								<label>Nome</label>
+								<input type="text" name="nome" id="cmp_nome" class="form-control" required maxlength="50" placeholder="Nome do adicional">
 							</div>
 							<div class="cmp-field">
-								<label>Categoria *</label>
-								<select name="categoria_id" id="cmp_categoria" class="custom-select form-control" required>
+								<label>Categoria</label>
+								<select name="categoria_id" id="cmp_categoria" class="form-control custom-select" required>
 									<option value="">Selecione</option>
-									@foreach($categorias as $c)
-									<option value="{{ $c->id }}" @if(old('categoria_id')==$c->id) selected @endif>{{ $c->nome }}</option>
+									@foreach($categorias as $cat)
+									<option value="{{ $cat->id }}">{{ $cat->nome }}</option>
 									@endforeach
 								</select>
-								@if($errors->has('categoria_id'))
-								<small class="text-danger">{{ $errors->first('categoria_id') }}</small>
-								@endif
 							</div>
 							<div class="cmp-field">
 								<label>Valor (R$)</label>
-								<input type="text" name="valor" id="cmp_valor" class="form-control" placeholder="0,00" value="{{ old('valor', '0') }}">
+								<input type="text" name="valor" id="cmp_valor" class="form-control" value="0" required>
 							</div>
 							<div class="cmp-field">
-								<label>Qtd. mínima</label>
-								<input type="number" name="quantidade_minima" id="cmp_min" class="form-control" min="0" value="{{ old('quantidade_minima', 0) }}">
+								<label>Qtd. mín.</label>
+								<input type="number" name="quantidade_minima" id="cmp_min" class="form-control" value="0" min="0">
 							</div>
 							<div class="cmp-field">
-								<label>Qtd. máxima</label>
-								<input type="number" name="quantidade_maxima" id="cmp_max" class="form-control" min="1" value="{{ old('quantidade_maxima', 10) }}">
+								<label>Qtd. máx.</label>
+								<input type="number" name="quantidade_maxima" id="cmp_max" class="form-control" value="10" min="1">
 							</div>
 							<div class="cmp-actions">
-								<button type="submit" class="btn-cmp btn-cmp-success" id="btn-salvar">
+								<button type="submit" class="btn-cmp btn-cmp-primary">
 									<i class="la la-check"></i> <span id="btn-salvar-txt">Cadastrar</span>
 								</button>
 							</div>
 						</div>
-						@if(count($categorias)==0)
-						<p class="text-warning mt-3 mb-0" style="font-size:13px;">
-							Nenhuma categoria de adicional cadastrada.
-							<a href="/categoriasAdicional" target="_blank">Cadastre uma categoria</a> antes.
-						</p>
-						@endif
 					</form>
+					@if(count($categorias) == 0)
+					<small class="text-danger d-block mt-2">Cadastre ao menos uma categoria acima antes de criar adicionais.</small>
+					@endif
 				</div>
 			</div>
 
+			{{-- LISTA --}}
 			<div class="cmp-card">
 				<div class="hd">
-					<h5><i class="la la-list text-primary"></i> Adicionais cadastrados ({{ count($complementos) }})</h5>
+					<h5><i class="la la-list"></i> Adicionais cadastrados</h5>
 				</div>
 				<div class="bd">
 					<div class="cmp-toolbar">
-						<input type="search" id="filtro-nome" placeholder="Buscar por nome..." style="flex:1;min-width:180px;">
-						<select id="filtro-categoria" style="min-width:180px;">
+						<input type="text" id="filtro-nome" placeholder="Filtrar por nome..." style="flex:1;min-width:180px;">
+						<select id="filtro-categoria">
 							<option value="">Todas as categorias</option>
-							@foreach($categorias as $c)
-							<option value="{{ $c->id }}">{{ $c->nome }}</option>
+							@foreach($categorias as $cat)
+							<option value="{{ $cat->id }}">{{ $cat->nome }}</option>
 							@endforeach
 						</select>
 					</div>
-
-					<div style="overflow-x:auto;">
+					<div class="table-responsive">
 						<table class="cmp-table" id="tabela-complementos">
 							<thead>
 								<tr>
@@ -123,7 +165,7 @@
 									<th>Valor</th>
 									<th>Mín</th>
 									<th>Máx</th>
-									<th style="width:140px;">Ações</th>
+									<th>Ações</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -132,17 +174,16 @@
 									data-id="{{ $c->id }}"
 									data-nome="{{ $c->nome }}"
 									data-categoria="{{ $c->categoria_id }}"
-									data-valor="{{ number_format($c->valor, 2, ',', '.') }}"
+									data-valor="{{ $c->valor }}"
 									data-min="{{ $c->quantidade_minima ?? 0 }}"
-									data-max="{{ $c->quantidade_maxima ?? 10 }}"
-									data-catnome="{{ $c->categoria->nome ?? '' }}">
+									data-max="{{ $c->quantidade_maxima ?? 10 }}">
 									<td><strong>{{ $c->nome }}</strong></td>
-									<td><span class="cmp-badge">{{ $c->categoria->nome ?? '—' }}</span></td>
-									<td class="cmp-val">R$ {{ number_format($c->valor, 2, ',', '.') }}</td>
+									<td><span class="cmp-badge">{{ $c->categoria->nome ?? '--' }}</span></td>
+									<td class="cmp-val">R$ {{ number_format($c->valor ?? 0, 2, ',', '.') }}</td>
 									<td>{{ $c->quantidade_minima ?? 0 }}</td>
 									<td>{{ $c->quantidade_maxima ?? 10 }}</td>
 									<td>
-										<button type="button" class="btn-cmp btn-cmp-primary btn-cmp-sm" onclick="cmpEditar(this)">
+										<button type="button" class="btn-cmp btn-cmp-light btn-cmp-sm" onclick="cmpEditar(this)">
 											<i class="la la-edit"></i> Editar
 										</button>
 										<a href="/deliveryComplemento/delete/{{ $c->id }}" class="btn-cmp btn-cmp-danger btn-cmp-sm"

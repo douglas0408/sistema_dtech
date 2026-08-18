@@ -10,7 +10,7 @@ class PedidoDelivery extends Model
 	protected $fillable = [
 		'cliente_id', 'valor_total', 'forma_pagamento', 'observacao',
 		'telefone', 'estado', 'endereco_id', 'motivoEstado', 'troco_para', 'cupom_id', 
-		'desconto', 'app'
+		'desconto', 'app', 'mp_payment_id', 'mp_status', 'mp_refund_id'
 	];
 
 	public function itens(){

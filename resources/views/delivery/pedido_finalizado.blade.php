@@ -191,7 +191,7 @@
 						</tr>
 
 						<trclass="visible-xs">
-						<td class="text-center">Endereço: <strong>{{$pedido->endereco->rua}}, {{$pedido->endereco->numero}} - {{$pedido->endereco->bairro}}, {{$pedido->endereco->referencia}}</strong></td>
+						<td class="text-center">Endereço: <strong>{{$pedido->endereco->rua}}, {{$pedido->endereco->numero}} - {{$pedido->endereco->bairroComValor()}}@if(!empty($pedido->endereco->cep)), CEP {{ $pedido->endereco->cep }}@endif, {{$pedido->endereco->referencia}}</strong></td>
 					</tr>
 
 					<!-- <tr class="visible-xs">

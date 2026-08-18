@@ -72,7 +72,7 @@
 
 							</div>
 							<div class="col-lg-3 col-sm-6 col-md-4">
-								<a style="width: 100%" class="btn btn-danger" href="">
+								<a style="width: 100%" class="btn btn-danger" href="/deliveryProduto">
 									<i class="la la-close"></i>
 									<span class="">Cancelar</span>
 								</a>

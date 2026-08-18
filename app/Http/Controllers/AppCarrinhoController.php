@@ -288,7 +288,7 @@ class AppCarrinhoController extends Controller
 				$item = ItemPedidoDelivery::create([
 					'pedido_id' => $pedido->id,
 					'produto_id' => $i->produto_id,
-					'status' => false,
+					'status' => 0,
 					'observacao' => $i->observacao,
 					'quantidade' => $i->quantidade,
 					'tamanho_id' => $i->tamanho_id

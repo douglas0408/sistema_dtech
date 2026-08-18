@@ -20,7 +20,11 @@
 		</div>
 
 		<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-			<a href="/ordemServico/alterarEstado/{{$ordem->id}}" class="btn btn-primary orange">
+			
+								<a href="/nfse/preview/{{ $ordem->id }}" class="btn btn-success font-weight-bold">
+									<i class="la la-file-invoice"></i> Emitir NFS-e
+								</a>
+<a href="/ordemServico/alterarEstado/{{$ordem->id}}" class="btn btn-primary orange">
 				<i class="la la-refresh"></i>
 				Alterar estado
 			</a>

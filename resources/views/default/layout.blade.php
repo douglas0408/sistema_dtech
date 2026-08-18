@@ -257,12 +257,28 @@
 										</li>
 										@endif
 
-										@if(getenv('DELIVERY'))
-
+										@if(getenv('DELIVERY') == 1 || getenv('DELIVERY') === '1')
 										<li class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
-
 											<a href="/pedidosDelivery" class="label label-xl label-inline  @if($tema == 1) label-light-success @else label-success @endif ">
 												Pedidos Delivery: <strong id="pedidos-aberto-delivery">x0</strong>
+											</a>
+										</li>
+										<li class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
+											<a href="/pedidosDelivery/frente" class="label label-xl label-inline @if($tema == 1) label-light-success @else label-success @endif">
+												Frente Delivery
+											</a>
+										</li>
+										@endif
+
+										@if(getenv('DELIVERY_MERCADO') == 1 || getenv('DELIVERY_MERCADO') === '1')
+										<li class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
+											<a href="/mercadoPedido" class="label label-xl label-inline @if($tema == 1) label-light-warning @else label-warning @endif">
+												Pedidos Mercado: <strong id="pedidos-aberto-mercado">x0</strong>
+											</a>
+										</li>
+										<li class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
+											<a href="/mercadoPedido/frente" class="label label-xl label-inline @if($tema == 1) label-light-warning @else label-warning @endif">
+												Frente Mercado
 											</a>
 										</li>
 										@endif
@@ -1217,6 +1233,23 @@
 				}
 
 			}, 5000)
+
+			// Contador pedidos mercado (só se o badge existir)
+			if (document.getElementById('pedidos-aberto-mercado')) {
+				setInterval(() => {
+					var uid = <?php echo session('user_logged') ? session('user_logged')['id'] : 0 ?>;
+					if (uid > 0) {
+						$.get(path + 'mercadoPedido/emAberto')
+						.done((data) => {
+							try {
+								parseInt(data);
+								$('#pedidos-aberto-mercado').html('x' + data);
+							} catch (e) {}
+						})
+						.fail(() => {});
+					}
+				}, 5000);
+			}
 
 			$('.btn-hide').click(() => {
 				let toggle = window.localStorage.getItem('menu-toogle');

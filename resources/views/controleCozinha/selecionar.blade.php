@@ -36,6 +36,21 @@
 				<h3 class="section-title mb-1">Controle de Cozinha</h3>
 				<small class="text-muted">Selecione a tela ou gerencie as telas e alertas</small>
 			</div>
+			<form method="post" action="/controleCozinha/salvarConfigAgrupa" class="d-flex flex-wrap align-items-end" style="gap:10px;">
+				@csrf
+				<div>
+					<label class="mb-1" style="font-size:11px;font-weight:600;text-transform:uppercase;color:#7E8299;">Agrupar novos itens (minutos)</label>
+					<input type="number" min="1" max="120" name="minutos_agrupa_comanda" class="form-control form-control-sm"
+						value="{{ isset($minutos_agrupa_comanda) ? $minutos_agrupa_comanda : (($config->minutos_agrupa_comanda ?? 2)) }}" style="width:90px;">
+				</div>
+				<div>
+					<label class="mb-1" style="font-size:11px;font-weight:600;text-transform:uppercase;color:#7E8299;">Pedidos prioritários (qtd)</label>
+					<input type="number" min="0" max="50" name="qtd_pedidos_prioritarios" class="form-control form-control-sm"
+						value="{{ isset($qtd_pedidos_prioritarios) ? $qtd_pedidos_prioritarios : (($config->qtd_pedidos_prioritarios ?? 5)) }}" style="width:90px;"
+						title="Os N pedidos mais antigos ficam em destaque prioritario na tela">
+				</div>
+				<button type="submit" class="btn btn-sm btn-primary"><i class="la la-save"></i> Salvar</button>
+			</form>
 		</div>
 
 		{{-- CARDS DE ACESSO --}}

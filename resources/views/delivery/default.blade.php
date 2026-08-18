@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 	<title>{{ $title }}</title>
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<meta charset="UTF-8" />
 	<meta name="keywords" content="" />
 
@@ -16,6 +16,7 @@
 	</script>
 
 	<link rel="stylesheet" href="/cssboot/bootstrap.css">
+	<link href="/css/delivery-mobile.css?v=2" rel="stylesheet">
 	<link href="/cssboot/css_slider.css" type="text/css" rel="stylesheet" media="all">
 	<link rel="stylesheet" href="/cssboot/style.css" type="text/css" media="all" />
 	<link href="/cssboot/font-awesome.min.css" rel="stylesheet">
@@ -241,6 +242,30 @@
 		OneSignal.push(function() {
 			OneSignal.init({
 				appId: "<?php echo getenv('ONE_SIGNAL_APP_ID'); ?>",
+				welcomeNotification: {
+					title: <?php echo json_encode(getenv('Mensagem_Push_Obrigado_Titulo') ?: 'Obrigado!'); ?>,
+					message: <?php echo json_encode(getenv('Mensagem_Push_Obrigado') ?: 'Voce recebera avisos sobre seu pedido e promocões.'); ?>,
+					// disable: true  // descomente para nao mostrar nenhuma mensagem apos permitir
+				},
+				promptOptions: {
+					actionMessage: <?php echo json_encode(getenv('Mensagem_Inicial_Permissao_Push') ?: 'Seja Bem Vindo ao nosso Webapp de delivery, para que receba avisos sobre seu pedido e demais notificações durante seu pedido, precisamos que confirme abaixo nesta notificação.'); ?>,
+					acceptButtonText: "Permitir",
+					cancelButtonText: "Agora não",
+					slidedown: {
+						prompts: [{
+							type: "push",
+							autoPrompt: true,
+							text: {
+								actionMessage: <?php echo json_encode(getenv('Mensagem_Inicial_Permissao_Push') ?: 'Seja Bem Vindo ao nosso Webapp de delivery, para que receba avisos sobre seu pedido e demais notificações durante seu pedido, precisamos que confirme abaixo nesta notificação.'); ?>,
+								acceptButton: "Permitir",
+								cancelButton: "Agora não"
+							}
+						}]
+					}
+				},
+				notifyButton: {
+					enable: false
+				}
 			});
 		});
 	</script>
@@ -249,47 +274,35 @@
 		OneSignal.push(function() {
 			let path = window.location.protocol + '//' + window.location.host
 			let user = $('#user').val() ? $('#user').val() : 0;
-			OneSignal.getUserId().then(function(userId) {
-				let js = { user: user, token: userId }
-				console.log(js)
-				console.log("OneSignal User ID:", userId);
+			function saveOsToken(token){
+				if(!token){ return; }
+				var js = { user: user, token: token };
+				console.log('OneSignal token', js);
 				$.get(path + '/autenticar/saveTokenWeb', js)
-				.done((res) => { console.log(res) })
-				.fail((err) => { console.log(err) })
-			});
+					.done(function(res){ console.log('token salvo', res); })
+					.fail(function(err){ console.log('erro token', err); });
+			}
+			if(OneSignal.getUserId){
+				OneSignal.getUserId().then(function(userId){ saveOsToken(userId); });
+			}
+			try{
+				if(OneSignal.User && OneSignal.User.PushSubscription){
+					var subId = OneSignal.User.PushSubscription.id;
+					if(subId){ saveOsToken(subId); }
+					OneSignal.User.PushSubscription.addEventListener('change', function(evt){
+						if(evt && evt.current && evt.current.id){ saveOsToken(evt.current.id); }
+					});
+				}
+			}catch(e){ console.log(e); }
+			if(OneSignal.on){
+				OneSignal.on('subscriptionChange', function(isSubscribed){
+					if(isSubscribed && OneSignal.getUserId){
+						OneSignal.getUserId().then(function(userId){ saveOsToken(userId); });
+					}
+				});
+			}
 		});
 	</script>
-
-<style id="delivery-no-photo-css">
-.delivery-no-photo{
-	width:100%;height:100%;min-height:140px;
-	display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-	background:linear-gradient(145deg,#F4F6FB 0%,#E8ECF3 55%,#E0E5EE 100%);
-	color:#6B7280;text-align:center;padding:16px 12px;box-sizing:border-box;
-}
-.prod-card .img-wrap .delivery-no-photo,
-.cat-card .img-wrap .delivery-no-photo{
-	min-height:100%;aspect-ratio:1/1;
-}
-.delivery-no-photo-icon{font-size:34px;line-height:1;opacity:.55;color:#9CA3AF;}
-.delivery-no-photo-text{
-	font-size:12px;font-weight:800;letter-spacing:.7px;
-	text-transform:uppercase;color:#5E6278;line-height:1.2;
-}
-.delivery-no-photo-mini{
-	width:60px;height:60px;min-height:60px;gap:2px;padding:4px;border-radius:6px;
-}
-.delivery-no-photo-mini .delivery-no-photo-icon{font-size:16px;}
-.delivery-no-photo-mini .delivery-no-photo-text{font-size:7px;letter-spacing:.2px;}
-.gallery-demo .delivery-no-photo{min-height:200px;}
-.delivery-no-photo-fail{border:1px dashed #C4CADA;}
-.delivery-no-photo-fail .delivery-no-photo-text{
-	font-size:11px;letter-spacing:.4px;line-height:1.25;
-	display:block;max-width:90%;
-}
-.delivery-no-photo-text br{display:block;content:"";}
-</style>
-
 </head>
 
 <body>
@@ -474,32 +487,6 @@
 	@if(isset($tokenJs))
 	<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-app.js"></script>
 	@endif
-
-
-<script>
-function deliveryImgFail(img){
-	try{
-		img.onerror = null;
-		img.style.display = 'none';
-		var parent = img.parentNode;
-		if(!parent) return;
-		var ph = parent.querySelector('.delivery-no-photo-fail');
-		if(ph){
-			ph.style.display = 'flex';
-			return;
-		}
-		var d = document.createElement('div');
-		d.className = 'delivery-no-photo delivery-no-photo-fail';
-		d.style.display = 'flex';
-		if(img.style && img.style.height){
-			d.style.height = img.style.height;
-			d.style.minHeight = img.style.height;
-		}
-		d.innerHTML = '<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span><span class="delivery-no-photo-text">FOTO INDICADA<br>NÃO ENCONTRADA</span>';
-		parent.appendChild(d);
-	}catch(e){}
-}
-</script>
 
 </body>
 </html>

@@ -10,7 +10,7 @@ use App\Models\TokenWeb;
 use App\Models\ProdutoDelivery;
 
 class PushController extends Controller
-{	
+{
 	public function __construct(){
 		$this->middleware(function ($request, $next) {
 			$value = session('user_logged');
@@ -26,33 +26,33 @@ class PushController extends Controller
 	}
 
 	public function index(){
-
-		$pushes = Push::
-		orderBy('id', 'desc')
-		->get();
+		$pushes = Push::orderBy('id', 'desc')->get();
 		return view('push/index')
-		->with('pushes', $pushes)
-		->with('title', 'Push');
+			->with('pushes', $pushes)
+			->with('title', 'Push');
 	}
 
 	public function new(){
 		$clientes = ClienteDelivery::orderBy('nome')->get();
 		return view('push/new')
-		->with('pushJs', true)
-		->with('clientes', $clientes)
-		->with('title', 'Nova Push');
+			->with('pushJs', true)
+			->with('clientes', $clientes)
+			->with('title', 'Nova Push');
 	}
 
 	public function save(Request $request){
 		$this->_validate($request);
-		$cli = explode("-", $request->cli);
-		$cli = $cli[0];
+		$cli = 0;
+		if(!$request->todos && !empty($request->cli)){
+			$parts = explode("-", $request->cli);
+			$cli = (int) trim($parts[0]);
+		}
 
 		$res = Push::create([
 			'titulo' => $request->titulo,
 			'texto' => $request->texto,
 			'path_img' => $request->path_img ?? '',
-			'cliente_id' => $request->todos ? NULL : $cli,
+			'cliente_id' => $request->todos ? null : ($cli > 0 ? $cli : null),
 			'referencia_produto' => $request->referencia_produto ?? 0,
 			'status' => false
 		]);
@@ -66,7 +66,6 @@ class PushController extends Controller
 	}
 
 	private function _validate(Request $request){
-
 		$rules = [
 			'cli' => ($request->id > 0) ? '' : ($request->todos ? '' : 'required'),
 			'titulo' => 'required|max:50',
@@ -74,172 +73,227 @@ class PushController extends Controller
 		];
 
 		$messages = [
-			'titulo.required' => 'O campo titulo é obrigatório.',
+			'titulo.required' => 'O campo titulo e obrigatorio.',
 			'titulo.max' => '50 caracteres maximos permitidos.',
-			'texto.required' => 'O campo texto é obrigatório.',
+			'texto.required' => 'O campo texto e obrigatorio.',
 			'texto.max' => '100 caracteres maximos permitidos.',
-			'cli.required' => 'O campo cliente é obrigatório.'
+			'cli.required' => 'O campo cliente e obrigatorio.'
 		];
 		$this->validate($request, $rules, $messages);
 	}
 
 	public function edit($id){
-		$push = Push::
-		where('id', $id)
-		->first();
-
+		$push = Push::where('id', $id)->first();
 		return view('push/new')
-		->with('pushJs', true)
-		->with('push', $push)
-		->with('title', 'Nova Push');
+			->with('pushJs', true)
+			->with('push', $push)
+			->with('title', 'Editar Push');
 	}
 
 	public function update(Request $request){
 		$this->_validate($request);
-		$push = Push::
-		where('id', $request->id)
-		->first();
+		$push = Push::where('id', $request->id)->first();
+		if(!$push){
+			session()->flash('mensagem_erro', 'Push nao encontrado!');
+			return redirect('/push');
+		}
 
 		$push->titulo = $request->titulo;
 		$push->texto = $request->texto;
-		$push->path_img = $request->path_img;
-		$push->referencia_produto = $request->referencia_produto;
-		if($push->save()){
-			session()->flash('mensagem_sucesso', 'Push editado!');
-		}else{
-			session()->flash('mensagem_erro', 'Erro!');
+		$push->path_img = $request->path_img ?? '';
+		$push->referencia_produto = $request->referencia_produto ?? 0;
+		$push->save();
+
+		session()->flash('mensagem_sucesso', 'Push atualizado!');
+		return redirect('/push');
+	}
+
+	/**
+	 * Coleta IDs validos do OneSignal (player/subscription).
+	 * Corrige o bug de enviar user_id interno em vez do token OneSignal.
+	 */
+	private function coletarTokensOneSignal($clienteId = null){
+		$ids = [];
+
+		// Tokens app (TokenClienteDelivery) — usar o campo token (ID OneSignal)
+		$qApp = TokenClienteDelivery::query();
+		if($clienteId){
+			$qApp->where('cliente_id', $clienteId);
+		}
+		foreach($qApp->get() as $t){
+			if(!empty($t->token) && strlen($t->token) > 10){
+				$ids[] = $t->token;
+			}
+			// alguns cadastros antigos guardavam o player id em user_id
+			if(!empty($t->user_id) && is_string($t->user_id) && strlen($t->user_id) > 20 && strpos($t->user_id, '-') !== false){
+				$ids[] = $t->user_id;
+			}
 		}
 
-		return redirect('/push');
+		// Tokens web (TokenWeb) — webapp delivery
+		$qWeb = TokenWeb::query();
+		if($clienteId){
+			$qWeb->where('cliente_id', $clienteId);
+		}
+		foreach($qWeb->get() as $t){
+			if(!empty($t->token) && strlen($t->token) > 10){
+				$ids[] = $t->token;
+			}
+		}
 
+		return array_values(array_unique($ids));
 	}
 
 	public function send($id){
-		$push = Push::
-		where('id', $id)
-		->first();
-
-		$tkTemp = [];
-		if($push->cliente){ 
-
-			foreach($push->cliente->tokens as $t){
-
-				if(!in_array($t->user_id, $tkTemp)){
-
-					array_push($tkTemp, $t->user_id);
-				}
-			}
-
-			$data = [
-				'heading' => [
-					"en" => $push->titulo
-				],
-				'content' => [
-					"en" => $push->texto
-				],
-				'image' => $push->path_img,
-				'referencia_produto' => $push->referencia_produto,
-			];
-
-			$this->sendMessageOneSignal($data, $tkTemp);
-			session()->flash('mensagem_sucesso', 'Push enviado!');
-
-			$push->status = true;
-			$push->save();
-			return redirect('/push');
-
-		}else{
-
-			$data = [
-				'heading' => [
-					"en" => $push->titulo
-				],
-				'content' => [
-					"en" => $push->texto
-				],
-				'image' => $push->path_img,
-				'referencia_produto' => $push->referencia_produto,
-			];
-
-			$res = $this->sendMessageOneSignal($data);
-
-			$push->status = true;
-			$push->save();
-
-			session()->flash('mensagem_sucesso', 'Pushs enviados!');
+		$push = Push::where('id', $id)->first();
+		if(!$push){
+			session()->flash('mensagem_erro', 'Push nao encontrado!');
 			return redirect('/push');
 		}
+
+		$appId = getenv('ONE_SIGNAL_APP_ID');
+		$apiKey = getenv('ONE_SIGNAL_KEY');
+		if(empty($appId) || empty($apiKey)){
+			session()->flash('mensagem_erro', 'Configure ONE_SIGNAL_APP_ID e ONE_SIGNAL_KEY no .env. ONE_SIGNAL_KEY = REST API Key do painel OneSignal (Settings > Keys & IDs), nao use o App ID.');
+			return redirect('/push');
+		}
+
+		$data = [
+			'heading' => ["en" => $push->titulo],
+			'content' => ["en" => $push->texto],
+			'image' => $push->path_img ?? '',
+			'referencia_produto' => (int)($push->referencia_produto ?? 0),
+		];
+
+		$tokens = null;
+		if($push->cliente_id){
+			$tokens = $this->coletarTokensOneSignal($push->cliente_id);
+			if(count($tokens) === 0){
+				session()->flash('mensagem_erro', 'Este cliente nao possui token de notificacao (app ou web). O cliente precisa abrir o webapp/app e permitir notificacoes.');
+				return redirect('/push');
+			}
+		}
+
+		$response = $this->sendMessageOneSignal($data, $tokens, 'subscription');
+		$json = json_decode($response, true);
+
+		$needFallback = false;
+		if(!is_array($json) || !empty($json['errors'])){
+			$needFallback = true;
+		}elseif(isset($json['recipients']) && (int)$json['recipients'] === 0 && $tokens !== null){
+			$needFallback = true;
+		}
+		if($needFallback && $tokens !== null){
+			$response = $this->sendMessageOneSignal($data, $tokens, 'player');
+			$json = json_decode($response, true);
+		}
+		if($tokens === null && is_array($json) && !empty($json['errors'])){
+			$response = $this->sendMessageOneSignal($data, null, 'all');
+			$json = json_decode($response, true);
+		}
+
+		if(is_array($json) && !empty($json['id'])){
+			$recipients = isset($json['recipients']) ? (int)$json['recipients'] : -1;
+			if($recipients === 0){
+				session()->flash('mensagem_erro', 'OneSignal aceitou, mas 0 destinatarios. Abra o webapp logado no celular, permita notificacoes e teste novamente. Confira se o App ID do .env e o mesmo do painel.');
+			}else{
+				$push->status = true;
+				$push->save();
+				$msg = 'Push enviado com sucesso!';
+				if($recipients > 0){ $msg .= ' Destinatarios: '.$recipients; }
+				session()->flash('mensagem_sucesso', $msg);
+			}
+		}else{
+			$erro = 'Falha ao enviar push.';
+			if(is_array($json)){
+				if(!empty($json['errors'])){
+					$erro .= ' '.json_encode($json['errors'], JSON_UNESCAPED_UNICODE);
+				}elseif(!empty($json['error'])){
+					$erro .= ' '.$json['error'];
+				}
+			}elseif(is_string($response) && strlen($response)){
+				$erro .= ' Resposta: '.substr($response, 0, 300);
+			}
+			session()->flash('mensagem_erro', $erro);
+		}
+
+		return redirect('/push');
 	}
 
-
-	public function sendMessageOneSignal($data, $tokens = null){
-
+	public function sendMessageOneSignal($data, $tokens = null, $modo = 'subscription'){
 		$fields = [
 			'app_id' => getenv('ONE_SIGNAL_APP_ID'),
 			'contents' => $data['content'],
 			'headings' => $data['heading'],
-			'large_icon' => getenv('PATH_URL').'/imgs/logo.png',
+			'large_icon' => rtrim(getenv('PATH_URL') ?: '', '/').'/imgs/logo.png',
 			'small_icon' => 'notification_icon'
 		];
 
-		if($data['image'] != '')
+		if(!empty($data['image'])){
 			$fields['big_picture'] = $data['image'];
-
-		if($tokens == null){
-			$fields['included_segments'] = array('All');
-			if($data['image'] != '')
 			$fields['chrome_web_image'] = $data['image'];
-		}else{
-			$fields['include_player_ids'] = $tokens;
 		}
 
+		if($tokens === null){
+			if($modo === 'all'){
+				$fields['included_segments'] = ['All'];
+			}else{
+				$fields['included_segments'] = ['Subscribed Users'];
+			}
+		}else{
+			$lista = array_values(array_slice($tokens, 0, 2000));
+			if($modo === 'player'){
+				$fields['include_player_ids'] = $lista;
+			}else{
+				$fields['include_subscription_ids'] = $lista;
+			}
+		}
 
-		if($data['referencia_produto'] > 0){
-			$fields['web_url'] = getenv('PATH_URL') . "/cardapio/verProduto/" . $data['referencia_produto'];
+		if(!empty($data['referencia_produto']) && $data['referencia_produto'] > 0){
+			$fields['web_url'] = rtrim(getenv('PATH_URL') ?: '', '/').'/cardapio/verProduto/'.$data['referencia_produto'];
 			$produtoDelivery = ProdutoDelivery::find($data['referencia_produto']);
 			if($produtoDelivery != null){
 				$produtoDelivery->pizza;
 				$produtoDelivery->galeria;
 				$produtoDelivery->categoria;
 				$produtoDelivery->produto;
-				$fields['data'] = ["referencia" => $produtoDelivery];
+				$fields['data'] = ['referencia' => $produtoDelivery];
 			}
 		}
 
-		$fields = json_encode($fields);
-		// print("\nJSON sent:\n");
-		// print($fields);
+		$payload = json_encode($fields);
+
+		$apiKey = trim((string) getenv('ONE_SIGNAL_KEY'));
+		$authHeader = (stripos($apiKey, 'Basic ') === 0 || stripos($apiKey, 'Key ') === 0)
+			? $apiKey
+			: ('Key '.$apiKey);
 
 		$ch = curl_init();
 		curl_setopt($ch, CURLOPT_URL, "https://onesignal.com/api/v1/notifications");
-		curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json; charset=utf-8',
-			'Authorization: Basic '.getenv('ONE_SIGNAL_KEY')));
-		curl_setopt($ch, CURLOPT_RETURNTRANSFER, TRUE);
-		curl_setopt($ch, CURLOPT_HEADER, FALSE);
-		curl_setopt($ch, CURLOPT_POST, TRUE);
-		curl_setopt($ch, CURLOPT_POSTFIELDS, $fields);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
-
+		curl_setopt($ch, CURLOPT_HTTPHEADER, [
+			'Content-Type: application/json; charset=utf-8',
+			'Authorization: '.$authHeader
+		]);
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_HEADER, false);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 		$response = curl_exec($ch);
+		if($response === false){
+			$response = json_encode(['errors' => [curl_error($ch)]]);
+		}
 		curl_close($ch);
 		return $response;
 	}
-	
 
 	public function delete($id){
-		$res = Push::
-		where('id', $id)
-		->delete();
-
+		$res = Push::where('id', $id)->delete();
 		if($res){
-
 			session()->flash('mensagem_sucesso', 'Push removido!');
 		}else{
-
-
 			session()->flash('mensagem_erro', 'Erro!');
 		}
 		return redirect('/push');
 	}
-
 }

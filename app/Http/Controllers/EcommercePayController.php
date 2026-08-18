@@ -14,13 +14,44 @@ use Illuminate\Support\Str;
 class EcommercePayController extends Controller
 {
 
+	private function mpAccessToken($config = null)
+	{
+		$config = $config ?: \App\Models\ConfigEcommerce::first();
+		$token = trim((string)($config->mercadopago_access_token ?? ''));
+		if ($token === '') {
+			$token = trim((string)(env('MERCADOPAGO_ACCESS_TOKEN') ?: getenv('MERCADOPAGO_ACCESS_TOKEN') ?: ''));
+		}
+		return $token;
+	}
+
+	private function mpErrorMessage($payment)
+	{
+		if (!$payment) return 'Falha no pagamento.';
+		if (isset($payment->error) && $payment->error) {
+			$e = $payment->error;
+			if (is_object($e) && isset($e->message)) return $e->message;
+			if (is_string($e)) return $e;
+			return json_encode($e);
+		}
+		return 'Não foi possível processar o pagamento. Verifique os dados e as credenciais do Mercado Pago.';
+	}
+
+	public function paymentCard(Request $request){
+		return $this->paymentCartao($request);
+	}
+
 	public function paymentCartao(Request $request){
 
 		$pedido = PedidoEcommerce::find($request->carrinho_id);
 		$config = ConfigEcommerce::
 		first();
 
-		\MercadoPago\SDK::setAccessToken($config->mercadopago_access_token);
+		$token = $this->mpAccessToken($config);
+		if ($token === '') {
+			session()->flash('mensagem_erro', 'Access Token do Mercado Pago não configurado.');
+			return redirect()->back();
+		}
+		\MercadoPago\SDK::setAccessToken($token);
 
 		$payment = new \MercadoPago\Payment();
 		$payment->transaction_amount = $request->transactionAmount;
@@ -43,7 +74,7 @@ class EcommercePayController extends Controller
 			// $error = $this->trataErros($payment->error);
 			// return response()->json($error, 401);
 
-			session()->flash("mensagem_erro", $payment->error);
+			session()->flash("mensagem_erro", $this->mpErrorMessage($payment));
 			return redirect()->back();
 
 		}else{
@@ -65,7 +96,12 @@ class EcommercePayController extends Controller
 		$pedido = PedidoEcommerce::find($request->carrinho_id);
 		$config = ConfigEcommerce::first();
 
-		\MercadoPago\SDK::setAccessToken($config->mercadopago_access_token);
+		$token = $this->mpAccessToken($config);
+		if ($token === '') {
+			session()->flash('mensagem_erro', 'Access Token do Mercado Pago não configurado.');
+			return redirect()->back();
+		}
+		\MercadoPago\SDK::setAccessToken($token);
 
 		$payment = new \MercadoPago\Payment();
 
@@ -115,7 +151,7 @@ class EcommercePayController extends Controller
 		}else{
 			// echo $payment->error;
 			// die;
-			session()->flash("mensagem_erro", $payment->error);
+			session()->flash("mensagem_erro", $this->mpErrorMessage($payment));
 			return redirect()->back();
 		}
 
@@ -127,7 +163,12 @@ class EcommercePayController extends Controller
 		$config = ConfigEcommerce::
 		first();
 
-		\MercadoPago\SDK::setAccessToken($config->mercadopago_access_token);
+		$token = $this->mpAccessToken($config);
+		if ($token === '') {
+			session()->flash('mensagem_erro', 'Access Token do Mercado Pago não configurado.');
+			return redirect()->back();
+		}
+		\MercadoPago\SDK::setAccessToken($token);
 
 		$payment = new \MercadoPago\Payment();
 
@@ -174,11 +215,11 @@ class EcommercePayController extends Controller
 				return redirect('/ecommercePay/finalizado/'.$pedido->hash);
 			}else{
 
-				session()->flash("mensagem_erro", $payment->error);
+				session()->flash("mensagem_erro", $this->mpErrorMessage($payment));
 				return redirect()->back();
 			}
 		}catch(\Exception $e){
-			session()->flash("mensagem_erro", "Erro");
+			session()->flash("mensagem_erro", "Erro PIX: ".$e->getMessage());
 			return redirect()->back();
 		}
 
@@ -192,7 +233,12 @@ class EcommercePayController extends Controller
 		$config = ConfigEcommerce::
 		first();
 
-		\MercadoPago\SDK::setAccessToken($config->mercadopago_access_token);
+		$token = $this->mpAccessToken($config);
+		if ($token === '') {
+			session()->flash('mensagem_erro', 'Access Token do Mercado Pago não configurado.');
+			return redirect()->back();
+		}
+		\MercadoPago\SDK::setAccessToken($token);
 
 		if($pedido){
 			$payStatus = \MercadoPago\Payment::find_by_id($pedido->transacao_id);
@@ -267,7 +313,12 @@ class EcommercePayController extends Controller
 		$config = ConfigEcommerce::
 		first();
 
-		\MercadoPago\SDK::setAccessToken($config->mercadopago_access_token);
+		$token = $this->mpAccessToken($config);
+		if ($token === '') {
+			session()->flash('mensagem_erro', 'Access Token do Mercado Pago não configurado.');
+			return redirect()->back();
+		}
+		\MercadoPago\SDK::setAccessToken($token);
 
 		if($pedido){
 			$payStatus = \MercadoPago\Payment::find_by_id($pedido->transacao_id);

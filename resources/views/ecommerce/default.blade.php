@@ -1,346 +1,152 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="pt-BR" translate="no">
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="DTech">
-    <meta name="keywords" content="Ogani, unica, creative, html">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>{{$title}}</title>
-
-    <style type="text/css">
-        :root {
-            --color-default: {{$default['config']->cor_principal}};
-        }
-    </style>
-
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;600;900&display=swap" rel="stylesheet">
-
-    
-
-    @if($default['config']->logo != "")
-    <link rel="shortcut icon" href="/ecommerce/logos/{{$default['config']->logo}}" type="image/x-icon" />
-    @else
-    <link rel="shortcut icon" href="/ecommerce/logo.png" type="image/x-icon" />
-    @endif
-    <!-- Css Styles -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <title>{{ $title ?? ($default['config']->nome ?? 'Loja') }}</title>
+    @php
+        $cfg = $default['config'] ?? null;
+        $tema = $default['theme_key'] ?? ($cfg->tema_ecommerce ?? 'minimal');
+        if (in_array($tema, ['ecommerce', ''])) $tema = 'minimal';
+        if ($tema === 'ecommerce_one_tech') $tema = 'marketplace';
+        $rota = $default['rota'] ?? '/loja';
+        $carrinhoQtd = ($default['carrinho'] != null && isset($default['carrinho']->itens)) ? sizeof($default['carrinho']->itens) : 0;
+        $curtidasQtd = $default['curtidas'] ?? 0;
+        $logo = ($cfg && $cfg->logo) ? '/ecommerce/logos/'.$cfg->logo : '/ecommerce/logo.png';
+        $cor = ($cfg && $cfg->cor_principal) ? $cfg->cor_principal : null;
+    @endphp
+    <link rel="shortcut icon" href="{{ $logo }}" type="image/x-icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/ecommerce/assets/css/bootstrap.min.css" type="text/css">
     <link rel="stylesheet" href="/ecommerce/assets/css/font-awesome.min.css" type="text/css">
-    <link rel="stylesheet" href="/ecommerce/assets/css/elegant-icons.css" type="text/css">
-    <link rel="stylesheet" href="/ecommerce/assets/css/nice-select.css" type="text/css">
-    <link rel="stylesheet" href="/ecommerce/assets/css/jquery-ui.min.css" type="text/css">
     <link rel="stylesheet" href="/ecommerce/assets/css/owl.carousel.min.css" type="text/css">
-    <link rel="stylesheet" href="/ecommerce/assets/css/slicknav.min.css" type="text/css">
-    <link rel="stylesheet" href="/ecommerce/assets/css/style.css" type="text/css">
+    <link rel="stylesheet" href="/css/ecommerce-store.css?v=10" type="text/css">
+    @if($cor)
+    <style>:root { --ec-primary: {{ $cor }}; }</style>
+    @endif
+    @yield('css')
 </head>
+<body class="ec-store" data-theme="{{ $tema }}">
 
-<body>
-    <!-- Page Preloder -->
-    <div id="preloder">
-        <div class="loader"></div>
+<header class="ec-header">
+    <div class="ec-header-top">
+        <div class="ec-container">
+            <span>@if($cfg && $cfg->funcionamento) {{ $cfg->funcionamento }} @else Bem-vindo à nossa loja @endif</span>
+            <span class="ec-header-top-right">
+                @if($cfg && $cfg->telefone)<a href="tel:{{ preg_replace('/\D/','',$cfg->telefone) }}"><i class="fa fa-phone"></i> {{ $cfg->telefone }}</a>@endif
+                @if($cfg && $cfg->email)<a href="mailto:{{ $cfg->email }}"><i class="fa fa-envelope"></i> {{ $cfg->email }}</a>@endif
+            </span>
+        </div>
     </div>
-
-    <!-- Humberger Begin -->
-    <div class="humberger__menu__overlay"></div>
-    <div class="humberger__menu__wrapper">
-        <div class="humberger__menu__logo">
-            @if($default['config']->logo != "")
-            <img height="80" src="/ecommerce/logos/{{$default['config']->logo}}" alt="">
-            @else
-            <img height="80" src="/ecommerce/logo.png" alt="">
-            @endif
-        </div>
-        <div class="humberger__menu__cart">
-            <ul>
-                <li><a href="{{$rota}}/curtidas"><i class="fa fa-heart"></i> <span>{{ $default['curtidas']}}</span></a></li>
-                <li><a href="{{$rota}}/carrinho"><i class="fa fa-shopping-bag"></i> <span>{{ $default['carrinho'] != null ? sizeof($default['carrinho']->itens) : 0}}</span></a></li>
-            </ul>
-            <div class="header__cart__price">Carrinho: <span>R$ 0,00</span></div>
-        </div>
-        <div class="humberger__menu__widget">
-
-            <div class="header__top__right__auth">
-                <a href="{{$rota}}/login"><i class="fa fa-user"></i> Login</a>
-            </div>
-        </div>
-        <nav class="humberger__menu__nav mobile-menu">
-            <ul>
-
-
-                <li><a href="{{$rota}}">Home</a></li>
-                <li><a href="{{$rota}}/categorias">Categorias</a></li>
-
-                @if($default['postBlogExists'])
-                <li><a href="{{$rota}}/blog">Blog</a></li>
+    <div class="ec-header-main">
+        <div class="ec-container ec-header-row">
+            <button type="button" class="ec-menu-btn" id="ec-menu-open" aria-label="Menu"><span></span><span></span><span></span></button>
+            <a href="{{ $rota }}" class="ec-logo">
+                <img src="{{ $logo }}" alt="{{ $cfg->nome ?? 'Loja' }}">
+            </a>
+            <form class="ec-search" action="{{ $rota }}/pesquisa" method="get">
+                <input type="text" name="pesquisa" placeholder="Buscar produtos..." autocomplete="off">
+                <button type="submit" aria-label="Buscar"><i class="fa fa-search"></i></button>
+            </form>
+            <nav class="ec-nav-desktop">
+                <a href="{{ $rota }}" class="@if(($default['active']??'')=='home') is-active @endif">Início</a>
+                <a href="{{ $rota }}/categorias" class="@if(($default['active']??'')=='categorias') is-active @endif">Categorias</a>
+                @if(!empty($default['postBlogExists']))
+                <a href="{{ $rota }}/blog" class="@if(($default['active']??'')=='blog') is-active @endif">Blog</a>
                 @endif
-                <li><a href="{{$rota}}/contato">Contato</a></li>
-            </ul>
-
-
-        </nav>
-        <div id="mobile-menu-wrap"></div>
-        <div class="header__top__right__social">
-            @if($default['config']['link_facebook'] != "")
-            <a target="_blank" href="{{$default['config']['link_facebook']}}"><i class="fa fa-facebook"></i></a>
-            @endif
-            @if($default['config']['link_twitter'] != "")
-            <a target="_blank" href="{{$default['config']['link_twitter']}}"><i class="fa fa-twitter"></i></a>
-            @endif
-            @if($default['config']['link_instagram'] != "")
-            <a target="_blank" href="{{$default['config']['link_instagram']}}"><i class="fa fa-instagram"></i></a>
-            @endif
-
-        </div>
-        <div class="humberger__menu__contact">
-            <ul>
-                <li><i class="fa fa-envelope"></i> {{$default['config']['email']}}</li>
-                <li>Frete gratis acima de R$ 
-                    {{number_format($default['config']['frete_gratis_valor'], 2, ',', '.')}}
-                </li>
-            </ul>
-        </div>
-    </div>
-    <!-- Humberger End -->
-
-    <!-- Header Section Begin -->
-    <header class="header">
-
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-3">
-                    <div class="header__logo">
-                        <a href="{{$rota}}">
-                            @if($default['config']->logo != "")
-                            <img height="80" src="/ecommerce/logos/{{$default['config']->logo}}" alt="">
-                            @else
-                            <img height="80" src="/ecommerce/logo.png" alt="">
-                            @endif
-                        </a>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <nav class="header__menu">
-                        <ul>
-                            <li @if($default['active'] == 'home') class="active" @endif><a href="{{$rota}}">Home</a></li>
-                            <li @if($default['active'] == 'categorias') class="active" @endif><a href="{{$rota}}/categorias">Categorias</a></li>
-
-                            <!-- @if($default['postBlogExists']) -->
-                            <li @if($default['active'] == 'blog') class="active" @endif><a href="{{$rota}}/blog">Blog</a></li>
-                            <!-- @endif -->
-                            <li @if($default['active'] == 'contato') class="active" @endif><a href="{{$rota}}/contato">Contato</a></li>
-                        </ul>
-                    </nav>
-                </div>
-
-                <div class="col-lg-3">
-                    <div class="header__cart">
-                        <ul>
-                            <li>
-                                <a href="{{$rota}}/login">
-                                    <i class="fa fa-user @if(session('user_ecommerce')) text-success @endif"></i> 
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{$rota}}/curtidas"><i class="fa fa-heart"></i> 
-                                    <span>
-                                        {{ $default['curtidas'] }}
-                                    </span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{$rota}}/carrinho"><i class="fa fa-shopping-bag"></i> 
-                                    <span>{{ $default['carrinho'] != null ? sizeof($default['carrinho']->itens) : 0}}</span>
-                                </a>
-                            </li>
-                        </ul>
-                        <div class="header__cart__price">Carrinho: 
-                            <span>
-                                R$ {{ $default['carrinho'] != null ? number_format($default['carrinho']->somaItens(), 2, ',', '.') : '0,00'}}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="humberger__open">
-                <i class="fa fa-bars"></i>
-            </div>
-        </div>
-    </header>
-    <!-- Header Section End -->
-
-    <!-- Hero Section Begin -->
-    <section class="hero hero-normal">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-3">
-                    <div class="hero__categories">
-                        <div class="hero__categories__all">
-                            <i class="fa fa-bars"></i>
-                            <span>Categorias</span>
-                        </div>
-                        <ul>
-                            @foreach($default['categorias'] as $c)
-                            <li><a href="{{$rota}}/{{$c->id}}/categorias">{{$c->nome}}</a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-lg-9">
-                    <div class="hero__search">
-                        <div class="hero__search__form">
-                            <form action="{{$rota}}/pesquisa">
-
-                                <input type="text" name="pesquisa" placeholder="O que você procura?">
-                                <button type="submit" class="site-btn">Buscar</button>
-                            </form>
-                        </div>
-                        <div class="hero__search__phone">
-                            <div class="hero__search__phone__icon">
-                                <i class="fa fa-phone"></i>
-                            </div>
-                            <div class="hero__search__phone__text">
-                                <h5>{{$default['config']->telefone}}</h5>
-                            </div>
-                        </div>
-                    </div>
-
-
-                </div>
-            </div>
-        </div>
-    </section>
-    <!-- Hero Section End -->
-
-    @if(session()->has('mensagem_sucesso'))
-    <div class="escfff" style="background: #fff;">
-        <div class="container">
-            <div class="alert alert-custom alert-success fade show" role="alert">
-
-                <div class="alert-text"><i class="fa fa-check"></i> 
-                    {{ session()->get('mensagem_sucesso') }} 
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <i class="fa fa-close"></i>
-                    </button>
-                </div>
-
+                <a href="{{ $rota }}/contato" class="@if(($default['active']??'')=='contato') is-active @endif">Contato</a>
+            </nav>
+            <div class="ec-header-actions">
+                <a href="{{ $rota }}/curtidas" class="ec-icon-btn" title="Favoritos">
+                    <i class="fa fa-heart"></i>
+                    @if($curtidasQtd > 0)<span class="ec-badge">{{ $curtidasQtd }}</span>@endif
+                </a>
+                <a href="{{ $rota }}/carrinho" class="ec-icon-btn" title="Carrinho">
+                    <i class="fa fa-shopping-bag"></i>
+                    @if($carrinhoQtd > 0)<span class="ec-badge">{{ $carrinhoQtd }}</span>@endif
+                </a>
+                <a href="{{ $rota }}/login" class="ec-icon-btn" title="Minha conta"><i class="fa fa-user"></i></a>
             </div>
         </div>
     </div>
-    @endif
+</header>
 
-    @if(session()->has('mensagem_erro'))
-    <div class="escfff" style="background: #fff;">
-        <div class="container">
-            <div class="alert alert-custom alert-danger fade show" role="alert">
-
-                <div class="alert-text"><i class="fa fa-check"></i> 
-                    {{ session()->get('mensagem_erro') }} 
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <i class="fa fa-close"></i>
-                    </button>
-                </div>
-
-            </div>
-        </div>
+<div class="ec-drawer-overlay" id="ec-drawer-overlay"></div>
+<aside class="ec-drawer" id="ec-drawer">
+    <div class="ec-drawer-head">
+        <img src="{{ $logo }}" alt="" class="ec-drawer-logo">
+        <button type="button" id="ec-menu-close" aria-label="Fechar">&times;</button>
     </div>
-    @endif
+    <nav class="ec-drawer-nav">
+        <a href="{{ $rota }}">Início</a>
+        <a href="{{ $rota }}/categorias">Categorias</a>
+        @if(!empty($default['postBlogExists']))<a href="{{ $rota }}/blog">Blog</a>@endif
+        <a href="{{ $rota }}/contato">Contato</a>
+        <a href="{{ $rota }}/carrinho">Carrinho ({{ $carrinhoQtd }})</a>
+        <a href="{{ $rota }}/login">Minha conta</a>
+    </nav>
+</aside>
 
-
+<main class="ec-main">
     @yield('content')
+</main>
 
-    <!-- Footer Section Begin -->
-    <footer class="footer spad">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-3 col-md-6 col-sm-6">
-                    <div class="footer__about">
-                        <div class="footer__about__logo">
-                            <a href="{{$rota}}">
-
-                                @if($default['config']->logo != "")
-                                <img height="80" src="/ecommerce/logos/{{$default['config']->logo}}" alt="">
-                                @else
-                                <img height="80" src="/ecommerce/logo.png" alt="">
-                                @endif
-                            </a>
-                        </div>
-                        <ul>
-                            <li>Endereço: {{$default['config']->rua}}, {{$default['config']->numero}} - {{$default['config']->bairro}}</li>
-                            <li>Telefone: {{$default['config']->telefone}}</li>
-                            <li>Email: {{$default['config']->email}}</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-sm-6 offset-lg-1">
-
-                </div>
-                <div class="col-lg-4 col-md-12">
-                    <div class="footer__widget">
-                        <h6>Junte-se ao nosso boletim informativo agora</h6>
-                        <p>Receba atualizações por e-mail sobre nossa última loja e ofertas especiais.</p>
-
-                        @if($errors->has('email'))
-                        <p class="text-danger">{{ $errors->first('email') }}</p>
-                        @endif
-
-                        <form action="/ecommerceInformativo" method="post">
-                            @csrf
-                            <input type="hidden" value="{{$default['config']->empresa_id}}" name="empresa_id">
-                            <input type="email" value="{{old('email')}}" placeholder="Seu melhor email" name="email_info">
-                            <button type="submit" class="site-btn">Assinar</button>
-                        </form>
-                        <div class="footer__widget__social">
-                            @if($default['config']['link_facebook'] != "")
-                            <a target="_blank" href="{{$default['config']['link_facebook']}}"><i class="fa fa-facebook"></i></a>
-                            @endif
-                            @if($default['config']['link_instagram'] != "")
-                            <a target="_blank" href="{{$default['config']['link_instagram']}}"><i class="fa fa-instagram"></i></a>
-                            @endif
-                            @if($default['config']['link_twiter'] != "")
-                            <a target="_blank" href="{{$default['config']['link_twiter']}}"><i class="fa fa-twitter"></i></a>
-                            @endif
-
-                        </div>
-                    </div>
-                </div>
+<footer class="ec-footer">
+    <div class="ec-container">
+        <div class="ec-footer-grid">
+            <div>
+                <h4>{{ $cfg->nome ?? 'Nossa Loja' }}</h4>
+                <p>@if($cfg){{ $cfg->rua }}, {{ $cfg->numero }} — {{ $cfg->bairro }}<br>{{ $cfg->cidade }}/{{ $cfg->uf }} — CEP {{ $cfg->cep }}@endif</p>
+                @if($cfg && $cfg->telefone)<p><i class="fa fa-phone"></i> {{ $cfg->telefone }}</p>@endif
             </div>
-
+            <div>
+                <h4>Links</h4>
+                <a href="{{ $rota }}">Início</a>
+                <a href="{{ $rota }}/categorias">Categorias</a>
+                <a href="{{ $rota }}/contato">Contato</a>
+                <a href="{{ $rota }}/login">Minha conta</a>
+            </div>
+            <div>
+                <h4>Newsletter</h4>
+                <p>Receba ofertas e novidades.</p>
+                <form action="/ecommerceInformativo" method="post" class="ec-news-form">
+                    @csrf
+                    <input type="hidden" name="empresa_id" value="">
+                    <input type="email" name="email_info" placeholder="Seu e-mail" required>
+                    <button type="submit">Assinar</button>
+                </form>
+            </div>
         </div>
-    </footer>
-    <!-- Footer Section End -->
+        <div class="ec-footer-bottom">
+            &copy; {{ date('Y') }} {{ $cfg->nome ?? 'Loja' }}. Todos os direitos reservados.
+        </div>
+    </div>
+</footer>
 
-    <!-- Js Plugins -->
-    <script src="/ecommerce/assets/js/jquery-3.3.1.min.js"></script>
-    <script src="/ecommerce/assets/js/bootstrap.min.js"></script>
-    <script src="/ecommerce/assets/js/jquery.nice-select.min.js"></script>
-    @if(!isset($payJs))
-    <script src="/ecommerce/assets/js/jquery-ui.min.js"></script>
-    <script src="/ecommerce/assets/js/jquery.slicknav.js"></script>
-    @endif
-    <script src="/ecommerce/assets/js/mixitup.min.js"></script>
-    <script src="/ecommerce/assets/js/owl.carousel.min.js"></script>
-    <script src="/ecommerce/assets/js/main.js"></script>
-    <script type="text/javascript" src="/js/jquery.mask.min.js"></script>
-    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
-    
-    @isset($carrinhoJs)
-    <script src="/ecommerce/assets/js/carrinho.js"></script>
-    @endisset
+<nav class="ec-tabbar">
+    <a href="{{ $rota }}" class="@if(($default['active']??'')=='home') is-active @endif"><i class="fa fa-home"></i><span>Início</span></a>
+    <a href="{{ $rota }}/categorias" class="@if(($default['active']??'')=='categorias') is-active @endif"><i class="fa fa-th-large"></i><span>Categorias</span></a>
+    <a href="{{ $rota }}/carrinho"><i class="fa fa-shopping-bag"></i><span>Carrinho</span>@if($carrinhoQtd>0)<em>{{ $carrinhoQtd }}</em>@endif</a>
+    <a href="{{ $rota }}/login"><i class="fa fa-user"></i><span>Conta</span></a>
+</nav>
 
-    @isset($payJs)
-    <script src="https://secure.mlstatic.com/sdk/javascript/v1/mercadopago.js"></script>
-
-    <script type="text/javascript">
-        window.Mercadopago.setPublishableKey('{{$default['config']->mercadopago_public_key}}')
-    </script>
-
-    <script src="/ecommerce/assets/js/pay.js"></script>
-    @endisset
-
-    @yield('javascript')
-
+<script src="/ecommerce/assets/js/jquery-3.3.1.min.js"></script>
+<script src="/ecommerce/assets/js/bootstrap.min.js"></script>
+<script src="/ecommerce/assets/js/owl.carousel.min.js"></script>
+<script>
+(function(){
+  var openBtn = document.getElementById('ec-menu-open');
+  var closeBtn = document.getElementById('ec-menu-close');
+  var drawer = document.getElementById('ec-drawer');
+  var overlay = document.getElementById('ec-drawer-overlay');
+  function open(){ drawer.classList.add('is-open'); overlay.classList.add('is-open'); document.body.style.overflow='hidden'; }
+  function close(){ drawer.classList.remove('is-open'); overlay.classList.remove('is-open'); document.body.style.overflow=''; }
+  if(openBtn) openBtn.addEventListener('click', open);
+  if(closeBtn) closeBtn.addEventListener('click', close);
+  if(overlay) overlay.addEventListener('click', close);
+})();
+</script>
+@yield('javascript')
 </body>
-
 </html>

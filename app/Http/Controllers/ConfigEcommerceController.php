@@ -58,6 +58,19 @@ class ConfigEcommerceController extends Controller
 				'latitude' => $request->latitude,
 				'longitude' => $request->longitude,
 				'frete_gratis_valor' => $request->frete_gratis_valor ? __replace($request->frete_gratis_valor) : 0,
+				'modo_frete' => $request->modo_frete ?: 'fixo',
+				'frete_fixo_valor' => $request->frete_fixo_valor ? __replace($request->frete_fixo_valor) : 0,
+				'frete_fixo_prazo' => (int)($request->frete_fixo_prazo ?: 7),
+				'frete_fixo_sedex_valor' => $request->frete_fixo_sedex_valor ? __replace($request->frete_fixo_sedex_valor) : 0,
+				'frete_fixo_sedex_prazo' => (int)($request->frete_fixo_sedex_prazo ?: 3),
+				'correios_usuario' => $request->correios_usuario ?? '',
+				'correios_codigo_acesso' => $request->correios_codigo_acesso ?? '',
+				'correios_cartao_postagem' => $request->correios_cartao_postagem ?? '',
+				'correios_contrato' => $request->correios_contrato ?? '',
+				'correios_servico_pac' => $request->correios_servico_pac ?: '03298',
+				'correios_servico_sedex' => $request->correios_servico_sedex ?: '03220',
+				'correios_ambiente' => $request->correios_ambiente ?: 'producao',
+
 				'funcionamento' => $request->funcionamento,
 				'politica_privacidade' => $request->politica_privacidade ?? '',
 				'mercadopago_public_key' => $request->mercadopago_public_key ?? '',
@@ -97,6 +110,18 @@ class ConfigEcommerceController extends Controller
 			$config->email = $request->email;
 			$config->telefone = $request->telefone;
 			$config->frete_gratis_valor = $request->frete_gratis_valor ? __replace($request->frete_gratis_valor) : 0;
+			$config->modo_frete = in_array($request->modo_frete, ['fixo','correios_api'], true) ? $request->modo_frete : 'fixo';
+			$config->frete_fixo_valor = $request->has('frete_fixo_valor') ? __replace($request->frete_fixo_valor ?: '0') : ($config->frete_fixo_valor ?? 0);
+			$config->frete_fixo_prazo = (int)($request->frete_fixo_prazo ?: 7);
+			$config->frete_fixo_sedex_valor = $request->has('frete_fixo_sedex_valor') ? __replace($request->frete_fixo_sedex_valor ?: '0') : ($config->frete_fixo_sedex_valor ?? 0);
+			$config->frete_fixo_sedex_prazo = (int)($request->frete_fixo_sedex_prazo ?: 3);
+			$config->correios_usuario = $request->correios_usuario ?? '';
+			$config->correios_codigo_acesso = $request->correios_codigo_acesso ?? '';
+			$config->correios_cartao_postagem = $request->correios_cartao_postagem ?? '';
+			$config->correios_contrato = $request->correios_contrato ?? '';
+			$config->correios_servico_pac = $request->correios_servico_pac ?: '03298';
+			$config->correios_servico_sedex = $request->correios_servico_sedex ?: '03220';
+			$config->correios_ambiente = $request->correios_ambiente ?: 'producao';
 			$config->latitude = $request->latitude;
 			$config->longitude = $request->longitude;
 			$config->funcionamento = $request->funcionamento;
@@ -134,7 +159,7 @@ class ConfigEcommerceController extends Controller
 			'numero' => 'required|max:10',
 			'bairro' => 'required|max:30',
 			'cidade' => 'required|max:30',
-			'cep' => 'required|max:10',
+			'cep' => ['required', 'max:10', 'regex:/^\d{5}-?\d{3}$/'],
 			'telefone' => 'required|max:15',
 			'email' => 'required|max:60',
 			'mercadopago_public_key' => 'max:120',
@@ -170,6 +195,7 @@ class ConfigEcommerceController extends Controller
 			'cidade.max' => '30 caracteres maximos permitidos.',
 			'cep.required' => 'O campo cep é obrigatório.',
 			'cep.max' => '10 caracteres maximos permitidos.',
+			'cep.regex' => 'CEP inválido. Use o formato 00000-000.',
 			'email.required' => 'O campo email é obrigatório.',
 			'email.max' => '120 caracteres maximos permitidos.',
 

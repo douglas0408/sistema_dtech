@@ -18,88 +18,101 @@ class CategoriaAdicionalController extends Controller
 	}
 
 	public function index(){
-		$categorias = CategoriaAdicional::all();
+		$categorias = CategoriaAdicional::with('adicionais')->orderBy('nome')->get();
 
 		return view('categoriaAdicional/list')
-		->with('categorias', $categorias)
-		->with('title', 'Categorias de Adicional');
+			->with('categorias', $categorias)
+			->with('title', 'Categorias de Adicional');
 	}
 
 	public function new(){
-		return view('categoriaAdicional/register')
-		->with('title', 'Cadastrar Categoria para Adicional');
+		return redirect('/categoriasAdicional');
 	}
 
 	public function edit($id){
+		$resp = CategoriaAdicional::find($id);
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/categoriasAdicional');
+		}
 
-		$resp = CategoriaAdicional::find($id);  
+		$categorias = CategoriaAdicional::with('adicionais')->orderBy('nome')->get();
 
-		return view('categoriaAdicional/register')
-		->with('categoria', $resp)
-		->with('title', 'Editar Categoria de Adicional');
-
+		return view('categoriaAdicional/list')
+			->with('categorias', $categorias)
+			->with('categoria', $resp)
+			->with('title', 'Editar Categoria de Adicional');
 	}
 
 	public function save(Request $request){
-
 		$this->_validate($request);
 
 		try{
 			$request->merge(['adicional' => $request->adicional ? true : false]);
-			$res = CategoriaAdicional::create($request->all());
-			session()->flash('mensagem_sucesso', 'Categoria adicionada!!');
-
+			CategoriaAdicional::create([
+				'nome' => $request->input('nome'),
+				'limite_escolha' => $request->input('limite_escolha'),
+				'adicional' => $request->adicional ? true : false,
+			]);
+			session()->flash('mensagem_sucesso', 'Categoria adicionada com sucesso!');
 		}catch(\Exception $e){
 			session()->flash('mensagem_erro', 'Erro: ' . $e->getMessage());
-
 		}
 
-		return redirect('/categoriasAdicional');
+		$voltar = $request->input('voltar', '/categoriasAdicional');
+		return redirect($voltar ?: '/categoriasAdicional');
 	}
 
 	public function update(Request $request){
-
-
-		$this->_validate($request, false);
+		$this->_validate($request);
 
 		$resp = CategoriaAdicional::find($request->id);
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/categoriasAdicional');
+		}
 
 		$resp->nome = $request->input('nome');
 		$resp->limite_escolha = $request->input('limite_escolha');
 		$resp->adicional = $request->adicional ? true : false;
 
-		$result = $resp->save();
-		if($result){
+		if($resp->save()){
 			session()->flash('mensagem_sucesso', 'Categoria editada com sucesso!');
 		}else{
 			session()->flash('mensagem_erro', 'Erro ao editar categoria!');
 		}
-		return redirect('/categoriasAdicional'); 
+
+		$voltar = $request->input('voltar', '/categoriasAdicional');
+		return redirect($voltar ?: '/categoriasAdicional');
 	}
 
 	private function _validate(Request $request, $fileExist = true){
 		$rules = [
-			'nome' => 'required|max:30',
-			'limite_escolha' => 'required',
-
+			'nome' => 'required|max:50',
+			'limite_escolha' => 'required|numeric|min:1',
 		];
 
 		$messages = [
-			'nome.required' => 'O campo nome é obrigatório.',
-			'nome.max' => '50 caracteres maximos permitidos.',
-			'limite_escolha.required' => 'O campo limite é obrigatório.'
-			
+			'nome.required' => 'O campo nome e obrigatorio.',
+			'nome.max' => 'Maximo de 50 caracteres.',
+			'limite_escolha.required' => 'O campo limite e obrigatorio.',
+			'limite_escolha.min' => 'O limite minimo e 1.',
 		];
 		$this->validate($request, $rules, $messages);
 	}
 
 	public function delete($id){
 		try{
-			CategoriaAdicional::find($id)->delete(); 
+			$cat = CategoriaAdicional::find($id);
+			if(!$cat){
+				session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+				return redirect('/categoriasAdicional');
+			}
+			$cat->delete();
 			session()->flash('mensagem_sucesso', 'Categoria removida com sucesso!');
 		}catch(\Exception $e){
-			session()->flash('mensagem_erro', 'Erro ao remove: ' . $e->getMessage());
+			session()->flash('mensagem_erro', 'Erro ao remover: ' . $e->getMessage());
 		}
-		return redirect('/categoriasAdicional'); 
+		return redirect('/categoriasAdicional');
 	}
 }

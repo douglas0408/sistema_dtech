@@ -70,8 +70,32 @@ License URL: http://creativecommons.org/licenses/by/3.0/
 	window.OneSignal = window.OneSignal || [];
 	OneSignal.push(function() {
 		OneSignal.init({
-			appId: <?php echo getenv('ONE_SIGNAL_APP_ID'); ?>,
-		});
+				appId: "<?php echo getenv('ONE_SIGNAL_APP_ID'); ?>",
+				welcomeNotification: {
+					title: <?php echo json_encode(getenv('Mensagem_Push_Obrigado_Titulo') ?: 'Obrigado!'); ?>,
+					message: <?php echo json_encode(getenv('Mensagem_Push_Obrigado') ?: 'Voce recebera avisos sobre seu pedido e promocões.'); ?>,
+					// disable: true  // descomente para nao mostrar nenhuma mensagem apos permitir
+				},
+				promptOptions: {
+					actionMessage: <?php echo json_encode(getenv('Mensagem_Inicial_Permissao_Push') ?: 'Seja Bem Vindo ao nosso Webapp de delivery, para que receba avisos sobre seu pedido e demais notificações durante seu pedido, precisamos que confirme abaixo nesta notificação.'); ?>,
+					acceptButtonText: "Permitir",
+					cancelButtonText: "Agora não",
+					slidedown: {
+						prompts: [{
+							type: "push",
+							autoPrompt: true,
+							text: {
+								actionMessage: <?php echo json_encode(getenv('Mensagem_Inicial_Permissao_Push') ?: 'Seja Bem Vindo ao nosso Webapp de delivery, para que receba avisos sobre seu pedido e demais notificações durante seu pedido, precisamos que confirme abaixo nesta notificação.'); ?>,
+								acceptButton: "Permitir",
+								cancelButton: "Agora não"
+							}
+						}]
+					}
+				},
+				notifyButton: {
+					enable: false
+				}
+			});
 
 	});
 </script>
@@ -108,21 +132,6 @@ License URL: http://creativecommons.org/licenses/by/3.0/
 <!-- Fim manter aqui -->
 
 <!-- //Web-Fonts -->
-
-<style id="delivery-no-photo-css">
-.delivery-no-photo{
-	width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-	background:linear-gradient(145deg,#F4F6FB 0%,#E8ECF3 55%,#E0E5EE 100%);
-	border:1px solid #E4E8F0;border-radius:6px;color:#6B7280;text-align:center;
-	padding:16px 12px;box-sizing:border-box;
-}
-.delivery-no-photo-icon{font-size:36px;line-height:1;opacity:.55;color:#9CA3AF;}
-.delivery-no-photo-text{font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#5E6278;line-height:1.2;}
-.gallery-demo .delivery-no-photo,
-.card-header .delivery-no-photo{border-radius:0;border-left:none;border-right:none;border-top:none;}
-.card-header .delivery-no-photo{border-bottom:none;}
-</style>
-
 </head>
 
 <body>

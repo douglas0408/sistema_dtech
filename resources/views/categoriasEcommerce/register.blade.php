@@ -1,110 +1,39 @@
 @extends('default.layout')
 @section('content')
-
-<div class="content d-flex flex-column flex-column-fluid" id="kt_content">
-
-	<div class="container">
-		<div class="card card-custom gutter-b example example-compact">
-			<div class="col-lg-12">
-				<!--begin::Portlet-->
-
-				<form method="post" action="{{{ isset($categoria) ? '/categoriaEcommerce/update': '/categoriaEcommerce/save' }}}" enctype="multipart/form-data">
-
-
-					<input type="hidden" name="id" value="{{{ isset($categoria) ? $categoria->id : 0 }}}">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-
-							<h3 class="card-title">{{isset($categoria) ? 'Editar' : 'Nova'}} Categoria</h3>
-						</div>
-
-					</div>
-					@csrf
-
-					<div class="row">
-						<div class="col-xl-2"></div>
-						<div class="col-xl-8">
-							<div class="kt-section kt-section--first">
-								<div class="kt-section__body">
-
-									<div class="row">
-										<div class="form-group validated col-sm-6 col-lg-6">
-											<label class="col-form-label">Nome</label>
-											<div class="">
-												<input type="text" class="form-control @if($errors->has('nome')) is-invalid @endif" name="nome" value="{{{ isset($categoria) ? $categoria->nome : old('nome') }}}">
-												@if($errors->has('nome'))
-												<div class="invalid-feedback">
-													{{ $errors->first('nome') }}
-												</div>
-												@endif
-											</div>
-										</div>
-									</div>
-
-									<div>
-										<div style="background-image: url(/imgs/no_image.png)">
-											
-										</div>
-
-										<div class="form-group row">
-											<label class="col-xl-12 col-lg-12 col-form-label text-left">Imagem</label>
-											<div class="col-lg-10 col-xl-6">
-
-												<div class="image-input image-input-outline" id="kt_image_1">
-													<div class="image-input-wrapper" @if(isset($categoria) && file_exists(public_path('ecommerce/categorias/').$categoria->path)) style="background-image: url(/ecommerce/categorias/{{$categoria->img}})" @else style="background-image: url(/imgs/no_image.png)" @endif></div>
-													<label class="btn btn-xs btn-icon btn-circle btn-white btn-hover-text-primary btn-shadow" data-action="change" data-toggle="tooltip" title="" data-original-title="Change avatar">
-														<i class="fa fa-pencil icon-sm text-muted"></i>
-														<input value="{{old('file')}}" type="file" name="file" accept=".png, .jpg, .jpeg">
-														<input type="hidden" name="profile_avatar_remove">
-													</label>
-													<span class="btn btn-xs btn-icon btn-circle btn-white btn-hover-text-primary btn-shadow" data-action="cancel" data-toggle="tooltip" title="" data-original-title="Cancel avatar">
-														<i class="fa fa-close icon-xs text-muted"></i>
-													</span>
-												</div>
-
-												<span class="form-text text-muted">.png, .jpg, .jpeg</span>
-												@if($errors->has('file'))
-												<div class="text-danger">
-													{{ $errors->first('file') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-									</div>
-
-
-
-								</div>
-							</div>
-						</div>
-					</div>
-					<div class="card-footer">
-
-						<div class="row">
-							<div class="col-xl-2">
-
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<a style="width: 100%" class="btn btn-danger" href="/categoriaEcommerce">
-									<i class="la la-close"></i>
-									<span class="">Cancelar</span>
-								</a>
-							</div>
-							<div class="col-lg-3 col-sm-6 col-md-4">
-								<button style="width: 100%" type="submit" class="btn btn-success">
-									<i class="la la-check"></i>
-									<span class="">Salvar</span>
-								</button>
-							</div>
-
-						</div>
-					</div>
-				</form>
-			</div>
-		</div>
-	</div>
+<style>
+.ce-wrap{max-width:640px;margin:0 auto;padding:0 12px 40px}
+.ce-card{background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:18px;box-shadow:0 4px 18px rgba(15,23,42,.05)}
+.ce-label{font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:6px}
+.ce-input{border:1.5px solid #E2E8F0!important;border-radius:10px!important;min-height:42px;width:100%}
+.ce-btn{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:10px;font-weight:700;border:none;cursor:pointer;text-decoration:none}
+.ce-btn-primary{background:#4F46E5;color:#fff}
+.ce-btn-secondary{background:#E2E8F0;color:#334155}
+</style>
+<div class="ce-wrap">
+  <h2 style="font-weight:800;margin-bottom:14px">{{ isset($categoria) ? 'Editar' : 'Nova' }} categoria</h2>
+  @if($errors->any())
+  <div class="alert alert-danger"><ul style="margin:0;padding-left:18px">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+  @endif
+  <form method="post" action="{{ isset($categoria) ? '/categoriaEcommerce/update' : '/categoriaEcommerce/save' }}" enctype="multipart/form-data" class="ce-card">
+    @csrf
+    @if(isset($categoria))
+      <input type="hidden" name="id" value="{{ $categoria->id }}">
+    @endif
+    <div style="margin-bottom:14px">
+      <label class="ce-label">Nome *</label>
+      <input class="form-control ce-input" name="nome" required maxlength="50" value="{{ old('nome', isset($categoria) ? $categoria->nome : '') }}">
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="ce-label">Imagem {{ isset($categoria) ? '(opcional)' : '' }}</label>
+      <input type="file" name="file" class="form-control ce-input" accept=".jpg,.jpeg,.png,.webp">
+      @if(isset($categoria) && $categoria->img)
+        <div style="margin-top:10px"><img src="/ecommerce/categorias/{{ $categoria->img }}" style="max-height:100px;border-radius:8px"></div>
+      @endif
+    </div>
+    <div style="display:flex;gap:10px">
+      <a href="/categoriaEcommerce" class="ce-btn ce-btn-secondary">Cancelar</a>
+      <button type="submit" class="ce-btn ce-btn-primary">Salvar</button>
+    </div>
+  </form>
 </div>
-
-
 @endsection

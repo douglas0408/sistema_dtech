@@ -60,10 +60,30 @@ class CarrinhoController extends Controller
 			$clienteLog = session('cliente_log');
 		//verifica se cliente nao possui pedido estado novo 'nv'
 
+			$forceNovo = $request->input('novo_pedido') == 1 || $request->input('novo_pedido') == '1';
+
+			// Carrinho aberto: nv com valor_total == 0 (ainda nao finalizou pagamento)
 			$pedido = PedidoDelivery::where('estado', 'nv')
 			->where('cliente_id', $clienteLog['id'])
+			->where('valor_total', 0)
+			->orderBy('id', 'desc')
 			->first();
-			if($pedido == null){ // cria um novo
+
+			if($pedido == null){
+				// Ha pedido em processamento (nv com valor ja definido)?
+				$pedidoTravado = PedidoDelivery::where('estado', 'nv')
+				->where('cliente_id', $clienteLog['id'])
+				->where('valor_total', '>', 0)
+				->orderBy('id', 'desc')
+				->first();
+
+				if($pedidoTravado && !$forceNovo){
+					// Front pergunta se quer outro pedido
+					echo json_encode(false);
+					return;
+				}
+
+				// Cria novo carrinho (primeiro pedido ou cliente confirmou "Sim")
 				$pedido = PedidoDelivery::create([
 					'cliente_id' => $clienteLog['id'],
 					'valor_total' => 0,
@@ -78,42 +98,30 @@ class CarrinhoController extends Controller
 					'cupom_id' => NULL,
 					'app' => false
 				]);
-			} // se nao usa o ja existe
-
-			if($pedido->valor_total == 0){
-				$item = ItemPedidoDelivery::create([
-					'pedido_id' => $pedido->id,
-					'produto_id' => $produto_id,
-					'status' => false,
-					'observacao' => $observacao ?? '',
-					'quantidade' => $quantidade,
-					'tamanho_id' => null
-				]);
-
-				if($adicionais){
-					foreach($adicionais as $a){
-						$qAdd = isset($a['quantidade']) ? (int)$a['quantidade'] : 1;
-						if($qAdd < 1) continue;
-						$comp = \App\Models\ComplementoDelivery::find($a['id']);
-						if($comp && isset($comp->quantidade_maxima) && (int)$comp->quantidade_maxima > 0){
-							$qAdd = min($qAdd, (int)$comp->quantidade_maxima);
-						}
-						if($comp && isset($comp->quantidade_minima) && (int)$comp->quantidade_minima > 0){
-							$qAdd = max($qAdd, (int)$comp->quantidade_minima);
-						}
-						ItemPedidoComplementoDelivery::create([
-							'item_pedido_id' => $item->id,
-							'complemento_id' => $a['id'],
-							'quantidade' => $qAdd,
-						]);
-					}
-				}
-
-
-				echo json_encode($pedido);
-			}else{
-				echo json_encode(false);
 			}
+
+			$item = ItemPedidoDelivery::create([
+				'pedido_id' => $pedido->id,
+				'produto_id' => $produto_id,
+				'status' => false,
+				'observacao' => $observacao ?? '',
+				'quantidade' => $quantidade,
+				'tamanho_id' => null
+			]);
+
+			if($adicionais){
+				foreach($adicionais as $a){
+					$cid = is_array($a) ? ($a['id'] ?? null) : $a;
+					if(!$cid) continue;
+					ItemPedidoComplementoDelivery::create([
+						'item_pedido_id' => $item->id,
+						'complemento_id' => $cid,
+						'quantidade' => 1,
+					]);
+				}
+			}
+
+			echo json_encode($pedido);
 		}else{
 			session()->flash("message_erro", "Voce precisa estar logado, realize seu cadastro por gentileza");
 			echo json_encode('401');
@@ -130,12 +138,26 @@ class CarrinhoController extends Controller
 		$clienteLog = session('cliente_log');
 		//verifica se cliente nao possui pedido estado novo 'nv'
 
-		$pedido = PedidoDelivery
-		::where('estado', 'nv')
+		$forceNovo = $request->input('novo_pedido') == 1 || $request->input('novo_pedido') == '1';
+
+		$pedido = PedidoDelivery::where('estado', 'nv')
 		->where('cliente_id', $clienteLog['id'])
+		->where('valor_total', 0)
+		->orderBy('id', 'desc')
 		->first();
-		if($pedido == null){ // cria um novo
-			
+
+		if($pedido == null){
+			$pedidoTravado = PedidoDelivery::where('estado', 'nv')
+			->where('cliente_id', $clienteLog['id'])
+			->where('valor_total', '>', 0)
+			->orderBy('id', 'desc')
+			->first();
+
+			if($pedidoTravado && !$forceNovo){
+				echo json_encode(false);
+				return;
+			}
+
 			$pedido = PedidoDelivery::create([
 				'cliente_id' => $clienteLog['id'],
 				'valor_total' => 0,
@@ -149,48 +171,40 @@ class CarrinhoController extends Controller
 				'desconto' => 0,
 				'cupom_id' => NULL,
 				'app' => false
-				
 			]);
-		} // se nao usa o ja existe
-
-		if($pedido->valor_total == 0){
-			$identifica_produto_pizza = rand(1, 1000);
-			
-			$item = ItemPedidoDelivery::create([
-				'pedido_id' => $pedido->id,
-				'produto_id' => $sabores[0],
-				'status' => false,
-				'observacao' => $observacao ?? '',
-				'quantidade' => $quantidade,
-				'tamanho_id' => $tamanho
-			]);
-
-			if($sabores){
-				foreach($sabores as $s){
-					ItemPizzaPedido::create([
-						'item_pedido' => $item->id,
-						'sabor_id' => $s
-					]);
-				}
-			}
-
-			if($adicionais){
-				foreach($adicionais as $a){
-					$qAdd = isset($a['quantidade']) ? (int)$a['quantidade'] : 1;
-					if($qAdd < 1) continue;
-					ItemPedidoComplementoDelivery::create([
-						'item_pedido_id' => $item->id,
-						'complemento_id' => $a['id'],
-						'quantidade' => $qAdd,
-					]);
-				}
-			}
-
-
-			echo json_encode($pedido);
-		}else{
-			echo json_encode(false);
 		}
+
+		$item = ItemPedidoDelivery::create([
+			'pedido_id' => $pedido->id,
+			'produto_id' => $sabores[0],
+			'status' => false,
+			'observacao' => $observacao ?? '',
+			'quantidade' => $quantidade,
+			'tamanho_id' => $tamanho
+		]);
+
+		if($sabores){
+			foreach($sabores as $s){
+				ItemPizzaPedido::create([
+					'item_pedido' => $item->id,
+					'sabor_id' => $s
+				]);
+			}
+		}
+
+		if($adicionais){
+			foreach($adicionais as $a){
+				$cid = is_array($a) ? ($a['id'] ?? null) : $a;
+				if(!$cid) continue;
+				ItemPedidoComplementoDelivery::create([
+					'item_pedido_id' => $item->id,
+					'complemento_id' => $cid,
+					'quantidade' => 1,
+				]);
+			}
+		}
+
+		echo json_encode($pedido);
 	}
 
 	public function removeItem($id){
@@ -260,7 +274,7 @@ class CarrinhoController extends Controller
 
 						
 						foreach($i->itensAdicionais as $a){
-							$total += $i->quantidade * $a->adicional->valor * max(1, (int)($a->quantidade ?? 1));
+							$total += $i->quantidade * $a->adicional->valor;
 						}
 					}
 
@@ -353,7 +367,7 @@ class CarrinhoController extends Controller
 			foreach($pedido->itens as $i){
 
 				foreach($i->itensAdicionais as $a){
-					$total += $a->adicional->valor * $i->quantidade * max(1, (int)($a->quantidade ?? 1));
+					$total += $a->adicional->valor * $i->quantidade;
 				}
 				
 				if(count($i->sabores) > 0){
@@ -487,10 +501,11 @@ class CarrinhoController extends Controller
 				}
 
 				foreach($i->itensAdicionais as $a){
-					ItemPedidoComplementoDelivery::create([
+
+					$itemAdd = ItemPedidoComplementoDelivery::create([
 						'item_pedido_id' => $item->id,
 						'complemento_id' => $a->complemento_id,
-						'quantidade' => max(1, (int)($a->quantidade ?? 1)),
+						'quantidade' => 1,
 					]);
 				}
 			}

@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR" translate="no">
 <head>
 	<title>{{$title}}</title>
 	<meta charset="utf-8">
+	<meta name="google" content="notranslate">
+	<meta http-equiv="Content-Language" content="pt-BR">
+	<meta name="language" content="pt-BR">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="description" content="OneTech shop project">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,6 +22,7 @@
 	<link rel="stylesheet" type="text/css" href="/ecommerce_one/plugins/slick-1.8.0/slick.css">
 	<link rel="stylesheet" type="text/css" href="/ecommerce_one/styles/main_styles.css">
 	<link rel="stylesheet" type="text/css" href="/ecommerce_one/styles/responsive.css">
+	<link rel="stylesheet" type="text/css" href="/ecommerce_one/styles/ecommerce-modern.css">
 
 	@if(isset($shop))
 	<link rel="stylesheet" type="text/css" href="/ecommerce_one/plugins/jquery-ui-1.12.1.custom/jquery-ui.css">

@@ -89,29 +89,38 @@
 			</div>
 
 			<div class="dl-filter">
-				<form method="get" action="/pedidosDelivery/filtro">
+				<form method="get" action="/pedidosDelivery/filtro" id="form-filtro-pedidos">
 					<div class="row align-items-end">
-						<div class="form-group col-lg-3 col-md-4 col-sm-6 mb-md-0 mb-3">
+						<div class="form-group col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
 							<label class="font-weight-bold">Data inicial</label>
 							<div class="input-group date">
-								<input type="text" name="data_inicial" class="form-control" readonly value="{{ isset($dataInicial) ? $dataInicial : '' }}" id="kt_datepicker_3">
+								<input type="text" name="data_inicial" class="form-control date-filtro-delivery" value="{{ isset($dataInicial) ? $dataInicial : '' }}" id="data_inicial_filtro" placeholder="dd/mm/aaaa" autocomplete="off">
 								<div class="input-group-append">
 									<span class="input-group-text"><i class="la la-calendar"></i></span>
 								</div>
 							</div>
 						</div>
-						<div class="form-group col-lg-3 col-md-4 col-sm-6 mb-md-0 mb-3">
+						<div class="form-group col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
 							<label class="font-weight-bold">Data final</label>
 							<div class="input-group date">
-								<input type="text" name="data_final" class="form-control" readonly value="{{ isset($dataFinal) ? $dataFinal : '' }}" id="kt_datepicker_3">
+								<input type="text" name="data_final" class="form-control date-filtro-delivery" value="{{ isset($dataFinal) ? $dataFinal : '' }}" id="data_final_filtro" placeholder="dd/mm/aaaa" autocomplete="off">
 								<div class="input-group-append">
 									<span class="input-group-text"><i class="la la-calendar"></i></span>
 								</div>
 							</div>
 						</div>
-						<div class="col-lg-2 col-md-4 col-sm-6">
-							<button type="submit" class="btn btn-primary btn-block font-weight-bold">
-								<i class="la la-search"></i> Filtrar
+						<div class="col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
+							<button type="submit" class="btn btn-primary btn-block font-weight-bold" onclick="var el=document.querySelector('#form-filtro-pedidos input[name=pedido_id]'); if(el) el.value='';">
+								<i class="la la-filter"></i> Filtrar
+							</button>
+						</div>
+						<div class="form-group col-lg-3 col-md-4 col-sm-6 mb-md-0 mb-3">
+							<label class="font-weight-bold">BUSCAR PEDIDO</label>
+							<input type="number" name="pedido_id" class="form-control" min="1" placeholder="Nº do pedido" value="{{ $pedidoId ?? '' }}">
+						</div>
+						<div class="col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
+							<button type="submit" class="btn btn-info btn-block font-weight-bold">
+								<i class="la la-search"></i> Buscar pedido
 							</button>
 						</div>
 					</div>
@@ -294,6 +303,61 @@ document.addEventListener('DOMContentLoaded', function(){
 	if({{ $qNovos }} === 0 && {{ $qAprov }} > 0) prefer = 'aprovados';
 	dlShowTab(prefer);
 });
+</script>
+
+
+<script>
+(function(){
+	function initDatasFiltro(){
+		var opts = {
+			format: 'dd/mm/yyyy',
+			language: 'pt-BR',
+			autoclose: true,
+			todayHighlight: true,
+			clearBtn: true,
+			orientation: 'bottom auto'
+		};
+		var $ini = $('#data_inicial_filtro');
+		var $fim = $('#data_final_filtro');
+		if(!$ini.length || !$fim.length) return;
+
+		// destroi instancias antigas se houver
+		try { $ini.datepicker('destroy'); } catch(e){}
+		try { $fim.datepicker('destroy'); } catch(e){}
+
+		if(typeof $.fn.datepicker === 'function'){
+			$ini.datepicker(opts);
+			$fim.datepicker(opts);
+			// ao escolher inicial, limita final
+			$ini.on('changeDate', function(e){
+				try { $fim.datepicker('setStartDate', e.date || null); } catch(err){}
+			});
+			$fim.on('changeDate', function(e){
+				try { $ini.datepicker('setEndDate', e.date || null); } catch(err){}
+			});
+		} else {
+			// fallback: permite digitar
+			$ini.prop('readonly', false);
+			$fim.prop('readonly', false);
+		}
+
+		// clique no icone abre o calendario
+		$ini.closest('.input-group').find('.input-group-text').css('cursor','pointer').on('click', function(){
+			$ini.datepicker('show');
+		});
+		$fim.closest('.input-group').find('.input-group-text').css('cursor','pointer').on('click', function(){
+			$fim.datepicker('show');
+		});
+	}
+
+	if(window.jQuery){
+		$(function(){ initDatasFiltro(); });
+	} else {
+		document.addEventListener('DOMContentLoaded', function(){
+			setTimeout(initDatasFiltro, 300);
+		});
+	}
+})();
 </script>
 
 @endsection
