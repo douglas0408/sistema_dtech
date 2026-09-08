@@ -9,6 +9,8 @@ use App\Models\Compra;
 use App\Models\Produto;
 use App\Models\ContaPagar;
 use App\Models\Fornecedor;
+use App\Models\Cidade;
+use App\Models\Cliente;
 use App\Helpers\StockMove;
 use Carbon\Carbon;
 
@@ -30,12 +32,16 @@ class CompraManualController extends Controller
 
 	public function index(){
 		$fornecedores = Fornecedor::orderBy('razao_social')->get();
+		$cidades = Cidade::orderBy('nome')->get();
+		$estados = Cliente::estados();
 		$produtos = Produto::orderBy('nome')->get();
 		return view('compraManual/register')
 		->with('compraManual', true)
 		->with('fornecedores', $fornecedores)
+		->with('cidades', $cidades)
+		->with('estados', $estados)
 		->with('produtos', $produtos)
-		->with('title', 'Compra Manual');
+		->with('title', 'Entrada de compra');
 	}
 
 	public function salvar(Request $request){

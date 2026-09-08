@@ -35,9 +35,15 @@ class CidadeController extends Controller
     }
 
     public function findNome($nome){
-        $cidade = Cidade::
-        where('nome', $nome)
-        ->first();
+        $nome = urldecode($nome);
+        $nome = trim($nome);
+        $cidade = Cidade::where('nome', $nome)->first();
+        if(!$cidade){
+            $cidade = Cidade::where('nome', 'like', $nome.'%')->first();
+        }
+        if(!$cidade){
+            $cidade = Cidade::where('nome', 'like', '%'.$nome.'%')->first();
+        }
         echo json_encode($cidade);
     }
 }

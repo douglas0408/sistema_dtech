@@ -1,6 +1,37 @@
 @extends('default.layout')
+{{-- DTech /vendas/nova revisao 20260904b --}}
 @section('content')
-<div class="card card-custom gutter-b">
+
+<style>
+.venda-page { padding-bottom: 8px; }
+.venda-page .card.card-custom.gutter-b { box-shadow:none; border:0; background:transparent; }
+.venda-page > .card-body { padding: 6px 2px !important; }
+.v-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.v-head h3 { margin:0; font-size:18px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; }
+.v-btns { display:flex; gap:8px; flex-wrap:wrap; }
+.v-btns .btn { min-height:40px; font-weight:700; border-radius:8px; padding:8px 16px; }
+.v-card { background:#fff; border:1px solid #E4E8F0; border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+.v-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#181C32; margin:0 0 8px; }
+.v-meta { font-size:12px; color:#7E8299; }
+.v-chip { display:inline-block; background:#F3F6F9; border:1px solid #E4E8F0; border-radius:20px; padding:4px 10px; font-size:13px; }
+#kt_wizard_v3 .wizard-nav { display:none !important; }
+#kt_wizard_v3 [data-wizard-type="step-content"] { display:block !important; visibility:visible !important; opacity:1 !important; height:auto !important; padding:0 !important; }
+.venda-page label.col-form-label { font-size:11px; font-weight:700; text-transform:uppercase; padding-bottom:2px; margin-bottom:0; }
+.venda-page .form-group { margin-bottom:8px; }
+.venda-page .form-control, .venda-page .custom-select { min-height:38px; border-radius:8px !important; border:1.5px solid #B5B5C3 !important; }
+#div-cliente { margin: 4px 0 8px !important; }
+#div-cliente .v-extra { display:none !important; }
+.v-total-line { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.v-total-line h5 { margin:0; font-size:14px; }
+#addProd { margin-top: 22px !important; }
+
+#bloco-frete-detalhe { margin-top: 6px; }
+.venda-page .v-btns { display:none; }
+.pag-grid .form-group { margin-bottom: 8px; }
+
+</style>
+
+<div class="card card-custom gutter-b venda-page">
 
 	<div class="card-body">
 		<div class="content d-flex flex-column flex-column-fluid" id="kt_content" >
@@ -15,7 +46,20 @@
 			<div class="col-lg-12" id="content">
 				<!--begin::Portlet-->
 
-				<h3 class="card-title">DADOS INICIAIS</h3>
+				<div class="v-head">
+					<div>
+						<h3>Nova venda / orçamento</h3>
+						<div class="v-meta">Última NF-e: <strong>{{$lastNF}}</strong>
+							@if($config->ambiente == 2)
+							· Ambiente: <strong class="text-primary">Homologação</strong>
+							@else
+							· Ambiente: <strong class="text-success">Produção</strong>
+							@endif
+						</div>
+					</div>
+
+				</div>
+
 
 				<input type="hidden" id="produtos" value="{{json_encode($produtos)}}" name="">
 				<input type="hidden" id="clientes" value="{{json_encode($clientes)}}" name="">
@@ -34,20 +78,6 @@
 						<div class="kt-section kt-section--first">
 							<div class="kt-section__body">
 
-								<div class="row">
-									<div class="col-lg-4 col-md-4 col-sm-6">
-
-										<h6>Ultima NF-e: <strong>{{$lastNF}}</strong></h6>
-									</div>
-									<div class="col-lg-4 col-md-4 col-sm-6">
-
-										@if($config->ambiente == 2)
-										<h6>Ambiente: <strong class="text-primary">Homologação</strong></h6>
-										@else
-										<h6>Ambiente: <strong class="text-success">Produção</strong></h6>
-										@endif
-									</div>
-								</div>
 
 								<div class="row">
 									<div class="form-group col-lg-4 col-md-4 col-sm-6">
@@ -107,33 +137,21 @@
 								</div>
 
 								<div class="row" id="div-cliente" style="display: none">
-									<div class="col-xl-12">
-
-										<div class="card card-custom gutter-b">
-											<div class="card-body">
-
-												<h4 class="center-align">CLIENTE SELECIONADO</h4>
-												<div class="row">
-
-													<div class="col-sm-6 col-lg-6 col-12">
-														<h5>Razão Social: <strong id="razao_social" class="text-success">--</strong></h5>
-														<h5>Nome Fantasia: <strong id="nome_fantasia" class="text-success">--</strong></h5>
-														<h5>Logradouro: <strong id="logradouro" class="text-success">--</strong></h5>
-														<h5>Numero: <strong id="numero" class="text-success">--</strong></h5>
-														<h5>Limite: <strong id="limite" class="text-success"></strong></h5>
-													</div>
-													<div class="col-sm-6 col-lg-6 col-12">
-														<h5>CPF/CNPJ: <strong id="cnpj" class="text-success">--</strong></h5>
-														<h5>RG/IE: <strong id="ie" class="text-success">--</strong></h5>
-														<h5>Fone: <strong id="fone" class="text-success">--</strong></h5>
-														<h5>Cidade: <strong id="cidade" class="text-success">--</strong></h5>
-
-													</div>
-												</div>
-											</div>
-										</div>
+									<div class="col-12">
+										<span class="v-chip">
+											<strong id="razao_social">--</strong>
+											· <span id="cnpj">--</span>
+										</span>
+										<span class="v-extra">
+											<strong id="nome_fantasia">--</strong>
+											<strong id="logradouro">--</strong>
+											<strong id="numero">--</strong>
+											<strong id="limite"></strong>
+											<strong id="ie">--</strong>
+											<strong id="fone">--</strong>
+											<strong id="cidade">--</strong>
+										</span>
 									</div>
-
 								</div>
 
 							</div>
@@ -327,7 +345,8 @@
 																		<option @if($config->frete_padrao == '9') selected @endif  value="9">9 - Sem Frete</option>
 																	</select>
 																</div>
-
+															</div>
+															<div class="row align-items-center" id="bloco-frete-detalhe" style="display:none;">
 																<div class="form-group col-lg-2 col-md-4 col-sm-6 col-6">
 																	<label class="col-form-label">Placa Veiculo</label>
 																	<div class="">
@@ -442,6 +461,7 @@
 														</div>
 													</div>
 
+															</div>
 												</div>
 
 											</div>
@@ -493,8 +513,8 @@
 																		</div>
 																		<div class="row">
 
-																			<div class="form-group col-lg-8 col-md-8 col-sm-8 col-12">
-																				<label class="col-form-label">Quantidade de Parcelas</label>
+																			<div class="form-group col-lg-4 col-md-4 col-sm-6 col-6" id="wrap-qtd-parcelas">
+																				<label class="col-form-label">Qtd. parcelas</label>
 																				<div class="">
 																					<div class="input-group">
 																						<input type="text" name="qtdParcelas" class="form-control" value="" id="qtdParcelas"/>
@@ -626,15 +646,15 @@
 								</div>
 							</div>
 						</div>
-						<div class="row">
-							<div class="col-sm-6 col-lg-6 col-md-6 col-xl-6 col-12">
-								<a id="salvar-orcamento" style="width: 100%;" href="#" onclick="salvarOrcamento()" class="btn btn-primary disabled">Salvar como Orçamento</a>
+						<div class="row mt-3">
+							<div class="col-sm-6 col-12 mb-2">
+								<a id="salvar-orcamento" style="width:100%;" href="#"  class="btn btn-primary">Salvar orçamento</a>
 							</div>
-
-							<div class="col-sm-6 col-lg-6 col-md-6 col-xl-6 col-12">
-								<a id="salvar-venda" style="width: 100%;" href="#" onclick="salvarVenda('nfe')" class="btn btn-success disabled">Salvar Venda</a>
+							<div class="col-sm-6 col-12 mb-2">
+								<a id="salvar-venda" style="width:100%;" href="#"  class="btn btn-success">Salvar venda</a>
 							</div>
 						</div>
+
 					</div>
 				</div>
 			</div>
@@ -991,4 +1011,201 @@
 	</div>
 </div>
 
+
+<script>
+$(function(){
+	try{
+		$('#kt_wizard_v3 [data-wizard-type="step-content"]').attr('style','display:block!important');
+	}catch(e){}
+	$(document).on('change', '#kt_select2_3', function(){
+		setTimeout(function(){
+			try{
+				if($('#kt_select2_1').data('select2')){
+					$('#kt_select2_1').select2('open');
+				}else{
+					$('#kt_select2_1').focus();
+				}
+			}catch(e){
+				$('#quantidade').focus();
+			}
+		}, 250);
+	});
+});
+</script>
+
+
+<script>
+$(function(){
+	function temFrete(){
+		var v = String($('#frete').val()||'');
+		return v !== '9' && v !== '';
+	}
+	function toggleFrete(){
+		if(temFrete()){
+			$('#bloco-frete-detalhe').show();
+		}else{
+			$('#bloco-frete-detalhe').hide();
+		}
+	}
+	function recalcParcela(){
+		var qtd = parseInt($('#qtdParcelas').val()||'0', 10);
+		if(!qtd || qtd < 1) return;
+		var desconto = $('#desconto').val() || '0';
+		desconto = String(desconto).replace(',', '.');
+		var base = (typeof TOTAL !== 'undefined' ? TOTAL : 0) - parseFloat(desconto||0);
+		if(isNaN(base)) base = 0;
+		var unit = base / qtd;
+		if(typeof formatReal === 'function'){
+			$('#valor_parcela').val(formatReal(unit));
+		}else{
+			$('#valor_parcela').val(unit.toFixed(2).replace('.', ','));
+		}
+	}
+	toggleFrete();
+	$(document).on('change', '#frete', toggleFrete);
+	$(document).on('input change', '#qtdParcelas', recalcParcela);
+	$(document).on('change', '#formaPagamento', function(){
+		var f = $(this).val();
+		if(f === 'personalizado'){
+			$('#wrap-qtd-parcelas').show();
+			setTimeout(recalcParcela, 50);
+		}else if(f === 'a_vista' || f === '30_dias' || f === 'conta_crediario'){
+			$('#qtdParcelas').val(1);
+			recalcParcela();
+		}
+	});
+});
+</script>
+
+
+@endsection
+
+@section('javascript')
+<script>
+(function(){
+	function base(){
+		if(typeof path !== 'undefined' && path) return path;
+		var p = window.location.pathname || '/';
+		var i = p.toLowerCase().indexOf('/vendas');
+		if(i > 0) return p.substring(0, i+1);
+		return '/';
+	}
+	function irLista(){
+		window.location.href = base() + 'vendas/lista';
+	}
+	function parseResp(txt){
+		if(txt && typeof txt === 'object') return txt;
+		try{ return JSON.parse(txt); }catch(e){}
+		var m = String(txt||'').match(/\{[\s\S]*\}/);
+		if(m){ try{ return JSON.parse(m[0]); }catch(e){} }
+		return {};
+	}
+	function garantirPagamento(){
+		if(typeof FATURA !== 'undefined' && FATURA.length) return;
+		if(typeof garantirFaturaBasica === 'function'){
+			try{ garantirFaturaBasica(); }catch(e){}
+		}
+		if(typeof FATURA !== 'undefined' && FATURA.length) return;
+		var d = new Date();
+		var data = ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+		if(typeof FATURA !== 'undefined'){
+			FATURA.push({data:data, valor: String(TOTAL||0).replace('.',','), numero:1});
+		}
+	}
+	function payload(){
+		var transp = $('#kt_select2_2').val();
+		if(!transp || transp === 'null') transp = null;
+		var nat = parseInt($('#natureza').val(), 10);
+		if(!nat) nat = 1;
+		var tipo = $('#tipoPagamento').val();
+		if(!tipo || tipo === '--') tipo = '01';
+		var forma = $('#formaPagamento').val();
+		if(!forma || forma === '--') forma = 'a_vista';
+		return {
+			cliente: CLIENTE ? parseInt(CLIENTE.id,10) : null,
+			transportadora: transp,
+			formaPagamento: forma,
+			tipoPagamento: tipo,
+			naturezaOp: nat,
+			frete: $('#frete').val() || '9',
+			placaVeiculo: $('#placa').val() || '',
+			ufPlaca: $('#uf_placa').val() || '',
+			valorFrete: $('#valor_frete').val() || '0',
+			itens: (typeof ITENS !== 'undefined' ? ITENS : []),
+			fatura: (typeof FATURA !== 'undefined' ? FATURA : []),
+			volume: {
+				especie: $('#especie').val() || '',
+				numeracaoVol: $('#numeracaoVol').val() || '',
+				qtdVol: $('#qtdVol').val() || '',
+				pesoL: $('#pesoL').val() || '',
+				pesoB: $('#pesoB').val() || ''
+			},
+			receberContas: (typeof receberContas !== 'undefined' ? receberContas : []),
+			total: (typeof TOTAL !== 'undefined' ? TOTAL : 0),
+			observacao: $('#obs').val() || '',
+			desconto: $('#desconto').val() || 0,
+			bandeira_cartao: $('#bandeira_cartao').val() || '99',
+			cAut_cartao: $('#cAut_cartao').val() || '',
+			cnpj_cartao: $('#cnpj_cartao').val() || '',
+			descricao_pag_outros: $('#descricao_pag_outros').val() || ''
+		};
+	}
+	function postar(url, ok){
+		if(!CLIENTE){ alert('Selecione o cliente.'); return; }
+		if(typeof ITENS === 'undefined' || !ITENS.length){ alert('Inclua ao menos um item.'); return; }
+		garantirPagamento();
+		$.ajax({
+			type: 'POST',
+			url: base() + url,
+			data: { venda: payload(), _token: $('#_token').val() },
+			dataType: 'text',
+			success: function(resp){
+				var j = parseResp(resp);
+				if(j && (j.ok === false || j.erro)){
+					alert(j.erro || 'Não foi possível salvar.');
+					return;
+				}
+				ok(j);
+			},
+			error: function(xhr){
+				var msg = 'Falha ao salvar.';
+				if(xhr && xhr.responseText){
+					msg = String(xhr.responseText).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,280);
+				}
+				alert(msg);
+			}
+		});
+	}
+	window.salvarVenda = function(){
+		postar('vendas/salvar', function(){
+			alert('Venda salva.');
+			irLista();
+		});
+	};
+	window.salvarOrcamento = function(){
+		postar('orcamentoVenda/salvar', function(j){
+			var id = j && j.id ? j.id : null;
+			if(id && confirm('Orçamento salvo. Deseja imprimir?')){
+				window.open(base() + 'orcamentoVenda/imprimir/' + id, '_blank');
+			}
+			irLista();
+		});
+	};
+	$(function(){
+		$('#salvar-venda, #salvar-orcamento').removeClass('disabled').css('pointer-events','auto');
+		$(document).on('click', '#salvar-venda', function(e){
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			window.salvarVenda();
+			return false;
+		});
+		$(document).on('click', '#salvar-orcamento', function(e){
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			window.salvarOrcamento();
+			return false;
+		});
+	});
+})();
+</script>
 @endsection

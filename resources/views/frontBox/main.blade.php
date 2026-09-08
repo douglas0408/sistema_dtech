@@ -59,6 +59,15 @@
 .pdv-help-table .tecla{display:inline-block;min-width:42px;padding:4px 8px;border-radius:8px;background:#1B1D29;color:#fff;font-weight:800;font-size:12px;text-align:center;}
 .pdv-help-table .desc{color:#3F4254;font-weight:600;}
 
+
+.pdv-ws-tabs-deliv .pdv-ws-tab{
+	border-radius:10px;font-weight:800;font-size:12px;min-height:34px;padding:6px 12px;
+}
+.pdv-ws-tabs-deliv .pdv-ws-tab.btn-primary,
+.pdv-ws-tabs-deliv .pdv-ws-tab.active{
+	background:#3699FF;border-color:#3699FF;color:#fff;
+}
+
 .pdv-deliv-workspace{
 	position:absolute;inset:0;z-index:20;background:#fff;border-radius:12px;
 	border:1px solid #E4E8F0;display:flex;flex-direction:column;overflow:hidden;
@@ -74,6 +83,31 @@
 .pdv-deliv-ws-close{
 	border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;
 	padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;
+}
+/* Temas por módulo: Delivery (laranja), Comandas (verde), Autoatendimento (roxo) */
+#pdv-deliv-workspace.pdv-ws-theme-delivery .pdv-deliv-ws-head{
+	background:linear-gradient(135deg,#FFA800,#F1A000)!important;
+}
+#pdv-deliv-workspace.pdv-ws-theme-comanda .pdv-deliv-ws-head{
+	background:linear-gradient(135deg,#1BC5BD,#0BB7AF)!important;
+}
+#pdv-deliv-workspace.pdv-ws-theme-delivery .pdv-deliv-ws-search{
+	background:#FFF8EE!important;border-bottom:1px solid #FFE2A8!important;
+}
+#pdv-deliv-workspace.pdv-ws-theme-comanda .pdv-deliv-ws-search{
+	background:#E8FAF8!important;border-bottom:1px solid #B5EFEA!important;
+}
+#pdv-auto-workspace{
+	z-index:45!important;
+}
+#pdv-auto-workspace .pdv-deliv-ws-head{
+	background:linear-gradient(135deg,#8950FC,#6F42C1)!important;
+}
+#pdv-auto-workspace .pdv-deliv-ws-search{
+	background:#F3EEFF!important;border-bottom:1px solid #D4C4F7!important;
+}
+#pdv-deliv-workspace{
+	z-index:40!important;
 }
 
 .pdv-deliv-ws-search{
@@ -518,13 +552,13 @@ tr.pdv-item-novo{animation:pdvFlash .45s ease;}
 .pdv-btn-teal{background:linear-gradient(135deg,#1BC5BD,#0BB7AF)!important;}
 .pdv-btn-light{background:#EEF0F8!important;color:#3F4254!important;box-shadow:none!important;}
 .pdv-btn-finalizar{
-	background:linear-gradient(135deg,#0BB783,#07A56F)!important;color:#fff!important;
+	background:#3699FF!important;background-image:none!important;color:#fff!important;
 	font-size:15px!important;min-height:52px!important;border-radius:12px!important;
-	box-shadow:0 8px 22px rgba(11,183,131,.4)!important;width:100%;
+	box-shadow:0 4px 12px rgba(54,153,255,.28)!important;width:100%;
 	letter-spacing:.3px;text-transform:uppercase;
 }
-.pdv-btn-finalizar:not(:disabled){animation:pdvPulse 2s infinite;}
-.pdv-btn-finalizar:disabled{opacity:.45;box-shadow:none!important;animation:none;cursor:not-allowed;}
+.pdv-btn-finalizar:not(:disabled){animation:none;}
+.pdv-btn-finalizar:disabled{opacity:.55;box-shadow:none!important;animation:none;cursor:not-allowed;}
 @keyframes pdvPulse{
 	0%,100%{box-shadow:0 8px 22px rgba(11,183,131,.35);}
 	50%{box-shadow:0 8px 28px rgba(11,183,131,.55);}
@@ -541,6 +575,7 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 .select2-container .select2-selection__placeholder{ }
 </style>
 
+<link rel="stylesheet" href="/css/pdv-finalizar-azul.css?v=1">
 </head>
 
 
@@ -759,21 +794,30 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 					{{-- Workspace controle Delivery (usa area do logo/cardapio) --}}
 					<div id="pdv-deliv-workspace" class="pdv-deliv-workspace" style="display:none;">
 						<div class="pdv-deliv-ws-head">
-							<div>
-								<strong id="pdv-deliv-ws-title"><i class="la la-motorcycle"></i> Controle PDV</strong>
-								<small id="pdv-deliv-ws-sub">Controle no PDV — aba conforme o módulo ativo</small>
-							<div class="pdv-ws-tabs" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+							<div style="flex:1;min-width:0;">
+								<strong id="pdv-deliv-ws-title"><i class="la la-motorcycle"></i> Controle de pedidos</strong>
+								{{-- 3 listas delivery: Novos / Aprovados / Finalizados --}}
+								<div class="pdv-ws-tabs pdv-ws-tabs-deliv" id="pdv-ws-tabs-deliv" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+									<button type="button" class="btn btn-sm btn-primary pdv-ws-tab active" data-tab="novos" data-modo="delivery">Pedidos Novos</button>
+									<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="aprovados" data-modo="delivery">Pedidos Aprovados</button>
+									<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="finalizados" data-modo="delivery">Pedidos Finalizados</button>
+								</div>
 								@php
-									$__pdvPedidoT = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
-									$__pdvDelivT = (getenv('DELIVERY') == 1 || getenv('DELIVERY') === '1');
+									$__pdvPedido = $__pdvPedido ?? (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+									$__pdvQr = $__pdvQr ?? (getenv('PEDIDO_QRCODE') == 1 || getenv('PEDIDO_QRCODE') === '1');
+									$__pdvAuto = $__pdvAuto ?? (getenv('AUTOATENDIMENTO') == 1 || getenv('AUTOATENDIMENTO') === '1');
 								@endphp
-								@if($__pdvDelivT)
-								<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="delivery">Delivery</button>
-								@endif
-								@if($__pdvPedidoT)
-								<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="comanda">Comandas</button>
-								@endif
-							</div>
+								<div class="pdv-ws-tabs pdv-ws-tabs-local" id="pdv-ws-tabs-local" style="display:none;gap:6px;margin-top:10px;flex-wrap:nowrap;">
+									@if($__pdvPedido)
+									<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="comanda" data-modo="local">Comandas</button>
+									@endif
+									@if($__pdvQr)
+									<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="qrcode" data-modo="local">QRCode</button>
+									@endif
+									@if($__pdvAuto)
+									<button type="button" class="btn btn-sm btn-light-primary pdv-ws-tab" data-tab="auto" data-modo="local">AutoAtendimento</button>
+									@endif
+								</div>
 							</div>
 							<button type="button" id="pdv-deliv-ws-close" class="pdv-deliv-ws-close" title="Voltar ao cardápio/logo">&times; Fechar</button>
 						</div>
@@ -788,6 +832,29 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 							</div>
 							<div class="pdv-deliv-ws-detail" id="pdv-deliv-detail">
 								<div class="pdv-deliv-detail-empty">Selecione um pedido ou busque pelo número.</div>
+							</div>
+						</div>
+					</div>
+
+					{{-- Workspace SEPARADO Autoatendimento — não altera Delivery/Comandas --}}
+					<div id="pdv-auto-workspace" class="pdv-deliv-workspace" style="display:none;">
+						<div class="pdv-deliv-ws-head">
+							<div>
+								<strong><i class="la la-qrcode"></i> QRCode</strong>
+								<small>Pedidos feitos por QR Code da mesa</small>
+							</div>
+							<button type="button" id="pdv-auto-ws-close" class="pdv-deliv-ws-close" title="Fechar">&times; Fechar</button>
+						</div>
+						<div class="pdv-deliv-ws-search">
+							<input type="text" id="pdv-auto-busca" class="form-control" placeholder="Nº mesa ou pedido..." autocomplete="off">
+							<button type="button" id="pdv-auto-btn-buscar" class="pdv-deliv-btn-busca">Buscar</button>
+						</div>
+						<div class="pdv-deliv-ws-body">
+							<div class="pdv-deliv-ws-list" id="pdv-auto-list">
+								<div class="text-muted" style="padding:12px;font-size:12px;font-weight:600;">Carregando...</div>
+							</div>
+							<div class="pdv-deliv-ws-detail" id="pdv-auto-detail">
+								<div class="pdv-deliv-detail-empty">Selecione um pedido da lista.</div>
 							</div>
 						</div>
 					</div>
@@ -866,22 +933,27 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 									</button>
 									@php
 										$__pdvPedido = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+										$__pdvQr = (getenv('PEDIDO_QRCODE') == 1 || getenv('PEDIDO_QRCODE') === '1');
+										$__pdvAuto = (getenv('AUTOATENDIMENTO') == 1 || getenv('AUTOATENDIMENTO') === '1');
 										$__pdvDeliv = (getenv('DELIVERY') == 1 || getenv('DELIVERY') === '1');
+										$__pdvLocal = $__pdvPedido || $__pdvQr || $__pdvAuto;
 									@endphp
-									@if($__pdvPedido)
-									<button type="button" id="btn-pdv-comanda-mesa" class="pdv-btn pdv-btn-teal" title="Controle de Comandas" >
+									@if($__pdvLocal)
+									<button type="button" id="btn-pdv-comanda-mesa" class="pdv-btn pdv-btn-teal" title="Controle de Comandas / QR / Autoatendimento" >
 										<i class="la la-clipboard-list"></i> Comandas
 										<span class="pdv-atalho-lbl" id="lbl-atalho-comanda"></span>
 									</button>
 									@endif
 									@if($__pdvDeliv)
-									<button type="button" id="btn-pdv-delivery" class="pdv-btn pdv-btn-warning" title="Controle de pedidos Delivery" >
+									<button type="button" id="btn-pdv-delivery" class="pdv-btn pdv-btn-warning" title="Pedidos Novos / Aprovados / Finalizados" >
 										<i class="la la-motorcycle"></i> Delivery
 										<span class="pdv-atalho-lbl" id="lbl-atalho-delivery"></span>
 										<span class="badge-n" id="pdv-deliv-count" style="display:none;background:#fff;color:#F1A000;border-radius:8px;padding:1px 6px;font-weight:900;margin-left:4px;">0</span>
 									</button>
 									@endif
 									<input type="hidden" id="PDV_MODULO_PEDIDO" value="{{ $__pdvPedido ? 1 : 0 }}">
+									<input type="hidden" id="PDV_MODULO_QRCODE" value="{{ $__pdvQr ? 1 : 0 }}">
+									<input type="hidden" id="PDV_MODULO_AUTO" value="{{ $__pdvAuto ? 1 : 0 }}">
 									<input type="hidden" id="PDV_MODULO_DELIVERY" value="{{ $__pdvDeliv ? 1 : 0 }}">
 									@isset($orcamentos)
 									<button type="button" data-toggle="modal" data-target="#modal-orcamento" class="pdv-btn pdv-btn-warning">
@@ -913,7 +985,7 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 								</div>
 							</div>
 							<div class="col-12 col-lg-5 px-1">
-								<button id="finalizar-venda" type="button" class="pdv-btn pdv-btn-finalizar" disabled>
+								<button id="finalizar-venda" type="button" class="pdv-btn pdv-btn-finalizar" style="background:#3699FF!important;background-image:none!important;color:#fff!important;box-shadow:0 4px 12px rgba(54,153,255,.28)!important;" disabled>
 									<i class="la la-check-circle"></i>
 									FINALIZAR VENDA
 									<strong id="total-venda-btn" style="margin-left:8px;">R$ 0,00</strong>
@@ -1723,6 +1795,7 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 		
 <script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>
 <script src="/js/qz-pdv.js"></script>
+<script src="/js/garcom-print-poll.js?v=4"></script>
 
 <script type="text/javascript" src="/js/frenteCaixa.js"></script>
 
@@ -1909,6 +1982,8 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 <!-- painel flutuante delivery removido: usa workspace na area logo -->
 </div>
 
+<script src="/js/pdv-autoatendimento.js?v=1"></script>
+<script src="/js/pdv-comandas-modulos.js?v=finazul"></script>
 </body>
 
 

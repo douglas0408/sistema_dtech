@@ -3753,29 +3753,40 @@ function pdvDelivAcao(id, tipo){
 	var labels = {ap:'aprovar', rp:'reprovar', fz:'finalizar', rc:'recusar'};
 	if(!confirm('Confirma '+(labels[tipo]||tipo)+' o pedido #'+id+'?')) return;
 	var url = pdvBaseUrl() + 'pedidosDelivery/confirmarAlteracao?id='+encodeURIComponent(id)+'&tipo='+encodeURIComponent(tipo)+'&motivoEstado=PDV';
-	$.ajax({ url: url, method: 'GET' }).always(function(){
+	$.ajax({ url: url, method: 'GET' }).done(function(){
 		try { if(window.swal) swal('OK', 'Pedido #'+id+' atualizado.', 'success'); } catch(e){}
-		// Ao aprovar com modo IMPRESSAO: imprime automaticamente via QZ (sem PDF)
-		if(tipo === 'ap' && String(window.MODO_CONTROLE_PEDIDO || '') === 'impressao'){
-			pdvDelivImprimirPedido(id);
+		if(tipo === 'ap'){
+			setTimeout(function(){ pdvDelivImprimirPedido(id); }, 250);
+		}
+		if(tipo === 'ap'){
+			if(typeof pdvDelivActivateTab==='function') pdvDelivActivateTab('aprovados');
+			else window.PDV_WS_TAB = 'aprovados';
 		}
 		pdvDelivRefresh();
 		if(PDV_DELIV_SELECTED) setTimeout(function(){ pdvDelivShowDetail(PDV_DELIV_SELECTED); }, 400);
+	}).fail(function(xhr){
+		var msg = 'Falha ao atualizar o pedido.';
+		try{ if(xhr && xhr.responseText) msg = String(xhr.responseText).replace(/<[^>]+>/g,' ').substring(0,180); }catch(e){}
+		alert(msg);
 	});
 }
 
 function pdvDelivImprimirPedido(pedidoId){
-	var nome = window.IMPRESSORA_NOME || window.DELIVERY_IMPRESSORA || '';
+	var elNome = document.getElementById('IMPRESSORA_NOME');
+	var nome = (window.IMPRESSORA_NOME || window.DELIVERY_IMPRESSORA || (elNome ? elNome.value : '') || '').toString().trim();
 	var papel = parseInt(window.IMPRESSORA_MODELO || window.DELIVERY_PAPEL_MM || 80, 10) || 80;
-	var base = typeof pdvBaseUrl === 'function' ? pdvBaseUrl() : (path || '/');
+	var base = typeof pdvBaseUrl === 'function' ? pdvBaseUrl() : (typeof path !== 'undefined' ? path : '/');
 	var url = base + 'qz/print/pedido/' + pedidoId + '?raw=1';
-	if(!nome || typeof QzPdv === 'undefined'){
-		console.warn('[pdv] impressao delivery: impressora/QZ ausente');
+	if(!nome){
+		alert('Pedido aprovado. Configure a impressora em /frenteCaixa/config para imprimir o delivery.');
+		return;
+	}
+	if(typeof QzPdv === 'undefined' || typeof QzPdv.printPdfUrl !== 'function'){
+		alert('Pedido aprovado. QZ Tray nao carregou nesta tela.');
 		return;
 	}
 	QzPdv.printPdfUrl(nome, url, papel).catch(function(err){
-		console.error(err);
-		alert('Pedido aprovado, mas falha ao imprimir: ' + (err && err.message ? err.message : err));
+		alert('Pedido aprovado, mas falha ao imprimir delivery: ' + (err && err.message ? err.message : err));
 	});
 }
 

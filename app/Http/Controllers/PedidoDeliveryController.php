@@ -521,8 +521,30 @@ class PedidoDeliveryController extends Controller
 			}else{
 				$i->produto->valor_venda = $i->produto->valor;
 			}
-			$i->produto_id = $i->produto->produto->id; // converte id de delivery para produto comum
-			$i->produto->nome = $i->produto->produto->nome;
+			try {
+				if($i->produto && $i->produto->produto){
+					$i->produto_id = $i->produto->produto->id;
+					$i->produto_id_pdv = $i->produto->produto->id;
+					$i->produto->nome = $i->produto->produto->nome;
+					if(!isset($i->produto->valor_venda) || $i->produto->valor_venda === null){
+						$i->produto->valor_venda = $i->produto->valor;
+					}
+				} elseif($i->produto && !empty($i->produto->produto_id)) {
+					$i->produto_id = (int)$i->produto->produto_id;
+					$i->produto_id_pdv = (int)$i->produto->produto_id;
+				}
+			} catch (\Exception $e) {}
+			try {
+				if(!isset($i->valor) || $i->valor === null || $i->valor === ''){
+					$base = 0;
+					if(isset($i->maiorValor)) $base = (float)$i->maiorValor;
+					elseif(isset($i->produto->valor_venda)) $base = (float)$i->produto->valor_venda;
+					elseif(isset($i->produto->valor)) $base = (float)$i->produto->valor;
+					$i->valor = $base + (float)($i->valorAdicional ?? 0);
+				}
+			} catch (\Exception $e) {}
+			$i->quantidade = (float) str_replace(',', '.', (string)($i->quantidade ?? 1));
+			if($i->quantidade <= 0) $i->quantidade = 1;
 			array_push($temp, $i);
 		}
     	// echo json_encode($temp);
@@ -1406,11 +1428,17 @@ class PedidoDeliveryController extends Controller
 				} catch (\Exception $e) {}
 
 				$hora = '';
+				$dataHora = '';
 				try {
-					if (!empty($p->data_registro)) {
-						$hora = \Carbon\Carbon::parse($p->data_registro)->format('H:i');
+					$dt = null;
+					if (!empty($p->data_registro) && $p->data_registro != '0000-00-00 00:00:00') {
+						$dt = \Carbon\Carbon::parse($p->data_registro);
 					} elseif (!empty($p->created_at)) {
-						$hora = \Carbon\Carbon::parse($p->created_at)->format('H:i');
+						$dt = \Carbon\Carbon::parse($p->created_at);
+					}
+					if ($dt) {
+						$hora = $dt->format('H:i');
+						$dataHora = $dt->format('d/m/Y H:i');
 					}
 				} catch (\Exception $e) {}
 
@@ -1428,6 +1456,7 @@ class PedidoDeliveryController extends Controller
 					'valor_total' => $valor,
 					'cliente' => $nome ?: 'Cliente',
 					'hora' => $hora,
+					'data_hora' => $dataHora,
 				];
 			}
 
@@ -1498,17 +1527,26 @@ class PedidoDeliveryController extends Controller
 					}
 				} catch (\Exception $e) {}
 
-				$qtd = (float) ($i->quantidade ?? 1);
-				$valor = 0;
+				$qtd = (float) str_replace(',', '.', (string)($i->quantidade ?? 1));
+				if($qtd <= 0) $qtd = 1.0;
+				$valor = 0.0;
 				try {
 					$valor = method_exists($i, 'valorProduto') ? (float) $i->valorProduto() : (float) ($i->valor ?? 0);
 				} catch (\Exception $e) {
-					$valor = (float) ($i->valor ?? 0);
+					try {
+						$valor = (float) ($i->produto->valor ?? 0);
+						foreach ($i->itensAdicionais as $ad) {
+							$valor += (float) ($ad->adicional->valor ?? 0);
+						}
+					} catch (\Exception $e2) {
+						$valor = 0.0;
+					}
 				}
 
 				$itens[] = [
 					'nome' => $nome,
 					'quantidade' => $qtd,
+					'valor_unitario' => round($valor, 2),
 					'subtotal' => round($qtd * $valor, 2),
 					'adicionais' => implode(', ', $ads),
 					'observacao' => $i->observacao ?? '',
@@ -1524,6 +1562,21 @@ class PedidoDeliveryController extends Controller
 				}
 			} catch (\Exception $e) {}
 
+			$hora = '';
+			$dataHora = '';
+			try {
+				$dt = null;
+				if (!empty($pedido->data_registro) && $pedido->data_registro != '0000-00-00 00:00:00') {
+					$dt = \Carbon\Carbon::parse($pedido->data_registro);
+				} elseif (!empty($pedido->created_at)) {
+					$dt = \Carbon\Carbon::parse($pedido->created_at);
+				}
+				if ($dt) {
+					$hora = $dt->format('H:i');
+					$dataHora = $dt->format('d/m/Y H:i');
+				}
+			} catch (\Exception $e) {}
+
 			return response()->json([
 				'id' => $pedido->id,
 				'estado' => $pedido->estado,
@@ -1534,6 +1587,8 @@ class PedidoDeliveryController extends Controller
 				'observacao' => $pedido->observacao ?? '',
 				'valor_total' => (float) ($pedido->valor_total ?? 0),
 				'valor_entrega' => $valorEntrega,
+				'hora' => $hora,
+				'data_hora' => $dataHora,
 				'itens' => $itens,
 			]);
 		} catch (\Exception $e) {

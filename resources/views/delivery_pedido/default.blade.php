@@ -297,8 +297,10 @@ License URL: http://creativecommons.org/licenses/by/3.0/
 	@endif
 
 	@if(isset($tokenJs))
+	@include('partials.firebase_config')
 	<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-app.js"></script>
-
+	<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-messaging.js"></script>
+	<script src="/jsd_pedido/token.js"></script>
 	@endif
 
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js" integrity="sha512-AA1Bzp5Q0K1KanKKmvN/4d3IRKVlv9PYgwFPvm32nPO6QS8yH1HO7LbgB1pgiOxPtfeg5zEn2ba64MUcqJx6CA==" crossorigin="anonymous"></script>

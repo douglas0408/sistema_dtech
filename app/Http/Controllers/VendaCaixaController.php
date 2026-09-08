@@ -32,6 +32,7 @@ class VendaCaixaController extends Controller
   }
   
   public function save(Request $request){
+    try {
 
     $venda = $request->venda;
     if(is_string($venda)){
@@ -57,7 +58,7 @@ class VendaCaixaController extends Controller
       $venda['delivery_id'] = $deliveryId;
     }
 
-    $agendamento_id = $venda['agendamento_id'];
+    $agendamento_id = $venda['agendamento_id'] ?? 0;
 
     $config = ConfigNota::first();
 
@@ -69,7 +70,22 @@ class VendaCaixaController extends Controller
 
     $totalVenda = str_replace(",", ".", $venda['valor_total']) + str_replace(",", ".", $venda['acrescimo']) - str_replace(",", ".", $venda['desconto']);
     $result = VendaCaixa::create([
-      'cliente_id' => $venda['cliente'],
+      'cliente_id' => (function() use ($venda, $deliveryId) {
+        $cid = $venda['cliente'] ?? null;
+        if($cid === '' || $cid === 'null' || $cid === '0' || $cid === 0 || $cid === null){
+          return null;
+        }
+        $cid = (int)$cid;
+        if($cid <= 0) return null;
+        // Cliente do delivery NAO e o mesmo da tabela clientes (FK)
+        try {
+          $ok = \DB::table('clientes')->where('id', $cid)->exists();
+          if(!$ok) return null;
+        } catch (\Throwable $e) {
+          if($deliveryId > 0) return null;
+        }
+        return $cid;
+      })(),
       'usuario_id' => get_id_user(),
       'natureza_id' => $config->nat_op_padrao,
       'valor_total' => $totalVenda,
@@ -117,13 +133,32 @@ class VendaCaixaController extends Controller
 
     foreach ($itens as $i) {
 
+      $produtoId = (int)($i['id'] ?? $i['produto_id'] ?? 0);
+      if($produtoId <= 0){
+        throw new \Exception('Item sem produto_id valido (id produto). Verifique o vinculo delivery -> produtos.');
+      }
+      // item_pedido_id e FK de item_pedidos (mesa/comanda). Delivery NAO usa.
+      $itemPedidoId = null;
+      if($deliveryId <= 0){
+        $ip = $i['itemPedido'] ?? ($i['item_pedido_id'] ?? null);
+        if($ip !== null && $ip !== '' && $ip !== 'null' && $ip !== '0' && (int)$ip > 0){
+          try {
+            if(\DB::table('item_pedidos')->where('id', (int)$ip)->exists()){
+              $itemPedidoId = (int)$ip;
+            }
+          } catch (\Throwable $e) {
+            $itemPedidoId = null;
+          }
+        }
+      }
+
       ItemVendaCaixa::create([
         'venda_caixa_id' => $result->id,
-        'produto_id' => (int) $i['id'],
-        'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-        'valor' => (float) str_replace(",", ".", $i['valor']),
-        'item_pedido_id' => isset($i['itemPedido']) ? $i['itemPedido'] : NULL,
-        'observacao' => $i['obs'] ?? ''
+        'produto_id' => $produtoId,
+        'quantidade' => (float) str_replace(",", ".", (string)($i['quantidade'] ?? 1)),
+        'valor' => (float) str_replace(",", ".", (string)($i['valor'] ?? 0)),
+        'item_pedido_id' => $itemPedidoId,
+        'observacao' => $i['obs'] ?? ($i['observacao'] ?? '')
       ]);
 
 
@@ -326,7 +361,14 @@ $usuario = Usuario::find(get_id_user());
       $agendamento->save();
     }
 
-    echo json_encode($result);
+    return response()->json($result);
+    } catch (\Throwable $e) {
+      \Log::error('vendasCaixa/save: '.$e->getMessage());
+      return response()->json([
+        'erro' => true,
+        'msg' => $e->getMessage(),
+      ], 500);
+    }
   }
 
   private function calculaComissao($agendamento){

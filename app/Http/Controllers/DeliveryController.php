@@ -633,6 +633,32 @@ class DeliveryController extends Controller
         return "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(celular,'(',''),')',''),' ',''),'-',''),'.','')";
     }
 
+    
+    /**
+     * Mensagem de boas-vindas configurável em /configDelivery.
+     * Placeholder: {nome} = nome do cliente.
+     */
+    private function mensagemBoasVindas($nomeCliente)
+    {
+        $nome = trim((string) ($nomeCliente ?? ''));
+        $tpl = '';
+        try {
+            if ($this->config && !empty($this->config->texto_boas_vindas)) {
+                $tpl = trim((string) $this->config->texto_boas_vindas);
+            }
+        } catch (\Throwable $e) {
+            $tpl = '';
+        }
+        if ($tpl === '') {
+            return $nome !== '' ? ('Bem vindo ' . $nome) : 'Bem vindo';
+        }
+        return str_replace(
+            ['{nome}', '{NOME}', '{{nome}}', '{ name }'],
+            $nome,
+            $tpl
+        );
+    }
+
     public function autenticar(Request $request){
 
         $mailPhone = trim($request->mail_phone ?? '');
@@ -679,7 +705,7 @@ class DeliveryController extends Controller
                     'nome' => $cliente->nome,
                 ];
                 session(['cliente_log' => $session]);
-                session()->flash("message_sucesso", "Bem vindo ". $cliente->nome);
+                session()->flash("message_sucesso", $this->mensagemBoasVindas($cliente->nome));
                 return redirect('/'); 
             }
 
@@ -700,7 +726,7 @@ class DeliveryController extends Controller
                     'nome' => $cliente->nome,
                 ];
                 session(['cliente_log' => $session]);
-                session()->flash("message_sucesso", "Bem vindo ". $cliente->nome);
+                session()->flash("message_sucesso", $this->mensagemBoasVindas($cliente->nome));
                 return redirect('/'); 
             }
 
@@ -742,7 +768,7 @@ class DeliveryController extends Controller
             ->with('config', $this->config)
             ->with('title', 'REGISTRAR-SE');
         }else{
-            session()->flash("message_sucesso", "Voce já esta logado ".$clienteLog['nome']);
+            session()->flash("message_sucesso", $this->mensagemBoasVindas($clienteLog['nome'] ?? ''));
             return redirect('/'); 
         }
     }
@@ -779,7 +805,7 @@ class DeliveryController extends Controller
                 $cliente->ativo = 1;
                 $cliente->save();
                 session(['cliente_log' => $session]);
-                session()->flash("message_sucesso", "Bem vindo ". $cliente->nome);
+                session()->flash("message_sucesso", $this->mensagemBoasVindas($cliente->nome));
                 return redirect('/'); 
             }
 
@@ -834,7 +860,7 @@ class DeliveryController extends Controller
                 'nome' => $cliente->nome,
             ];
             session(['cliente_log' => $session]);
-            session()->flash("message_sucesso", "Bem vindo ". $cliente->nome."!");
+            session()->flash("message_sucesso", $this->mensagemBoasVindas($cliente->nome));
             return response()->json(true, 200);
         }else{
             session()->flash("message_erro", "Código de verificação inválido");
@@ -1014,7 +1040,7 @@ class DeliveryController extends Controller
                 'nome' => $cliente->nome,
             ];
             session(['cliente_log' => $session]);
-            session()->flash("message_sucesso", "Bem vindo ". $cliente->nome . ", habilitado para App e Webdelivery");
+            session()->flash("message_sucesso", $this->mensagemBoasVindas($cliente->nome));
             return redirect('/'); 
         }else{
             echo "Erro";
@@ -1072,6 +1098,43 @@ class DeliveryController extends Controller
             return redirect('/'); 
         }
     }
+
+    public function meusPedidos(){
+        $clienteLog = session('cliente_log');
+        if(!$clienteLog){
+            session()->flash("message_erro", "Você não esta logado!!");
+            return redirect('/');
+        }
+
+        $clienteId = $clienteLog['id'];
+        try {
+            $pedidos = PedidoDelivery::with(['itens.produto.produto', 'endereco'])
+                ->where('cliente_id', $clienteId)
+                ->where('valor_total', '>', 0)
+                ->orderBy('id', 'desc')
+                ->get();
+        } catch (\Throwable $e) {
+            try {
+                $pedidos = PedidoDelivery::with(['itens', 'endereco'])
+                    ->where('cliente_id', $clienteId)
+                    ->where('valor_total', '>', 0)
+                    ->orderBy('id', 'desc')
+                    ->get();
+            } catch (\Throwable $e2) {
+                $pedidos = PedidoDelivery::where('cliente_id', $clienteId)
+                    ->where('valor_total', '>', 0)
+                    ->orderBy('id', 'desc')
+                    ->get();
+            }
+        }
+
+        return view('delivery.meus_pedidos')
+            ->with('pedidos', $pedidos)
+            ->with('config', $this->config)
+            ->with('pass', true)
+            ->with('title', 'Meus pedidos');
+    }
+
 
     public function atualizarSenha(Request $request){
         try{

@@ -8,6 +8,7 @@ use App\Models\TokenClienteDelivery;
 use App\Models\ClienteDelivery;
 use App\Models\TokenWeb;
 use App\Models\ProdutoDelivery;
+use App\Support\OneSignalToken;
 
 class PushController extends Controller
 {
@@ -115,33 +116,64 @@ class PushController extends Controller
 	private function coletarTokensOneSignal($clienteId = null){
 		$ids = [];
 
-		// Tokens app (TokenClienteDelivery) — usar o campo token (ID OneSignal)
 		$qApp = TokenClienteDelivery::query();
 		if($clienteId){
 			$qApp->where('cliente_id', $clienteId);
 		}
 		foreach($qApp->get() as $t){
-			if(!empty($t->token) && strlen($t->token) > 10){
-				$ids[] = $t->token;
+			if(!empty($t->token)){
+				$ids[] = trim($t->token);
 			}
-			// alguns cadastros antigos guardavam o player id em user_id
-			if(!empty($t->user_id) && is_string($t->user_id) && strlen($t->user_id) > 20 && strpos($t->user_id, '-') !== false){
-				$ids[] = $t->user_id;
+			if(!empty($t->user_id) && is_string($t->user_id)){
+				$ids[] = trim($t->user_id);
 			}
 		}
 
-		// Tokens web (TokenWeb) — webapp delivery
 		$qWeb = TokenWeb::query();
 		if($clienteId){
 			$qWeb->where('cliente_id', $clienteId);
 		}
 		foreach($qWeb->get() as $t){
-			if(!empty($t->token) && strlen($t->token) > 10){
-				$ids[] = $t->token;
+			if(!empty($t->token)){
+				$ids[] = trim($t->token);
 			}
 		}
 
-		return array_values(array_unique($ids));
+		// Validacao de formato — descarta IDs lixo / incompletos
+		return OneSignalToken::filter($ids);
+	}
+
+	private function enviarParaTokens($data, array $tokens){
+		$tokens = OneSignalToken::filter($tokens);
+		$ultimo = [null, '', ''];
+		if(count($tokens) === 0){
+			return $ultimo;
+		}
+		foreach(['subscription', 'player'] as $modo){
+			$response = $this->sendMessageOneSignal($data, $tokens, $modo);
+			$json = json_decode($response, true);
+			// Remove do banco tokens que o OneSignal rejeitou
+			$invalid = OneSignalToken::extractInvalidFromResponse($json);
+			if(count($invalid) > 0){
+				$purged = OneSignalToken::purgeInvalid($invalid);
+				\Log::info('OneSignal: removidos '.$purged.' token(s) invalido(s)');
+				// tenta de novo so com tokens restantes
+				$tokens = array_values(array_diff($tokens, $invalid));
+				if(count($tokens) === 0){
+					$ultimo = [$json, $modo, $response];
+					break;
+				}
+				continue;
+			}
+			$ultimo = [$json, $modo, $response];
+			if(is_array($json) && !empty($json['id'])){
+				$rec = isset($json['recipients']) ? (int)$json['recipients'] : -1;
+				if($rec !== 0){
+					return $ultimo;
+				}
+			}
+		}
+		return $ultimo;
 	}
 
 	public function send($id){
@@ -154,7 +186,7 @@ class PushController extends Controller
 		$appId = getenv('ONE_SIGNAL_APP_ID');
 		$apiKey = getenv('ONE_SIGNAL_KEY');
 		if(empty($appId) || empty($apiKey)){
-			session()->flash('mensagem_erro', 'Configure ONE_SIGNAL_APP_ID e ONE_SIGNAL_KEY no .env. ONE_SIGNAL_KEY = REST API Key do painel OneSignal (Settings > Keys & IDs), nao use o App ID.');
+			session()->flash('mensagem_erro', 'Configure ONE_SIGNAL_APP_ID e ONE_SIGNAL_KEY no .env (REST API Key do painel OneSignal).');
 			return redirect('/push');
 		}
 
@@ -169,25 +201,39 @@ class PushController extends Controller
 		if($push->cliente_id){
 			$tokens = $this->coletarTokensOneSignal($push->cliente_id);
 			if(count($tokens) === 0){
-				session()->flash('mensagem_erro', 'Este cliente nao possui token de notificacao (app ou web). O cliente precisa abrir o webapp/app e permitir notificacoes.');
+				session()->flash('mensagem_erro', 'Cliente #'.$push->cliente_id.' sem token. No celular: 1) faca login no webapp 2) permita notificacoes 3) atualize a pagina. Depois confira na tabela token_webs se existe registro com esse cliente_id.');
 				return redirect('/push');
 			}
+
+			list($json, $modoUsado, $response) = $this->enviarParaTokens($data, $tokens);
+
+			if(is_array($json) && !empty($json['id'])){
+				$recipients = isset($json['recipients']) ? (int)$json['recipients'] : -1;
+				if($recipients === 0){
+					$preview = implode(', ', array_map(function($t){ return substr($t, 0, 8).'...'; }, array_slice($tokens, 0, 3)));
+					session()->flash('mensagem_erro', '0 destinatarios para este cliente. Tokens encontrados ('.count($tokens).'): '.$preview.'. O token pode estar invalido/expirado. No celular, revogue a permissao do site, abra o webapp logado e permita de novo.');
+					return redirect('/push');
+				}
+				$push->status = true;
+				$push->save();
+				session()->flash('mensagem_sucesso', 'Push enviado! Destinatarios: '.$recipients.' (modo: '.$modoUsado.')');
+				return redirect('/push');
+			}
+
+			$erro = 'Falha ao enviar para o cliente.';
+			if(is_array($json) && !empty($json['errors'])){
+				$erro .= ' '.json_encode($json['errors'], JSON_UNESCAPED_UNICODE);
+			}elseif(is_string($response) && strlen($response)){
+				$erro .= ' '.substr($response, 0, 300);
+			}
+			session()->flash('mensagem_erro', $erro);
+			return redirect('/push');
 		}
 
-		$response = $this->sendMessageOneSignal($data, $tokens, 'subscription');
+		// Envio para todos
+		$response = $this->sendMessageOneSignal($data, null, 'subscription');
 		$json = json_decode($response, true);
-
-		$needFallback = false;
-		if(!is_array($json) || !empty($json['errors'])){
-			$needFallback = true;
-		}elseif(isset($json['recipients']) && (int)$json['recipients'] === 0 && $tokens !== null){
-			$needFallback = true;
-		}
-		if($needFallback && $tokens !== null){
-			$response = $this->sendMessageOneSignal($data, $tokens, 'player');
-			$json = json_decode($response, true);
-		}
-		if($tokens === null && is_array($json) && !empty($json['errors'])){
+		if(is_array($json) && !empty($json['errors'])){
 			$response = $this->sendMessageOneSignal($data, null, 'all');
 			$json = json_decode($response, true);
 		}
@@ -195,7 +241,7 @@ class PushController extends Controller
 		if(is_array($json) && !empty($json['id'])){
 			$recipients = isset($json['recipients']) ? (int)$json['recipients'] : -1;
 			if($recipients === 0){
-				session()->flash('mensagem_erro', 'OneSignal aceitou, mas 0 destinatarios. Abra o webapp logado no celular, permita notificacoes e teste novamente. Confira se o App ID do .env e o mesmo do painel.');
+				session()->flash('mensagem_erro', 'OneSignal aceitou, mas 0 destinatarios no segmento. Ninguem inscrito no app ou App ID diferente.');
 			}else{
 				$push->status = true;
 				$push->save();
@@ -205,14 +251,10 @@ class PushController extends Controller
 			}
 		}else{
 			$erro = 'Falha ao enviar push.';
-			if(is_array($json)){
-				if(!empty($json['errors'])){
-					$erro .= ' '.json_encode($json['errors'], JSON_UNESCAPED_UNICODE);
-				}elseif(!empty($json['error'])){
-					$erro .= ' '.$json['error'];
-				}
+			if(is_array($json) && !empty($json['errors'])){
+				$erro .= ' '.json_encode($json['errors'], JSON_UNESCAPED_UNICODE);
 			}elseif(is_string($response) && strlen($response)){
-				$erro .= ' Resposta: '.substr($response, 0, 300);
+				$erro .= ' '.substr($response, 0, 300);
 			}
 			session()->flash('mensagem_erro', $erro);
 		}

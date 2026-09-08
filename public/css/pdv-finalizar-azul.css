@@ -1,0 +1,10 @@
+#finalizar-venda,
+#finalizar-venda.pdv-btn,
+#finalizar-venda.pdv-btn-finalizar,
+.pdv-btn-finalizar{
+	background:#3699FF !important;
+	background-image:none !important;
+	color:#ffffff !important;
+	box-shadow:0 4px 12px rgba(54,153,255,.28) !important;
+	filter:none !important;
+}

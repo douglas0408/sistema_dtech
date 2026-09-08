@@ -12,111 +12,83 @@ class FuncionamentoDeliveryController extends Controller
 			$value = session('user_logged');
 			if(!$value){
 				return redirect("/login");
-			}else{
-				if($value['acesso_fiscal'] == 0){
-					return redirect("/sempermissao");
-				}
 			}
 			return $next($request);
 		});
 	}
 
 	public function index(){
-		$funcionamentos = FuncionamentoDelivery::
-		all();
-		$dias = $this->verificaDiasInserido();
-		return view('funcionamentoDelivery/index')
-		->with('funcionamentos', $funcionamentos)
-		->with('dias', $dias)
-		->with('controleHorarioJs', true)
-		->with('title', 'Funcionamento de Delivery');
-	}
-
-	private function verificaDiasInserido(){
-		
-		$temp = [];
-		$dias = FuncionamentoDelivery::dias();
-		foreach($dias as $d){
-			$v = FuncionamentoDelivery::where('dia', $d)->first();
-			if(!$v){
-				array_push($temp, $d);
-			}
+		$lista = FuncionamentoDelivery::orderByRaw("FIELD(dia,'DOMINGO','SEGUNDA','TERÇA','QUARTA','QUINTA','SEXTA','SABADO')")
+			->orderBy('inicio_expediente')
+			->get();
+		$porDia = [];
+		foreach(FuncionamentoDelivery::dias() as $d){
+			$porDia[$d] = [];
 		}
-		return $temp;
+		foreach($lista as $f){
+			if(!isset($porDia[$f->dia])) $porDia[$f->dia] = [];
+			$porDia[$f->dia][] = $f;
+		}
+		return view('funcionamentoDelivery/index')
+			->with('porDia', $porDia)
+			->with('dias', FuncionamentoDelivery::dias())
+			->with('title', 'Horários de funcionamento');
 	}
 
 	public function save(Request $request){
-		$this->_validate($request);
-		if($request->id == 0){
-			$result = FuncionamentoDelivery::create([
-				'dia' => $request->dia,
+		$dia = strtoupper(trim((string)$request->dia));
+		$inicio = trim((string)$request->inicio);
+		$fim = trim((string)$request->fim);
+		if(!in_array($dia, FuncionamentoDelivery::dias(), true)){
+			session()->flash('mensagem_erro', 'Dia inválido.');
+			return redirect('/funcionamentoDelivery');
+		}
+		if(strlen($inicio) < 4 || strlen($fim) < 4){
+			session()->flash('mensagem_erro', 'Informe início e fim no formato HH:MM.');
+			return redirect('/funcionamentoDelivery');
+		}
+		if($request->id){
+			$f = FuncionamentoDelivery::find($request->id);
+			if(!$f){
+				session()->flash('mensagem_erro', 'Período não encontrado.');
+				return redirect('/funcionamentoDelivery');
+			}
+			$f->inicio_expediente = $inicio;
+			$f->fim_expediente = $fim;
+			$f->save();
+			session()->flash('mensagem_sucesso', 'Período atualizado.');
+		}else{
+			FuncionamentoDelivery::create([
+				'dia' => $dia,
 				'ativo' => true,
-				'inicio_expediente' => $request->inicio,
-				'fim_expediente' => $request->fim
+				'inicio_expediente' => $inicio,
+				'fim_expediente' => $fim,
 			]);
-		}else{
-			$f = FuncionamentoDelivery::
-			where('id', $request->id)
-			->first();
-
-			$f->inicio_expediente = $request->inicio;
-			$f->fim_expediente = $request->fim;
-			$result = $f->save();
+			session()->flash('mensagem_sucesso', 'Período adicionado.');
 		}
-
-		if($result){
-			session()->flash('color', 'green');
-			session()->flash("message", "Configurado com sucesso!");
-		}else{
-			session()->flash('color', 'red');
-			session()->flash('message', 'Erro ao configurar!');
-		}
-
 		return redirect('/funcionamentoDelivery');
 	}
 
 	public function edit($id){
-		$funcionamentos = FuncionamentoDelivery::
-		all();
-
-		$funcionamento = FuncionamentoDelivery::where('id', $id)->first();
-
-		$dias = $this->verificaDiasInserido();
-		return view('funcionamentoDelivery/index')
-		->with('funcionamentos', $funcionamentos)
-		->with('dias', $dias)
-		->with('controleHorarioJs', true)
-		->with('funcionamento', $funcionamento)
-		->with('title', 'Funcionamento de Delivery');
+		return $this->index()->with('editando', FuncionamentoDelivery::find($id));
 	}
 
 	public function alterarStatus($id){
-		$funcionamento = FuncionamentoDelivery::where('id', $id)->first();
-		$funcionamento->ativo = !$funcionamento->ativo;
-		$funcionamento->save();
-
-		session()->flash('color', 'blue');
-		session()->flash("message", "Dia " .
-		($funcionamento->ativo ? 'Ativado' : 'Desativado') . "!");
+		$f = FuncionamentoDelivery::find($id);
+		if(!$f){
+			session()->flash('mensagem_erro', 'Registro não encontrado.');
+			return redirect('/funcionamentoDelivery');
+		}
+		$f->ativo = !$f->ativo;
+		$f->save();
+		session()->flash('mensagem_sucesso', $f->dia.' '.($f->ativo ? 'ativado' : 'desativado').'.');
 		return redirect('/funcionamentoDelivery');
 	}
 
-
-	private function _validate(Request $request){
-		$rules = [
-			'inicio' => 'required|min:5',
-			'fim' => 'required|min:5',
-			
-		];
-
-		$messages = [
-			'inicio.required' => 'O campo Inicio é obrigatório.',
-			'fim.required' => 'O campo Fim é obrigatório.',
-			'inicio.min' => 'Campo inválido.',
-			'fim.min' => 'Campo inválido.',
-
-
-		];
-		$this->validate($request, $rules, $messages);
+	public function delete($id){
+		$f = FuncionamentoDelivery::find($id);
+		if($f) $f->delete();
+		session()->flash('mensagem_sucesso', 'Período removido.');
+		return redirect('/funcionamentoDelivery');
 	}
 }

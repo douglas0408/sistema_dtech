@@ -191,9 +191,19 @@ class NotaFiscalController extends Controller
 				"CSC" => $config->csc,
 				"CSCid" => $config->csc_id
 			]);
-			$cnpj = $request->cnpj;
-			$uf = $request->uf;
-			$nfe_service->consultaCadastro($cnpj, $uf);
+			$cnpjReq = preg_replace('/\D/', '', (string)$request->cnpj);
+			$uf = $request->uf ?: ($config->UF ?? 'SC');
+			ob_start();
+			$nfe_service->consultaCadastro($cnpjReq, $uf);
+			$out = trim((string)ob_get_clean());
+			$decoded = json_decode($out, true);
+			if(is_array($decoded)){
+				return response()->json($decoded);
+			}
+			if($out !== ''){
+				return response()->json(['ok'=>false,'msg'=>$out], 401);
+			}
+			return response()->json(['ok'=>false,'msg'=>'Sem retorno da SEFAZ'], 401);
 		}catch(\Exception $e){
 			return response()->json($e->getMessage(), 401);
 		}

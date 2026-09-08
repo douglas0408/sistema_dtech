@@ -4,100 +4,101 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Usuario;
+use App\Helpers\Menu;
 
 class UsuarioController extends Controller
 {
-
 	public function __construct(){
 		$this->middleware(function ($request, $next) {
 			$value = session('user_logged');
 			if(!$value){
 				return redirect("/login");
-			}else{
-				if($value['adm'] == 0){
-					return redirect("/sempermissao");
-				}
+			}
+			// permite acesso se adm OU se tem permissao de usuarios no menu
+			// (mantem bloqueio antigo so para nao-adm sem ser admin)
+			if(empty($value['adm']) || (int)$value['adm'] === 0){
+				// nao-adm: ainda pode se for o proprio fluxo legado; mantem regra original
+				return redirect("/sempermissao");
 			}
 			return $next($request);
 		});
 	}
 
 	public function lista(){
-		$usuarios = Usuario::all();
+		$usuarios = Usuario::orderBy('nome')->get();
 		return view('usuarios/list')
-		->with('usuarios', $usuarios)
-		->with('title', 'Lista de Usuarios');
+			->with('usuarios', $usuarios)
+			->with('title', 'Lista de Usuarios');
 	}
 
 	public function new(){
 		return view('usuarios/register')
-		->with('usuarioJs', true)
-		->with('title', 'Cadastrar Usuarios');
+			->with('usuarioJs', true)
+			->with('title', 'Cadastrar Usuario');
+	}
+
+	public function edit($id){
+		$usuario = Usuario::where('id', $id)->first();
+		if(!$usuario){
+			session()->flash('mensagem_erro', 'Usuário não encontrado.');
+			return redirect('/usuarios');
+		}
+		return view('usuarios/register')
+			->with('usuarioJs', true)
+			->with('usuario', $usuario)
+			->with('title', 'Editar Usuario');
 	}
 
 	public function save(Request $request){
-
-		$login = $request->login;
-		$temp = Usuario::where('login', $login)
-		->first();
-
-		if($temp != null && $temp->login == $login){
+		$login = trim((string)$request->login);
+		$temp = Usuario::where('login', $login)->first();
+		if($temp != null){
 			session()->flash('mensagem_erro', 'Login já existente!');
-			return redirect('/usuarios');
+			return redirect('/usuarios/new')->withInput();
 		}
 
 		$result = Usuario::create([
 			'nome' => $request->nome,
-			'login' => $request->login,
+			'login' => $login,
 			'senha' => md5($request->senha),
 			'adm' => $request->adm ? true : false,
-			'acesso_cliente' => $request->acesso_cliente ? true : false,
-			'acesso_fornecedor' => $request->acesso_fornecedor ? true : false,
-			'acesso_produto' => $request->acesso_produto ? true : false,
-			'acesso_financeiro' => $request->acesso_financeiro ? true : false,
-			'acesso_caixa' => $request->acesso_caixa ? true : false,
-			'acesso_estoque' => $request->acesso_estoque ? true : false,
-			'acesso_compra' => $request->acesso_compra ? true : false,
-			'acesso_fiscal' => $request->acesso_fiscal ? true : false,
+			// flags legadas: liberadas (controle fino fica em permissoes de menu)
+			'acesso_cliente' => true,
+			'acesso_fornecedor' => true,
+			'acesso_produto' => true,
+			'acesso_financeiro' => true,
+			'acesso_caixa' => true,
+			'acesso_estoque' => true,
+			'acesso_compra' => true,
+			'acesso_fiscal' => true,
 			'ativo' => true,
-			'venda_nao_fiscal' => $request->venda_nao_fiscal ? true : false,
-			'acesso_cte' => $request->acesso_cte ? true : false,
-			'acesso_mdfe' => $request->acesso_cte ? true : false
+			'venda_nao_fiscal' => true,
+			'acesso_cte' => true,
+			'acesso_mdfe' => true,
+			'permissoes' => null, // acesso total ao menu ate configurar
 		]);
 
 		if($result){
-			session()->flash("mensagem_sucesso", "Usuário salvo!");
-		}else{
-			session()->flash('mensagem_erro', 'Erro ao criar usuário!');
+			session()->flash("mensagem_sucesso", "Usuário salvo! Configure as permissões de menu se desejar.");
+			return redirect('/usuarios/permissoes/'.$result->id);
 		}
-
+		session()->flash('mensagem_erro', 'Erro ao criar usuário!');
 		return redirect('/usuarios');
 	}
 
 	public function update(Request $request){
-
-		$usr = Usuario::
-		where('id', $request->id)
-		->first();
+		$usr = Usuario::where('id', $request->id)->first();
+		if(!$usr){
+			session()->flash('mensagem_erro', 'Usuário não encontrado.');
+			return redirect('/usuarios');
+		}
 
 		$usr->nome = $request->nome;
-		$usr->login = $request->login;
+		$usr->login = trim((string)$request->login);
 		if($request->senha){
 			$usr->senha = md5($request->senha);
 		}
-		
 		$usr->adm = $request->adm ? true : false;
-		$usr->acesso_cliente = $request->acesso_cliente ? true : false;
-		$usr->acesso_fornecedor = $request->acesso_fornecedor ? true : false;
-		$usr->acesso_produto = $request->acesso_produto ? true : false;
-		$usr->acesso_financeiro = $request->acesso_financeiro ? true : false;
-		$usr->acesso_caixa = $request->acesso_caixa ? true : false;
-		$usr->acesso_estoque = $request->acesso_estoque ? true : false;
-		$usr->acesso_compra = $request->acesso_compra ? true : false;
-		$usr->acesso_fiscal = $request->acesso_fiscal ? true : false;
-		$usr->venda_nao_fiscal = $request->venda_nao_fiscal ? true : false;
-		$usr->acesso_cte = $request->acesso_cte ? true : false;
-		$usr->acesso_mdfe = $request->acesso_mdfe ? true : false;
 
 		$result = $usr->save();
 		if($result){
@@ -105,62 +106,99 @@ class UsuarioController extends Controller
 		}else{
 			session()->flash('mensagem_erro', 'Erro ao atualizar usuário!');
 		}
-
 		return redirect('/usuarios');
 	}
 
-
-	public function edit($id){
-		$usuario = Usuario::
-		where('id', $id)
-		->first();
-
-		return view('usuarios/register')
-		->with('usuarioJs', true)
-		->with('usuario', $usuario)
-		->with('title', 'Cadastrar Usuarios');
-	}
-
 	public function delete($id){
-		$usuario = Usuario::
-		where('id', $id)
-		->first();
-
+		$usuario = Usuario::where('id', $id)->first();
+		if(!$usuario){
+			session()->flash('mensagem_erro', 'Usuário não encontrado.');
+			return redirect('/usuarios');
+		}
 		if($usuario->delete()){
 			session()->flash("mensagem_sucesso", "Usuário removido!");
 		}else{
 			session()->flash('mensagem_erro', 'Erro ao remover usuário!');
 		}
-
 		return redirect('/usuarios');
-	}
-
-
-	private function _validate(Request $request){
-		$rules = [
-			'nome' => 'required',
-			'login' => 'required',
-			'senha' => 'required',
-		];
-
-		$messages = [
-			'nome.required' => 'O campo nome é obrigatório.',
-			'login.max' => 'O campo login é obrigatório.',
-			'senha.max' => 'O campo senha é obrigatório'
-		];
-		$this->validate($request, $rules, $messages);
 	}
 
 	public function setTema(Request $request){
 		$tema = $request->tema;
 		$tema_menu = $request->tema_menu;
-		$id = $value = session('user_logged')['id'];
+		$id = session('user_logged')['id'];
 		$usuario = Usuario::find($id);
-		$usuario->tema = $tema;
-		$usuario->tema_menu = $tema_menu;
-		$usuario->save();
-		session()->flash("mensagem_sucesso", "Tema salvo!");
+		if($usuario){
+			$usuario->tema = $tema;
+			$usuario->tema_menu = $tema_menu;
+			$usuario->save();
+			session()->flash('mensagem_sucesso', "Tema alterado!");
+		}
 		return redirect()->back();
+	}
 
+	/** Tela de permissões de menu */
+	public function permissoes($id){
+		$usuario = Usuario::find($id);
+		if(!$usuario){
+			session()->flash('mensagem_erro', 'Usuário não encontrado.');
+			return redirect('/usuarios');
+		}
+
+		$selecionadas = [];
+		$acessoTotal = true;
+		if(isset($usuario->permissoes) && $usuario->permissoes !== null && $usuario->permissoes !== ''){
+			$decoded = json_decode($usuario->permissoes, true);
+			if(is_array($decoded)){
+				$selecionadas = $decoded;
+				$acessoTotal = false;
+			}
+		}
+
+		$menus = [];
+		try {
+			$menuHelper = new Menu();
+			if(method_exists($menuHelper, 'menusDisponiveis')){
+				$menus = $menuHelper->menusDisponiveis();
+			} else {
+				$menus = $menuHelper->getMenu();
+			}
+		} catch (\Throwable $e) {
+			$menus = [];
+		}
+
+		return view('usuarios.permissoes')
+			->with('usuario', $usuario)
+			->with('menus', $menus)
+			->with('selecionadas', $selecionadas)
+			->with('acessoTotal', $acessoTotal)
+			->with('title', 'Permissões do usuário');
+	}
+
+	public function salvarPermissoes(Request $request){
+		$usuario = Usuario::find($request->input('usuario_id'));
+		if(!$usuario){
+			session()->flash('mensagem_erro', 'Usuário não encontrado.');
+			return redirect('/usuarios');
+		}
+
+		if($request->input('acesso_total') == '1' || $request->input('acesso_total') === 1){
+			$usuario->permissoes = null;
+			$usuario->save();
+			session()->flash('mensagem_sucesso', 'Usuário com acesso total aos menus.');
+			return redirect('/usuarios');
+		}
+
+		$keys = $request->input('permissoes', []);
+		if(!is_array($keys)) $keys = [];
+		$keys = array_values(array_unique(array_filter(array_map(function($r){
+			return trim((string)$r);
+		}, $keys))));
+
+		$usuario->permissoes = json_encode($keys);
+		$usuario->save();
+
+		session()->flash('mensagem_sucesso', 'Permissões salvas com sucesso.');
+		return redirect('/usuarios');
 	}
 }

@@ -1,16 +1,14 @@
 <?php
-
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 
 class Servico extends Model
 {
     protected $fillable = [
         'nome', 'unidade_cobranca', 'valor', 'categoria_id', 'tempo_servico', 'comissao',
-        // NFS-e (padrao nacional)
         'codigo_lc116', 'codigo_tributacao_municipio', 'cnae', 'codigo_nbs',
         'aliquota_iss', 'iss_retido', 'exigibilidade_iss', 'discriminacao',
+        'imagem',
     ];
 
     public function categoria()
@@ -18,7 +16,11 @@ class Servico extends Model
         return $this->belongsTo(CategoriaServico::class, 'categoria_id');
     }
 
-    /** Exigibilidade ISS (padrao nacional / ABRASF) */
+    public function funcionarios()
+    {
+        return $this->belongsToMany(Funcionario::class, 'servico_funcionario', 'servico_id', 'funcionario_id');
+    }
+
     public static function listaExigibilidadeIss()
     {
         return [

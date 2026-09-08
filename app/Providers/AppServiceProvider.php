@@ -106,26 +106,25 @@ class AppServiceProvider extends ServiceProvider
                 );
             }
             if (\Schema::hasTable('produtos')){
-
                 $produtos = Produto::all();
                 $contDesfalque = 0;
                 foreach($produtos as $p){
-                    if($p->estoque_minimo > 0){
-                        $estoque = Estoque::where('produto_id', $p->id)->first();
-                        $temp = null;
-                        if($estoque == null){
-                            $contDesfalque++;
-                        }else{
-                            $contDesfalque++;
-                        }
-
+                    $min = (float)($p->estoque_minimo ?? 0);
+                    if($min <= 0){
+                        continue;
+                    }
+                    $estoque = Estoque::where('produto_id', $p->id)->first();
+                    $atual = $estoque ? (float)$estoque->quantidade : 0;
+                    // só conta se quantidade atual estiver abaixo do minimo
+                    if($atual < $min){
+                        $contDesfalque++;
                     }
                 }
 
                 if($contDesfalque > 0){
                     array_push($alertas, 
                         [
-                            'msg' => 'Produtos com estoque minimo: ' . $contDesfalque,
+                            'msg' => 'Produtos com estoque abaixo do minimo: ' . $contDesfalque,
                             'titulo' => 'Alerta estoque',
                             'link' => '/relatorios/filtroEstoqueMinimo'
                         ]

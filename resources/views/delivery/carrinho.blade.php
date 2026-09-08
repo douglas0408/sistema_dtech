@@ -154,10 +154,24 @@
 
 
 				@if($pedido)
-				<a href="/carrinho/forma_pagamento" type="button" class="btn btn-success btn-lg btn-block">
+				<a href="/carrinho/forma_pagamento" id="btn-finalizar-carrinho" type="button" class="btn btn-success btn-lg btn-block">
 					<span class="fa fa-check mr-2"></span> FINALIZAR
 					<strong>R$ {{number_format($geral, 2, ',', '.')}}</strong>
 				</a>
+				<script>
+				(function(){
+					var pendente = {{ !empty($pedidoPendente) ? 'true' : 'false' }};
+					var num = {{ !empty($pedidoPendente) ? (int)$pedidoPendente->id : 0 }};
+					var btn = document.getElementById('btn-finalizar-carrinho');
+					if(!btn) return;
+					btn.addEventListener('click', function(e){
+						if(!pendente) return;
+						e.preventDefault();
+						var ok = confirm('Você está com o pedido #'+num+' pendente de aprovação. Deseja mesmo continuar com um novo pedido?');
+						if(ok){ window.location.href = '/carrinho/forma_pagamento'; }
+					});
+				})();
+				</script>
 				<a href="/cardapio" style="font-size: 15px; color: #fff" type="button" class="btn btn-warning btn-lg btn-block">
 					<span class="fa fa-bars mr-2"></span>CONTINUAR COMPRANDO
 				</a>

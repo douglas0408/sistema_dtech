@@ -203,7 +203,6 @@ var QzPdv = (function () {
 
 		// Forca endpoints ESC/POS dedicados quando detectar URLs antigas de PDF
 		pdfUrl = pdfUrl.replace(/\/pedidosDelivery\/print\/(\d+)/, '/qz/print/pedido/$1');
-		// comanda PDV ja usa /pedidos/imprimirEscPosPdv/{id} (ESC/POS)
 		pdfUrl = pdfUrl.replace(/\/nfce\/imprimirNaoFiscal\/(\d+)/, '/qz/print/cupom/$1');
 		pdfUrl = pdfUrl.replace(/\/nfce\/imprimir\/(\d+)/, '/qz/print/cupom/$1');
 		// comanda: mantem /pedidos/imprimirItens e /pedidos/imprimirPedido (agora ESC/POS)
@@ -252,6 +251,7 @@ var QzPdv = (function () {
 				console.log('[QZ ESC/POS] bytes=', bytes.length);
 
 				// IMPORTANTE: type raw — NUNCA pixel/pdf
+				// Um corte por via ja vem no ESC/POS (fim do cupom). Nao cortar extra.
 				var cfg = qz.configs.create(printerName);
 				return qz.print(cfg, [{
 					type: 'raw',

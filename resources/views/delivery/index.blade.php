@@ -18,174 +18,213 @@
 		.img-home { height: 450px; }
 	}
 
-	.search-box {
-		background: #fff;
-		border-radius: 12px;
-		padding: 16px;
-		box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-		margin-bottom: 20px;
-	}
-	.search-box .form-control {
-		height: 44px;
-		border-radius: 8px;
-		border: 1.5px solid #ddd;
-	}
-	.search-box .btn {
-		height: 44px;
-		border-radius: 8px;
-		font-weight: 600;
-		text-transform: uppercase;
-	}
 
-	.destaque-box {
-		background: #fff;
-		border-radius: 14px;
-		overflow: hidden;
-		box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-		margin-bottom: 24px;
-	}
-	.destaque-box .banner-info_agile_w3ls {
-		padding: 20px;
-	}
-	.destaque-box h3 {
-		font-size: 20px;
-		font-weight: 700;
-		color: #1a1a2e;
-	}
-	.destaque-box h3 span {
-		color: #e74c3c;
-	}
-
-	.prod-card {
-		background: #fff;
-		border: 1px solid #eee;
-		border-radius: 14px;
-		overflow: hidden;
-		height: 100%;
-		transition: all 0.2s ease;
+	.destaque-banner-link {
+		display: block !important;
 		text-decoration: none !important;
-		color: inherit;
-		display: flex;
-		flex-direction: column;
+		color: inherit !important;
+		cursor: pointer !important;
 	}
-	.prod-card:hover {
-		box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-		transform: translateY(-3px);
-		color: inherit;
+	.destaque-banner-link:hover .destaque-banner {
+		box-shadow: 0 10px 32px rgba(0,0,0,.28);
 	}
-	.prod-card.disabled {
-		opacity: 0.55;
-		pointer-events: none;
+	.destaque-banner-link:hover .btn-destaque-add {
+		transform: scale(1.03);
 	}
-	.prod-card .img-wrap {
+	/* Banner destaque — texto config no topo; nome+botão na base */
+	.destaque-banner {
+		position: relative !important;
+		display: block !important;
+		border-radius: 16px;
+		overflow: hidden !important;
+		margin: 0 auto 20px;
+		max-width: 960px;
 		width: 100%;
-		aspect-ratio: 1 / 1;
-		overflow: hidden;
-		background: #f5f5f5;
+		aspect-ratio: 16 / 9;
+		min-height: 220px;
+		max-height: 420px;
+		background: #1a1a2e;
+		box-shadow: 0 8px 28px rgba(0,0,0,.18);
 	}
-	.prod-card .img-wrap img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
+	.destaque-banner .destaque-img {
+		position: absolute !important;
+		inset: 0;
+		width: 100% !important;
+		height: 100% !important;
+		object-fit: cover !important;
 		display: block;
+		z-index: 1;
 	}
-	.prod-card .info {
-		padding: 12px 14px 16px;
-		flex: 1;
-		display: flex;
-		flex-direction: column;
+	.destaque-banner .destaque-overlay {
+		position: absolute !important;
+		inset: 0 !important;
+		z-index: 2;
+		display: block !important;
+		padding: 0 !important;
+		margin: 0 !important;
+		background: linear-gradient(
+			180deg,
+			rgba(0,0,0,.25) 0%,
+			rgba(0,0,0,.08) 35%,
+			rgba(0,0,0,.2) 60%,
+			rgba(0,0,0,.75) 100%
+		) !important;
+		/* click via link pai */
 	}
-	.prod-card .nome {
-		font-size: 14px;
-		font-weight: 700;
-		color: #1a1a2e;
-		line-height: 1.3;
-		margin-bottom: 6px;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	.prod-card .preco {
-		font-size: 16px;
-		font-weight: 700;
-		color: #e74c3c;
-		margin-top: auto;
-	}
-	.prod-card .alerta {
-		font-size: 11px;
-		color: #dc3545;
-		font-weight: 600;
-		margin-top: 4px;
-	}
-
-	.cat-card {
-		background: #fff;
-		border: 1px solid #eee;
-		border-radius: 14px;
-		overflow: hidden;
-		height: 100%;
-		transition: all 0.2s ease;
-	}
-	.cat-card:hover {
-		box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-		transform: translateY(-3px);
-	}
-	.cat-card .img-wrap {
-		width: 100%;
-		aspect-ratio: 16 / 10;
-		overflow: hidden;
-		background: #f5f5f5;
-	}
-	.cat-card .img-wrap img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
-	}
-	.cat-card .body {
-		padding: 14px 16px 18px;
-	}
-	.cat-card .nome {
-		font-size: 15px;
-		font-weight: 700;
-		color: #1a1a2e;
-		margin-bottom: 6px;
-	}
-	.cat-card .desc {
-		font-size: 13px;
-		color: #6c757d;
-		height: 40px;
-		overflow: hidden;
-		margin-bottom: 12px;
-	}
-	.cat-card .btn {
-		font-weight: 600;
+	
+	/* Texto config — centro superior */
+	.destaque-banner .destaque-texto-cfg {
+		position: absolute !important;
+		top: 14px;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 3;
+		width: max-content;
+		max-width: calc(100% - 24px);
+		margin: 0 !important;
+		font-size: clamp(1.15rem, 4vw, 1.6rem);
+		font-weight: 900;
+		line-height: 1.25;
+		color: #fff;
 		text-transform: uppercase;
-		font-size: 12px;
-		border-radius: 8px;
-	}
-
-	.section-label {
-		font-size: 13px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.5px;
-		color: #6c757d;
-		margin-bottom: 16px;
+		letter-spacing: .4px;
 		text-align: center;
+		text-shadow: 0 2px 8px rgba(0,0,0,.9), 0 0 2px #000;
+		padding: 8px 14px;
+		border-radius: 12px;
+		background: rgba(0,0,0,.42);
+		border: 1.5px solid rgba(255,255,255,.28);
+		box-sizing: border-box;
+	}
+	/* Barra inferior: nome à esquerda, botão à direita */
+	.destaque-banner .destaque-bottom {
+		position: absolute !important;
+		left: 0 !important;
+		right: 0 !important;
+		bottom: 0 !important;
+		z-index: 4;
+		display: flex !important;
+		flex-direction: row !important;
+		flex-wrap: nowrap !important;
+		align-items: center !important;
+		justify-content: space-between !important;
+		gap: 10px;
+		width: 100% !important;
+		margin: 0 !important;
+		padding: 10px 12px !important;
+		box-sizing: border-box !important;
+		background: rgba(0,0,0,.55) !important;
+		border-top: 1px solid rgba(255,255,255,.18);
+		backdrop-filter: blur(4px);
+	}
+	.destaque-banner .destaque-bottom-info {
+		flex: 1 1 auto !important;
+		min-width: 0 !important;
+		max-width: calc(100% - 120px);
+		text-align: left !important;
+		display: flex !important;
+		flex-direction: column !important;
+		gap: 3px;
+	}
+	.destaque-banner .destaque-bottom .destaque-nome,
+	.destaque-banner .destaque-nome {
+		display: block !important;
+		margin: 0 !important;
+		font-size: clamp(0.9rem, 3vw, 1.15rem) !important;
+		font-weight: 800 !important;
+		line-height: 1.2 !important;
+		color: #fff !important;
+		text-align: left !important;
+		text-shadow: 0 1px 3px rgba(0,0,0,.9);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.destaque-banner .destaque-bottom-precos {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 6px;
+	}
+	.destaque-banner .destaque-preco {
+		margin: 0;
+		font-size: 0.8rem;
+		font-weight: 800;
+		color: #fff;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: rgba(231,76,60,.92);
+		border: 1px solid rgba(255,255,255,.3);
+		white-space: nowrap;
+	}
+	.destaque-banner .destaque-preco.riscado {
+		background: rgba(0,0,0,.45);
+		text-decoration: line-through;
+		opacity: .9;
+		font-size: 0.75rem;
+	}
+	.destaque-banner .destaque-preco-sep {
+		color: rgba(255,255,255,.75);
+		font-weight: 700;
+		font-size: 0.8rem;
+	}
+	.destaque-banner .destaque-bottom .btn-destaque-add,
+	.destaque-banner .btn-destaque-add {
+		flex: 0 0 auto !important;
+		display: inline-flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		gap: 5px;
+		padding: 7px 12px !important;
+		min-height: 34px !important;
+		height: 34px !important;
+		border-radius: 999px !important;
+		font-weight: 800 !important;
+		font-size: 0.75rem !important;
+		text-transform: uppercase;
+		letter-spacing: .3px;
+		color: #fff !important;
+		background: linear-gradient(135deg, #0BB783 0%, #09A073 100%) !important;
+		border: 1.5px solid rgba(255,255,255,.4) !important;
+		box-shadow: 0 2px 8px rgba(0,0,0,.3) !important;
+		text-decoration: none !important;
+		white-space: nowrap !important;
+		margin: 0 !important;
+		line-height: 1 !important;
+	}
+	.destaque-banner .btn-destaque-add:hover {
+		transform: scale(1.03);
+		color: #fff !important;
+	}
+	@media (max-width: 576px) {
+		.destaque-banner {
+			aspect-ratio: 4 / 3;
+			border-radius: 14px;
+			min-height: 200px;
+		}
+		.destaque-banner .destaque-bottom {
+			padding: 8px 10px !important;
+		}
+		.destaque-banner .destaque-bottom .btn-destaque-add,
+		.destaque-banner .btn-destaque-add {
+			padding: 6px 10px !important;
+			min-height: 32px !important;
+			height: 32px !important;
+			font-size: 0.7rem !important;
+		}
+		.destaque-banner .destaque-bottom-info {
+			max-width: calc(100% - 100px);
+		}
 	}
 
-	@media (max-width: 575px) {
-		.prod-card .nome { font-size: 13px; }
-		.prod-card .preco { font-size: 14px; }
-		.prod-card .info { padding: 10px; }
-	}
+	/* mobile tipografia controlada em delivery-mobile.css */
 </style>
 
 @if(session()->has('message_sucesso'))
 <div class="container pt-3">
-	<div class="alert alert-success">{{ session()->get('message_sucesso') }}</div>
+	<div class="alert alert-success text-center" style="text-align:center;font-weight:700;font-size:1.05rem;">
+		{{ session()->get('message_sucesso') }}
+	</div>
 </div>
 @endif
 
@@ -195,90 +234,55 @@
 </div>
 @endif
 
-{{-- BUSCA --}}
-<section class="py-3">
-	<div class="container">
-		<form action="/filtroProduto" method="get" class="search-box">
-			<div class="row align-items-center">
-				<div class="col-12 col-md-9 mb-2 mb-md-0">
-					<input type="text" class="form-control" name="pesquisa" placeholder="Pesquisar produto..." required>
-				</div>
-				<div class="col-12 col-md-3">
-					<button type="submit" class="btn btn-success btn-block">
-						<span class="fa fa-search"></span> Buscar
-					</button>
-				</div>
-			</div>
-		</form>
-	</div>
-</section>
-
 {{-- DESTAQUES --}}
 @foreach($destaques as $d)
 @if(!isset($d->block))
-<div class="container">
-	<div class="destaque-box">
-		<div class="row no-gutters align-items-center">
-			<div class="col-xl-5 col-lg-6">
-				<div class="banner-info_agile_w3ls">
-					<h3><span>{{ $d->produto->nome }}</span></h3>
-					<p>{{ $d->descricao }}</p>
+@php
+	$imgDest = (isset($d->galeria) && count($d->galeria) > 0)
+		? '/imagens_produtos/'.$d->galeria[0]->path
+		: '/imagens/sem-imagem.png';
+	$nomeDest = $d->produto->nome ?? 'Destaque';
+@endphp
+<div class="container px-2">
+	<a href="/cardapio/acompanhamento/{{ $d->id }}" class="destaque-banner-link" title="Adicionar {{ $nomeDest }}">
+		<div class="destaque-banner">
+			<img class="destaque-img" src="{{ $imgDest }}" alt="{{ $nomeDest }}" loading="lazy">
+			<div class="destaque-overlay">
+				@php
+					$txtBanner = trim($config->texto_banner_destaque ?? '');
+				@endphp
+				@if($txtBanner !== '')
+				<div class="destaque-texto-cfg">{{ $txtBanner }}</div>
+				@endif
 
-					@if(count($d->pizza) == 0)
-						@if($d->valor_anterior > 0)
-						<h4 style="text-decoration: line-through; font-size:14px; color:#999;">
-							de R$ {{ $d->valor_anterior }}
-						</h4>
-						<h3>Por R$ <span style="color: #e74c3c">{{ $d->valor }}</span></h3>
-						@else
-						<h3>R$ <span style="color: #e74c3c">{{ $d->valor }}</span></h3>
-						@endif
-					@else
-						@foreach($d->pizza as $tp)
-							@if($tp->valor > 0)
-							<h4 style="font-size:14px;">
-								{{ $tp->tamanho->nome() }}:
-								<span style="color: #e74c3c">{{ number_format($tp->valor, 2, ',', '.') }}</span>
-							</h4>
+				<div class="destaque-bottom">
+					<div class="destaque-bottom-info">
+						<span class="destaque-nome">{{ $nomeDest }}</span>
+						<div class="destaque-bottom-precos">
+							@if(count($d->pizza) == 0)
+								@if($d->valor_anterior > 0)
+								<span class="destaque-preco riscado">R$ {{ number_format((float)$d->valor_anterior, 2, ',', '.') }}</span>
+								<span class="destaque-preco-sep">→</span>
+								<span class="destaque-preco">R$ {{ number_format((float)$d->valor, 2, ',', '.') }}</span>
+								@else
+								<span class="destaque-preco">R$ {{ number_format((float)$d->valor, 2, ',', '.') }}</span>
+								@endif
+							@else
+								@foreach($d->pizza as $tp)
+									@if($tp->valor > 0)
+									<span class="destaque-preco">{{ $tp->tamanho->nome() }} R$ {{ number_format($tp->valor, 2, ',', '.') }}</span>
+									@endif
+								@endforeach
 							@endif
-						@endforeach
-					@endif
-
-					<a href="/cardapio/acompanhamento/{{ $d->id }}" class="button-w3ls active mt-3">
-						Adicionar ao Carrinho
-						<span class="fa fa-caret-right ml-1" aria-hidden="true"></span>
-					</a>
-				</div>
-			</div>
-			<div class="col-xl-7 col-lg-6 callbacks_container p-2">
-				<div class="csslider infinity" id="slider1">
-					@foreach($d->galeria as $key => $g)
-					<input type="radio" name="slides" @if($key+1 == 1) checked="checked" @endif id="slides_{{ $key+1 }}" />
-					@endforeach
-
-					<ul class="banner_slide_bg">
-						@foreach($d->galeria as $key => $g)
-						<li>
-							<img class="img-home" loading="lazy" src="/imagens_produtos/{{ $g->path }}" alt="{{ $d->produto->nome }}">
-						</li>
-						@endforeach
-					</ul>
-					<div class="arrows">
-						@foreach($d->galeria as $key => $g)
-						<label for="slides_{{ $key+1 }}"></label>
-						@endforeach
-					</div>
-					<div class="navigation">
-						<div>
-							@foreach($d->galeria as $key => $g)
-							<label for="slides_{{ $key+1 }}"></label>
-							@endforeach
 						</div>
 					</div>
+					<span class="btn-destaque-add">
+						<span class="fa fa-cart-plus"></span> Adicionar
+					</span>
 				</div>
 			</div>
 		</div>
-	</div>
+	</a>
 </div>
 @endif
 @endforeach
@@ -290,7 +294,7 @@
 	<div class="row">
 		@foreach($produtos as $p)
 			@if($p->status)
-			<div class="col-6 col-md-4 col-lg-3 mb-3">
+			<div class="col-6 mb-0 wa-prod-col">
 				<a class="prod-card @if(!$p->itemPedido()) disabled @endif"
 					@if($p->itemPedido())
 						href="/cardapio/acompanhamento/{{ $p->id }}"
@@ -331,12 +335,12 @@
 
 @else
 {{-- CATEGORIAS --}}
-<section class="py-4">
+<section class="py-4 wa-home-cats-section">
 	<div class="container">
 		<div class="section-label">Categorias</div>
-		<div class="row">
+		<div class="wa-home-cats-grid">
 			@foreach($categorias as $c)
-			<div class="col-6 col-md-4 col-lg-3 mb-3">
+			<div class="wa-home-cat-item">
 				<div class="cat-card">
 					<div class="img-wrap">
 						<a href="/cardapio/{{ $c->id }}">

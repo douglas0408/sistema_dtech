@@ -54,29 +54,14 @@
 				</div>
 			</div>
 
-			{{-- ==================== TIPO DE PESSOA ==================== --}}
-			<div class="section-card">
-				<div class="section-title">Tipo de Pessoa</div>
-				<div class="row">
-					<div class="form-group col-sm-6 col-lg-3">
-						<label class="radio radio-primary">
-							<input type="radio" name="group1" id="pessoaFisica" value="fisica"
-								@if(isset($cliente) && strlen($cliente->cpf_cnpj) < 15) checked
-								@elseif(!isset($cliente)) checked
-								@endif>
-							<span></span>
-							PESSOA FÍSICA
-						</label>
-					</div>
-					<div class="form-group col-sm-6 col-lg-3">
-						<label class="radio radio-primary">
-							<input type="radio" name="group1" id="pessoaJuridica" value="juridica"
-								@if(isset($cliente) && strlen($cliente->cpf_cnpj) > 15) checked @endif>
-							<span></span>
-							PESSOA JURÍDICA
-						</label>
-					</div>
-				</div>
+			{{-- Tipo detectado automaticamente pelo CPF/CNPJ --}}
+			<div style="display:none" aria-hidden="true">
+				<input type="radio" name="group1" id="pessoaFisica" value="fisica"
+					@if(isset($cliente) && strlen(preg_replace('/\D/','', $cliente->cpf_cnpj)) <= 11) checked
+					@elseif(!isset($cliente)) checked
+					@endif>
+				<input type="radio" name="group1" id="pessoaJuridica" value="juridica"
+					@if(isset($cliente) && strlen(preg_replace('/\D/','', $cliente->cpf_cnpj)) > 11) checked @endif>
 			</div>
 
 			{{-- ==================== IDENTIFICAÇÃO ==================== --}}
@@ -86,8 +71,9 @@
 				<div class="row">
 					<div class="form-group validated col-sm-4 col-lg-4">
 						<label id="lbl_cpf_cnpj">CPF/CNPJ *</label>
-						<input type="text" class="form-control @if($errors->has('cpf_cnpj')) is-invalid @endif" name="cpf_cnpj" id="cpf_cnpj"
+						<input type="text" class="form-control @if($errors->has('cpf_cnpj')) is-invalid @endif" name="cpf_cnpj" id="cpf_cnpj" inputmode="numeric" autocomplete="off" placeholder="Digite o CPF ou CNPJ"
 							value="{{ isset($cliente) ? $cliente->cpf_cnpj : old('cpf_cnpj') }}">
+						<small class="form-text text-muted">O sistema identifica automaticamente se é CPF ou CNPJ.</small>
 						@if($errors->has('cpf_cnpj'))
 						<div class="invalid-feedback">{{ $errors->first('cpf_cnpj') }}</div>
 						@endif
@@ -115,7 +101,7 @@
 				<div class="row">
 					<div class="form-group validated col-sm-6 col-lg-6">
 						<label>Razão Social / Nome *</label>
-						<input type="text" class="form-control @if($errors->has('razao_social')) is-invalid @endif" name="razao_social"
+						<input type="text" class="form-control @if($errors->has('razao_social')) is-invalid @endif" id="razao_social" name="razao_social"
 							value="{{ isset($cliente) ? $cliente->razao_social : old('razao_social') }}">
 						@if($errors->has('razao_social'))
 						<div class="invalid-feedback">{{ $errors->first('razao_social') }}</div>
@@ -123,7 +109,7 @@
 					</div>
 					<div class="form-group validated col-sm-6 col-lg-6">
 						<label>Nome Fantasia</label>
-						<input type="text" class="form-control @if($errors->has('nome_fantasia')) is-invalid @endif" name="nome_fantasia"
+						<input type="text" class="form-control @if($errors->has('nome_fantasia')) is-invalid @endif" id="nome_fantasia" name="nome_fantasia"
 							value="{{ isset($cliente) ? $cliente->nome_fantasia : old('nome_fantasia') }}">
 						@if($errors->has('nome_fantasia'))
 						<div class="invalid-feedback">{{ $errors->first('nome_fantasia') }}</div>
@@ -134,7 +120,7 @@
 				<div class="row">
 					<div class="form-group validated col-sm-3 col-lg-3">
 						<label id="lbl_ie_rg">RG/IE</label>
-						<input type="text" class="form-control @if($errors->has('ie_rg')) is-invalid @endif" name="ie_rg"
+						<input type="text" class="form-control @if($errors->has('ie_rg')) is-invalid @endif" id="ie_rg" name="ie_rg"
 							value="{{ isset($cliente) ? $cliente->ie_rg : old('ie_rg') }}">
 						@if($errors->has('ie_rg'))
 						<div class="invalid-feedback">{{ $errors->first('ie_rg') }}</div>
@@ -172,7 +158,7 @@
 				<div class="row">
 					<div class="form-group validated col-sm-8 col-lg-8">
 						<label>Rua</label>
-						<input type="text" class="form-control @if($errors->has('rua')) is-invalid @endif" name="rua"
+						<input type="text" class="form-control @if($errors->has('rua')) is-invalid @endif" id="rua" name="rua"
 							value="{{ isset($cliente) ? $cliente->rua : old('rua') }}">
 						@if($errors->has('rua'))
 						<div class="invalid-feedback">{{ $errors->first('rua') }}</div>
@@ -180,7 +166,7 @@
 					</div>
 					<div class="form-group validated col-sm-4 col-lg-4">
 						<label>Número</label>
-						<input type="text" class="form-control @if($errors->has('numero')) is-invalid @endif" name="numero"
+						<input type="text" class="form-control @if($errors->has('numero')) is-invalid @endif" id="numero" name="numero"
 							value="{{ isset($cliente) ? $cliente->numero : old('numero') }}">
 						@if($errors->has('numero'))
 						<div class="invalid-feedback">{{ $errors->first('numero') }}</div>
@@ -191,7 +177,7 @@
 				<div class="row">
 					<div class="form-group validated col-sm-4 col-lg-4">
 						<label>Bairro</label>
-						<input type="text" class="form-control @if($errors->has('bairro')) is-invalid @endif" name="bairro"
+						<input type="text" class="form-control @if($errors->has('bairro')) is-invalid @endif" id="bairro" name="bairro"
 							value="{{ isset($cliente) ? $cliente->bairro : old('bairro') }}">
 						@if($errors->has('bairro'))
 						<div class="invalid-feedback">{{ $errors->first('bairro') }}</div>
@@ -199,7 +185,7 @@
 					</div>
 					<div class="form-group validated col-sm-4 col-lg-4">
 						<label>CEP</label>
-						<input type="text" class="form-control @if($errors->has('cep')) is-invalid @endif" name="cep"
+						<input type="text" class="form-control @if($errors->has('cep')) is-invalid @endif" id="cep" name="cep"
 							value="{{ isset($cliente) ? $cliente->cep : old('cep') }}">
 						@if($errors->has('cep'))
 						<div class="invalid-feedback">{{ $errors->first('cep') }}</div>
@@ -207,7 +193,7 @@
 					</div>
 					<div class="form-group validated col-sm-4 col-lg-4">
 						<label>Cidade</label>
-						<select class="form-control custom-select @if($errors->has('cidade')) is-invalid @endif" name="cidade">
+						<select class="form-control custom-select @if($errors->has('cidade')) is-invalid @endif" id="kt_select2_1" name="cidade">
 							@foreach($cidades as $cid)
 							<option value="{{ $cid->id }}"
 								@if(isset($cliente) && $cliente->cidade_id == $cid->id) selected

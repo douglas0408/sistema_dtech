@@ -1,13 +1,11 @@
 <?php
-
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 
 class Funcionario extends Model
 {
     protected $fillable = [
-         'nome', 'bairro', 'numero', 'rua', 'cpf', 'rg', 'telefone', 'celular', 
+        'nome', 'bairro', 'numero', 'rua', 'cpf', 'rg', 'telefone', 'celular',
         'email', 'data_registro', 'percentual_comissao', 'usuario_id', 'salario'
     ];
 
@@ -17,5 +15,15 @@ class Funcionario extends Model
 
     public function usuario(){
         return $this->belongsTo(Usuario::class, 'usuario_id');
+    }
+
+    public function disponibilidades()
+    {
+        return $this->hasMany(FuncionarioDisponibilidade::class, 'funcionario_id');
+    }
+
+    public function servicos()
+    {
+        return $this->belongsToMany(Servico::class, 'servico_funcionario', 'funcionario_id', 'servico_id');
     }
 }

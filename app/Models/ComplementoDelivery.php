@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ComplementoDelivery extends Model
 {
-    protected $fillable = [
-		'nome', 'valor', 'categoria_id', 'quantidade_minima', 'quantidade_maxima'
+	protected $fillable = [
+		'nome', 'valor', 'categoria_id', 'quantidade_minima', 'quantidade_maxima', 'tipo'
 	];
 
 	public function nome(){
@@ -17,6 +17,10 @@ class ComplementoDelivery extends Model
 	}
 
 	public function categoria(){
-        return $this->belongsTo(CategoriaAdicional::class, 'categoria_id');
-    }
+		return $this->belongsTo(CategoriaAdicional::class, 'categoria_id');
+	}
+
+	public function ehRemover(){
+		return ($this->tipo ?? 'adicional') === 'remover';
+	}
 }

@@ -283,11 +283,16 @@
 										</li>
 										@endif
 
-										<li id="ambiente-tour" class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
-											<a href="/configNF" class="label label-xl label-inline @if($tema == 1) label-light-info @else label-info @endif">
-												Ambiente: {{session('user_logged')['ambiente']}}
+										@php
+											$pedidoModuloAtivo = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+										@endphp
+										@if($pedidoModuloAtivo)
+										<li id="comandas-tour" class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
+											<a href="/pedidos" class="label label-xl label-inline @if($tema == 1) label-light-primary @else label-primary @endif">
+												Comandas
 											</a>
 										</li>
+										@endif
 
 										<li class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
 											<span class="label label-xl label-inline @if($tema == 1) label-light-danger @else label-danger @endif">
@@ -530,9 +535,12 @@
 
 						<div id="kt_content" class="content d-flex flex-column flex-column-fluid">
 
-							<div id="kt_subheader" class="subheader py-2 py-lg-4  subheader-solid ">
-
-							</div>
+							<div id="kt_subheader" class="subheader py-0 subheader-solid" style="min-height:0;height:0;border:0;padding:0;margin:0;"></div>
+							<style>
+								/* reduz espaço entre header fixo e conteúdo */
+								#kt_content.content { padding-top: 5px !important; padding-bottom: 8px !important; }
+								.subheader-enabled #kt_content { padding-top: 5px !important; }
+							</style>
 
 							@if(session()->has('mensagem_sucesso'))
 							<div class="row escfff" style="background: #fff; height: 120px; margin-top: -25px">
@@ -564,7 +572,7 @@
 								</div>
 							</div>
 							@endif
-							<div style="margin-top: -20px;">
+							<div style="margin-top: -28px;">
 								@yield('content')
 							</div>
 

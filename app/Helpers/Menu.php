@@ -1,14 +1,10 @@
 <?php
-
 namespace App\Helpers;
 use App\Models\Usuario;
-
 if (file_exists(__DIR__ . '/EnvModulo.php')) {
     require_once __DIR__ . '/EnvModulo.php';
 }
-
 class Menu {
-
 	protected $menu;
 	public function __construct(){
 		$this->menu = [
@@ -16,438 +12,189 @@ class Menu {
 				'titulo' => 'Cadastros',
 				'icone' => $this->getIcone('Cadastros'),
 				'subs' => [
-					[
-						'nome' => 'Categorias',
-						'rota' => '/categorias'
-					],
-					
-					[
-						'nome' => 'Produtos',
-						'rota' => '/produtos'
-					],
-					[
-						'nome' => 'Clientes',
-						'rota' => '/clientes'
-					],
-
-					[
-						'nome' => 'Fornecedores',
-						'rota' => '/fornecedores'
-					],
-					[
-						'nome' => 'Transportadoras',
-						'rota' => '/transportadoras'
-					],
-					[
-						'nome' => 'Funcionarios',
-						'rota' => '/funcionarios'
-					],
-					[
-						'nome' => 'Categorias de Serviços',
-						'rota' => '/categoriasServico'
-					],
-					[
-						'nome' => 'Serviços',
-						'rota' => '/servicos'
-					],
-					[
-						'nome' => 'Lista de Preços',
-						'rota' => '/listaDePrecos'
-					],
-					[
-						'nome' => 'Categorias de Contas',
-						'rota' => '/categoriasConta'
-					],
-					[
-						'nome' => 'Veiculos',
-						'rota' => '/veiculos'
-					],
-					[
-						'nome' => 'Usuários',
-						'rota' => '/usuarios'
-					]
+					['nome' => 'Categorias', 'rota' => '/categorias'],
+					['nome' => 'Produtos', 'rota' => '/produtos'],
+					['nome' => 'Clientes', 'rota' => '/clientes'],
+					['nome' => 'Fornecedores', 'rota' => '/fornecedores'],
+					['nome' => 'Transportadoras', 'rota' => '/transportadoras'],
+					['nome' => 'Funcionarios', 'rota' => '/funcionarios'],
+					['nome' => 'Categorias de Serviços', 'rota' => '/categoriasServico'],
+					['nome' => 'Serviços', 'rota' => '/servicos'],
+					['nome' => 'Lista de Preços', 'rota' => '/listaDePrecos'],
+					['nome' => 'Categorias de Contas', 'rota' => '/categoriasConta'],
+					['nome' => 'Veiculos', 'rota' => '/veiculos'],
+					['nome' => 'Usuários', 'rota' => '/usuarios']
 				]
 			],
 			[
 				'titulo' => 'Entradas',
 				'icone' => $this->getIcone('Entradas'),
 				'subs' => [
-					[
-						'nome' => 'Compra Fiscal',
-						'rota' => '/compraFiscal'
-					],
-					[
-						'nome' => 'Compra Manual',
-						'rota' => '/compraManual'
-					],
-					[
-						'nome' => 'Compras',
-						'rota' => '/compras'
-					],
-					[
-						'nome' => 'Cotação',
-						'rota' => '/cotacao'
-					],
-					[
-						'nome' => 'Manifesto',
-						'rota' => '/dfe'
-					]
+					['nome' => 'Compra Fiscal', 'rota' => '/compraFiscal'],
+					['nome' => 'Compra Manual', 'rota' => '/compraManual'],
+					['nome' => 'Compras', 'rota' => '/compras'],
+					['nome' => 'Cotação', 'rota' => '/cotacao'],
+					['nome' => 'Manifesto', 'rota' => '/dfe']
 				]
 			],
 			[
 				'titulo' => 'Estoque',
 				'icone' => $this->getIcone('Estoque'),
 				'subs' => [
-					[
-						'nome' => 'Ajuste de Estoque',
-						'rota' => '/estoque'
-					],
-					[
-						'nome' => 'Apontameto de Produçao',
-						'rota' => '/estoque/apontamentoProducao'
-					]
+					['nome' => 'Ajuste de Estoque', 'rota' => '/estoque'],
+					['nome' => 'Apontameto de Produçao', 'rota' => '/estoque/apontamentoProducao']
 				]
 			],
-
 			[
 				'titulo' => 'Vendas',
 				'icone' => $this->getIcone('Vendas'),
 				'subs' => [
-
-					[
-						'nome' => 'Vendas',
-						'rota' => '/vendas/lista'
-					],
-					[
-						'nome' => 'Nova Venda',
-						'rota' => '/vendas/nova'
-					],
-					[
-						'nome' => 'Frente de Caixa',
-						'rota' => '/frenteCaixa'
-					],
-					[
-						'nome' => 'Orçamentos',
-						'rota' => '/orcamentoVenda'
-					],
-					[
-						'nome' => 'Ordem de Serviço',
-						'rota' => '/ordemServico'
-					],
-					[
-						'nome' => 'Conta Crédito',
-						'rota' => '/vendasEmCredito'
-					],
-					[
-						'nome' => 'Devolução',
-						'rota' => '/devolucao'
-					],
-					[
-						'nome' => 'Agendamentos',
-						'rota' => '/agendamentos'
-					]
+					['nome' => 'Vendas', 'rota' => '/vendas/lista'],
+					['nome' => 'Nova Venda', 'rota' => '/vendas/nova'],
+					['nome' => 'Frente de Caixa', 'rota' => '/frenteCaixa'],
+					['nome' => 'Orçamentos', 'rota' => '/orcamentoVenda'],
+					['nome' => 'Ordem de Serviço', 'rota' => '/ordemServico'],
+					['nome' => 'Conta Crédito', 'rota' => '/vendasEmCredito'],
+					['nome' => 'Devolução', 'rota' => '/devolucao'],
+					['nome' => 'Agendamentos', 'rota' => '/agendamentos']
 				]
 			],
 			[
 				'titulo' => 'Financeiro',
 				'icone' => $this->getIcone('Financeiro'),
 				'subs' => [
-					[
-						'nome' => 'Contas a Pagar',
-						'rota' => '/contasPagar'
-					],
-					[
-						'nome' => 'Contas a Receber',
-						'rota' => '/contasReceber'
-					],
-					[
-						'nome' => 'Conta Crédito',
-						'rota' => '/vendasEmCredito'
-					],
-					[
-						'nome' => 'Fluxo de Caixa',
-						'rota' => '/fluxoCaixa'
-					],
-					[
-						'nome' => 'Gráficos',
-						'rota' => '/graficos'
-					]
+					['nome' => 'Contas a Pagar', 'rota' => '/contasPagar'],
+					['nome' => 'Contas a Receber', 'rota' => '/contasReceber'],
+					['nome' => 'Conta Crédito', 'rota' => '/vendasEmCredito'],
+					['nome' => 'Fluxo de Caixa', 'rota' => '/fluxoCaixa'],
+					['nome' => 'Gráficos', 'rota' => '/graficos']
 				]
 			],
-
 			[
 				'titulo' => 'Pedidos',
 				'icone' => $this->getIcone('Pedidos'),
 				'subs' => [
-					[
-						'nome' => 'Comandas',
-						'rota' => '/pedidos'
-					],
-					[
-						'nome' => 'Configurações de Pedido',
-						'rota' => '/configPedido'
-					],
-					[
-						'nome' => 'Controle de Pedidos',
-						'rota' => '/controleCozinha/selecionar'
-					],
-					[
-						'nome' => 'Mesas',
-						'rota' => '/mesas'
-					],
-					[
-						'nome' => 'Controle de Comandas',
-						'rota' => '/pedidos/controleComandas'
-					]
+					['nome' => 'Comandas', 'rota' => '/pedidos'],
+					['nome' => 'Configurações de Pedido', 'rota' => '/configPedido'],
+					['nome' => 'Controle de Pedidos', 'rota' => '/controleCozinha/selecionar'],
+					['nome' => 'Mesas', 'rota' => '/mesas'],
+					['nome' => 'Controle de Comandas', 'rota' => '/pedidos/controleComandas']
 				]
 			],
-			
 			[
 				'titulo' => 'CT-e',
 				'icone' => $this->getIcone('CT-e'),
 				'subs' => [
-					[
-						'nome' => 'Lista',
-						'rota' => '/cte'
-					],
-					[
-						'nome' => 'Nova',
-						'rota' => '/cte/nova'
-					],
-					[
-						'nome' => 'Categorias de Despesa',
-						'rota' => '/categoriaDespesa'
-					]
+					['nome' => 'Lista', 'rota' => '/cte'],
+					['nome' => 'Nova', 'rota' => '/cte/nova'],
+					['nome' => 'Categorias de Despesa', 'rota' => '/categoriaDespesa']
 				]
 			],
 			[
 				'titulo' => 'MDF-e',
 				'icone' => $this->getIcone('MDF-e'),
 				'subs' => [
-					[
-						'nome' => 'Lista',
-						'rota' => '/mdfe'
-					],
-					[
-						'nome' => 'Nova',
-						'rota' => '/mdfe/nova'
-					]
+					['nome' => 'Lista', 'rota' => '/mdfe'],
+					['nome' => 'Nova', 'rota' => '/mdfe/nova']
 				]
 			],
-
 			[
 				'titulo' => 'Relatórios',
 				'icone' => $this->getIcone('Relatórios'),
 				'subs' => [
-					[
-						'nome' => 'Relatórios',
-						'rota' => '/relatorios'
-					],
-					[
-						'nome' => 'DRE',
-						'rota' => '/dre'
-					]
+					['nome' => 'Relatórios', 'rota' => '/relatorios'],
+					['nome' => 'DRE', 'rota' => '/dre']
 				]
 			],
-
 			[
 				'titulo' => 'Delivery',
 				'icone' => $this->getIcone('Delivery'),
 				'subs' => [
-				    [
-					 	'nome' => 'Clientes de Delivery',
-					 	'rota' => '/clientesDelivery'
-					 ],
-					[
-						'nome' => 'Categorias',
-						'rota' => '/deliveryCategoria'
-					],
-					[
-						'nome' => 'Produtos',
-						'rota' => '/deliveryProduto'
-					],
-					[
-						'nome' => 'Adicionais',
-						'rota' => '/deliveryComplemento'
-					],
-					[
-						'nome' => 'Bairros',
-						'rota' => '/bairrosDelivery'
-					],
-					[
-						'nome' => 'Pedidos de Delivery',
-						'rota' => '/pedidosDelivery'
-					],
-
-
-
-					[
-						'nome' => 'Frente de Pedido',
-						'rota' => '/pedidosDelivery/frente'
-					],
-					[
-						'nome' => 'Configuração',
-						'rota' => '/configDelivery'
-					],
-					[
-						'nome' => 'Funcionamento',
-						'rota' => '/funcionamentoDelivery'
-					],
-					[
-						'nome' => 'Push',
-						'rota' => '/push'
-					],
-					[
-						'nome' => 'Tamanhos de Pizza',
-						'rota' => '/tamanhosPizza'
-					],
-					[
-						'nome' => 'Motoboy',
-						'rota' => '/motoboys'
-					],
-					[
-						'nome' => 'Códigos Promocionais',
-						'rota' => '/codigoDesconto'
-					]
+					['nome' => 'Clientes de Delivery', 'rota' => '/clientesDelivery'],
+					['nome' => 'Categorias', 'rota' => '/deliveryCategoria'],
+					['nome' => 'Produtos', 'rota' => '/deliveryProduto'],
+					['nome' => 'Ingredientes', 'rota' => '/deliveryComplemento'],
+					['nome' => 'Bairros', 'rota' => '/bairrosDelivery'],
+					['nome' => 'Pedidos de Delivery', 'rota' => '/pedidosDelivery'],
+					['nome' => 'Frente de Pedido', 'rota' => '/pedidosDelivery/frente'],
+					['nome' => 'Configuração', 'rota' => '/configDelivery'],
+					['nome' => 'Funcionamento', 'rota' => '/funcionamentoDelivery'],
+					['nome' => 'Push', 'rota' => '/push'],
+					['nome' => 'Tamanhos de Pizza', 'rota' => '/tamanhosPizza'],
+					['nome' => 'Motoboy', 'rota' => '/motoboys'],
+					['nome' => 'Códigos Promocionais', 'rota' => '/codigoDesconto']
 				]
 			],
-
 			[
 				'titulo' => 'Mercado',
 				'icone' => $this->getIcone('Delivery'),
 				'subs' => [
-					[
-						'nome' => 'Clientes',
-						'rota' => '/clientesMercado'
-					],
-					[
-						'nome' => 'Categorias',
-						'rota' => '/mercadoCategoria'
-					],
-					[
-						'nome' => 'Produtos',
-						'rota' => '/mercadoProduto'
-					],
-					[
-						'nome' => 'Bairros',
-						'rota' => '/mercadoBairro'
-					],
-					[
-						'nome' => 'Motoboys',
-						'rota' => '/mercadoMotoboy'
-					],
-					[
-						'nome' => 'Pedidos',
-						'rota' => '/mercadoPedido'
-					],
-					[
-						'nome' => 'Configuração',
-						'rota' => '/configMercado'
-					],
-					[
-						'nome' => 'Abrir Webapp',
-						'rota' => '/mercado'
-					],
+					['nome' => 'Clientes', 'rota' => '/clientesMercado'],
+					['nome' => 'Categorias', 'rota' => '/mercadoCategoria'],
+					['nome' => 'Produtos', 'rota' => '/mercadoProduto'],
+					['nome' => 'Bairros', 'rota' => '/mercadoBairro'],
+					['nome' => 'Motoboys', 'rota' => '/mercadoMotoboy'],
+					['nome' => 'Pedidos', 'rota' => '/mercadoPedido'],
+					['nome' => 'Configuração', 'rota' => '/configMercado'],
+					['nome' => 'Abrir Webapp', 'rota' => '/mercado'],
+				]
+			],
+			[
+				'titulo' => 'Autoatendimento',
+				'icone' => $this->getIcone('Autoatendimento'),
+				'subs' => [
+					['nome' => 'Pedidos', 'rota' => '/autoatendimento/pedidos'],
+					['nome' => 'Configuração', 'rota' => '/configAutoatendimento'],
+					['nome' => 'Abrir Autoatendimento', 'rota' => '/atendimento', 'target' => '_blank'],
+					['nome' => 'Controle de pedidos', 'rota' => '/autoatendimento/controle'],
+					['nome' => 'Relatório', 'rota' => '/autoatendimento/relatorio'],
+				]
+			],
+			[
+				'titulo' => 'QRCode',
+				'icone' => $this->getIcone('QRCode'),
+				'subs' => [
+					['nome' => 'Pedidos', 'rota' => '/qrcode/pedidos'],
+					['nome' => 'Mesas / QR Codes', 'rota' => '/mesas'],
+					['nome' => 'Controle de pedidos', 'rota' => '/qrcode/controle'],
+					['nome' => 'Relatório', 'rota' => '/qrcode/relatorio'],
 				]
 			],
 			[
 				'titulo' => 'Configurações',
 				'icone' => $this->getIcone('Configurações'),
 				'subs' => [
-					[
-						'nome' => 'Configurar Emitente',
-						'rota' => '/configNF'
-					],
-					[
-						'nome' => 'Cadastro do Contador',
-						'rota' => '/escritorio'
-					],
-					[
-						'nome' => 'Natureza de Operação',
-						'rota' => '/naturezaOperacao'
-					],
-					[
-						'nome' => 'Tributação',
-						'rota' => '/tributos'
-					],
-					[
-						'nome' => 'Enviar XML',
-						'rota' => '/enviarXml'
-					],
-					[
-						'nome' => 'IBPT',
-						'rota' => '/ibpt'
-					]
+					['nome' => 'Configurar Emitente', 'rota' => '/configNF'],
+					['nome' => 'Cadastro do Contador', 'rota' => '/escritorio'],
+					['nome' => 'Natureza de Operação', 'rota' => '/naturezaOperacao'],
+					['nome' => 'Tributação', 'rota' => '/tributos'],
+					['nome' => 'Enviar XML', 'rota' => '/enviarXml'],
+					['nome' => 'IBPT', 'rota' => '/ibpt']
 				]
 			],
 			[
 				'titulo' => 'Ecommerce',
 				'icone' => $this->getIcone('Ecommerce'),
 				'subs' => [
-					[
-						'nome' => 'Categorias',
-						'rota' => '/categoriaEcommerce'
-					],
-					[
-						'nome' => 'Produtos',
-						'rota' => '/produtoEcommerce'
-					],
-					[
-						'nome' => 'Pedidos',
-						'rota' => '/pedidosEcommerce'
-					],
-					[
-						'nome' => 'Configuração',
-						'rota' => '/configEcommerce'
-					],
-					[
-						'nome' => 'Carrossel',
-						'rota' => '/carrosselEcommerce'
-					],
-					[
-						'nome' => 'Blog Autor',
-						'rota' => '/autorPost'
-					],
-
-					[
-						'nome' => 'Blog Categoria',
-						'rota' => '/categoriaPosts'
-					],
-
-					[
-						'nome' => 'Blog Post',
-						'rota' => '/postBlog'
-					],
-
-					[
-						'nome' => 'Contatos',
-						'rota' => '/contatoEcommerce'
-					],
-
-					[
-						'nome' => 'Informativo Cliente',
-						'rota' => '/informativoEcommerce'
-					],
-
-					[
-						'nome' => 'Clientes',
-						'rota' => '/clienteEcommerce'
-					],
-					
-					[
-						'nome' => 'Ver site',
-						'rota' => '/configEcommerce/verSite',
-						'target' => true
-					]
+					['nome' => 'Categorias', 'rota' => '/categoriaEcommerce'],
+					['nome' => 'Produtos', 'rota' => '/produtoEcommerce'],
+					['nome' => 'Pedidos', 'rota' => '/pedidosEcommerce'],
+					['nome' => 'Configuração', 'rota' => '/configEcommerce'],
+					['nome' => 'Carrossel', 'rota' => '/carrosselEcommerce'],
+					['nome' => 'Blog Autor', 'rota' => '/autorPost'],
+					['nome' => 'Blog Categoria', 'rota' => '/categoriaPosts'],
+					['nome' => 'Blog Post', 'rota' => '/postBlog'],
+					['nome' => 'Contatos', 'rota' => '/contatoEcommerce'],
+					['nome' => 'Informativo Cliente', 'rota' => '/informativoEcommerce'],
+					['nome' => 'Clientes', 'rota' => '/clienteEcommerce'],
+					['nome' => 'Ver site', 'rota' => '/configEcommerce/verSite', 'target' => true]
 				]
 			]
 		];
 	}
-
 	public function getMenu(){
 		return $this->menu;
 	}
-
 	public function getIcone($titulo){
 		if($titulo == 'Cadastros'){
 			return '<span class="svg-icon menu-icon">
@@ -612,6 +359,15 @@ class Menu {
 			</span>';
 		}
 
+
+		if($titulo == 'Autoatendimento'){
+			return $this->getIcone('Delivery');
+		}
+
+		if($titulo == 'QRCode'){
+			return $this->getIcone('Pedidos');
+		}
+
 		if($titulo == 'Ecommerce'){
 			return '<span class="svg-icon menu-icon">
 			<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24px" height="24px" viewBox="0 0 24 24" version="1.1">
@@ -625,63 +381,36 @@ class Menu {
 		}
 	}
 
+
 	public function preparaMenu(){
 		$value = session('user_logged');
-
 		if(!$value) return [];
 		$menu = $this->getMenu();
 		$menu = $this->trataModulos($menu);
-
 		if($value['adm']){
 			return $menu;
 		}
-
 		$usuario = Usuario::
 		where('id', $value['id'])
 		->first();
-		
-		// $permissoesAtivas = json_decode($usuario->empresa->permissao);
-
-
-		// for($i=0; $i < sizeof($menu); $i++){
-		// 	$temp = false;
-
-		// 	for($j=0; $j < sizeof($menu[$i]['subs']); $j++){
-
-
-		// 		if(in_array($menu[$i]['subs'][$j]['rota'], $permissoesAtivas)){
-		// 			$temp = true;
-		// 		}else{
-		// 			$menu[$i]['subs'][$j]['rota_ativa'] = false;
-		// 		}
-		// 	}
-		// 	$menu[$i]['ativo'] = $temp;
-		// }
 		return $menu;
 	}
-
 	private function trataModulos($menu){
 		$temp = [];
 		foreach($menu as $m){
 			$add = true;
-
 			if($m['titulo'] == 'Configurações' && getenv('PRODUCAO') == 1){
 				$add = false;
 			}
-			
 			if($m['titulo'] == 'Vendas' && getenv('VENDAS') == 0){
 				$add = false;
 			}
-			
 			if($m['titulo'] == 'Pedidos' && getenv('PEDIDO') == 0){
 				$add = false;
 			}
-
 			if($m['titulo'] == 'Delivery' && getenv('DELIVERY') == 0){
 				$add = false;
 			}
-
-			// Módulo Mercado (separado do delivery de lanchonete)
 			$mercadoAtivo = false;
 			if (function_exists('env_modulo_ativo')) {
 				$mercadoAtivo = env_modulo_ativo('DELIVERY_MERCADO');
@@ -692,24 +421,63 @@ class Menu {
 			if($m['titulo'] == 'Mercado' && !$mercadoAtivo){
 				$add = false;
 			}
-			
 			if($m['titulo'] == 'CT-e' && getenv('CTE') == 0){
 				$add = false;
 			}
-			
-						if($m['titulo'] == 'MDF-e' && getenv('MDFE') == 0){
+			if($m['titulo'] == 'MDF-e' && getenv('MDFE') == 0){
 				$add = false;
 			}
-			
 			if($m['titulo'] == 'Ecommerce' && getenv('ECOMMERCE') == 0){
 				$add = false;
 			}
-
+			if($m['titulo'] == 'Autoatendimento'){
+				$v = getenv('AUTOATENDIMENTO');
+				if($v != 1 && $v !== '1' && strtolower((string)$v) !== 'true'){
+					try {
+						$ev = env('AUTOATENDIMENTO', 0);
+						if($ev != 1 && $ev !== '1'){
+							$add = false;
+						}
+					} catch (\Throwable $e) {
+						$add = false;
+					}
+				}
+			}
+			if($m['titulo'] == 'QRCode'){
+				$v = getenv('PEDIDO_QRCODE');
+				if($v != 1 && $v !== '1' && strtolower((string)$v) !== 'true'){
+					try {
+						$ev = env('PEDIDO_QRCODE', 0);
+						if($ev != 1 && $ev !== '1'){
+							$add = false;
+						}
+					} catch (\Throwable $e) {
+						$add = false;
+					}
+				}
+			}
+			if($add && isset($m['titulo']) && $m['titulo'] == 'Vendas' && !empty($m['subs'])){
+				$vOrc = getenv('ORCAMENTO');
+				$orcAtivo = ($vOrc == 1 || $vOrc === '1' || strtolower((string)$vOrc) === 'true');
+				if(!$orcAtivo){
+					try {
+						if(function_exists('env')){
+							$ev = env('ORCAMENTO', 0);
+							$orcAtivo = ($ev == 1 || $ev === '1');
+						}
+					} catch (\Throwable $e) {}
+				}
+				if(!$orcAtivo){
+					$m['subs'] = array_values(array_filter($m['subs'], function($s){
+						$nome = isset($s['nome']) ? $s['nome'] : '';
+						return $nome !== 'Orçamentos' && stripos($nome, 'Orçamento') === false;
+					}));
+				}
+			}
 			if($add){
 				array_push($temp, $m);
 			}
 		}
 		return $temp;
 	}
-
 }

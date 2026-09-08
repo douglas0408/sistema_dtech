@@ -166,6 +166,11 @@
 					>
 				</div>
 
+				<div class="form-group" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+					<input type="checkbox" name="lembrar" id="lembrar" value="1" style="width:16px;height:16px;">
+					<label for="lembrar" style="margin:0;font-weight:600;font-size:13px;cursor:pointer;">Manter conectado</label>
+				</div>
+
 				@if(session()->has('mensagem_login'))
 					<p class="error-msg">{{ session()->get('mensagem_login') }}</p>
 				@endif

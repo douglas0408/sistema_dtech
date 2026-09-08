@@ -1,164 +1,93 @@
 @extends('auto_atendimento.default')
 @section('content')
-
-<style type="text/css">
-@media only screen and (max-width: 400px) {
-	.img-home{
-		width: 100%; height: 250px;
-	}
+<style>
+.aa-destaque-wrap{margin:0 0 18px}
+.aa-destaque-link{display:block;text-decoration:none;color:inherit}
+.aa-destaque-banner{
+	position:relative;overflow:hidden;border-radius:16px;
+	height:min(42vw, 280px);min-height:180px;max-height:320px;
+	background:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,.28);
 }
-@media only screen and (min-width: 401px) and (max-width: 1699px){
-	.img-home{
-		width: 100%; height: 400px;
-	}
+.aa-destaque-banner img.aa-destaque-img{
+	position:absolute;inset:0;width:100%;height:100%;
+	object-fit:cover;object-position:center;display:block;
 }
-
-@media only screen and (min-width: 1700px){
-	.img-home{
-		width: 100%; height: 500px;
-	}
+.aa-destaque-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-end}
+.aa-destaque-bottom{
+	display:flex;align-items:center;justify-content:space-between;gap:10px;
+	padding:10px 12px;
+	background:rgba(0,0,0,.55);
+	border-top:1px solid rgba(255,255,255,.18);
+	backdrop-filter:blur(4px);
 }
+.aa-destaque-nome{
+	margin:0;font-size:clamp(.95rem,3vw,1.2rem);font-weight:800;color:#fff;
+	text-shadow:0 1px 3px rgba(0,0,0,.9);
+	overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:calc(100% - 130px);
+}
+.aa-destaque-add{
+	flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+	padding:8px 14px;min-height:36px;border-radius:999px;
+	background:#e74c3c;color:#fff;font-weight:800;font-size:.9rem;
+	border:1px solid rgba(255,255,255,.3);box-shadow:0 4px 12px rgba(0,0,0,.35);
+}
+.aa-destaque-link:active .aa-destaque-banner{transform:scale(.995)}
+.aa-cat-title{margin:8px 0 16px;font-size:1.5rem;font-weight:800;text-align:center}
 </style>
-
-
-@if(session()->has('message_sucesso'))
-<div class="p-3 mb-2 bg-success text-white">{{ session()->get('message_sucesso') }}</div>
-@endif
-
-@if(session()->has('message_erro'))
-<div class="p-3 mb-2 bg-danger text-white">{{ session()->get('message_erro') }}</div>
-@endif
-
-
-<!-- @foreach($destaques as $d)
-
-@if(!isset($d->block))
-<div class="baneer-w3ls">
-	<div class="row no-gutters">
-		<div class="col-xl-5 col-lg-6">
-			<div class="banner-left-w3">
-				<div class="container">
-					<div class="banner-info_agile_w3ls" style="">
-
-						<h3 class=""><span>{{$d->produto->nome}}</span> </h3>
-						<p>{{$d->descricao}}</p>
-
-						
-						@if(count($d->pizza) == 0)
-						@if($d->valor_anterior > 0)
-						<h4 style="text-decoration: line-through;">de R$ <span">{{$d->valor_anterior}}</span> </h4>
-						<h3>Por R$ <span style="color: orange">{{$d->valor}}</span> </h3>
-
-						@else
-
-						<h3>R$ <span style="color: orange">{{$d->valor}}</span> </h3>
-
-						@endif
-						@else
-
-						@foreach($d->pizza as $tp)
-						<h4>{{$tp->tamanho->nome}}: 
-							<span style="color: orange">{{number_format($tp->valor, 2)}}</span></h4> 
-							@endforeach
-
-							@endif
-
-							<a href="/cardapio/acompanhamento/{{$d->id}}" class="button-w3ls active mt-5">Adicionar ao Carrinho
-								<span class="fa fa-caret-right ml-1" aria-hidden="true"></span>
-							</a>
-
-						</div>
-					</div>	
-				</div>
-				<br>
-			</div>
-			<div class="col-xl-7 col-lg-6 callbacks_container">
-
-				<div class="csslider infinity" id="slider1">
-					@foreach($d->galeria as $key => $g)
-					<input type="radio" name="slides" @if($key+1 == 1) checked="checked" @endif id="slides_{{$key+1}}" />
-					@endforeach
-
-					<ul class="banner_slide_bg">
-						@foreach($d->galeria as $key => $g)
-						<li>
-							<img class="img-home" 
-							src="/imagens_produtos/{{$g->path}}">
-						</li>
-						@endforeach
-						
-					</ul>
-					<div class="arrows">
-						@foreach($d->galeria as $key => $g)
-						<label for="slides_{{$key+1}}"></label>
-						@endforeach
-
-					</div>
-					<div class="navigation">
-						<div>
-							@foreach($d->galeria as $key => $g)
-
-							<label for="slides_{{$key+1}}"></label>
-							@endforeach
-
-						</div>
-					</div>
-				</div>
-
-			</div>
-		</div>
-	</div><br>
+<div class="aa-main">
+	@if(session()->has('message_sucesso'))
+		<div class="aa-alert ok">{{ session('message_sucesso') }}</div>
 	@endif
-	@endforeach -->
-
-	<div class="clearfix"></div>
-
-	
-	<section class="blog_w3ls py-5">
-		<div class="container pb-xl-5 pb-lg-3">
-			<div class="title-section text-center mb-md-5 mb-4">
-				<p class="w3ls-title-sub">Categorias</p>
-			</div>
-			<div class="row">
-				<!-- blog grid -->
-				@foreach($categorias as $c)
-				<div class="col-lg-4 col-md-6" style="margin-top: 5px;">
-					<div class="card border med-blog">
-						<div class="card-header p-0">
-							<a href="/atendimento/cardapio/{{$c->id}}">
-								@if(!empty($c->path))
-								<img loading="lazy" style="height: 200px; width: 100%; border-radius: 5px; object-fit: cover;" class="card-img-bottom" src="/imagens_categorias/{{$c->path}}" alt="{{$c->nome}}">
-								@else
-								<div class="delivery-no-photo" style="height:200px;">
-							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-							<span class="delivery-no-photo-text">CATEGORIA SEM FOTO</span>
-						</div>
-								@endif
-							</a>
-						</div>
-						<div class="card-body border-top-0">
-							<h5 class="blog-title card-title m-0"><a href="menu.html">{{$c->nome}}</a></h5>
-							<p style="height: 50px;" class="mt-3">{{$c->descricao}}</p>
-							<a href="/atendimento/cardapio/{{$c->id}}" class="btn button-w3ls mt-4 mb-3">Ver Produtos
-								<span class="fa fa-caret-right ml-1" aria-hidden="true"></span>
-							</a>
-						</div>
-					</div>
-				</div>
-				@endforeach
-				
-			</div>
-		</div>
-	</section>
-
-	<!-- <section class="wthree-slider" id="masthead">
-
-	</section> -->
-
-	@if(session()->has('message_sucesso_swal'))
-	<script type="text/javascript">
-		swal('Sucesso!', <?php session()->get('message_sucesso_swal') ?>, 'success');
-	</script>
+	@if(session()->has('message_erro'))
+		<div class="aa-alert err">{{ session('message_erro') }}</div>
 	@endif
 
-	@endsection	
+	@if(isset($destaques) && count($destaques))
+		@foreach($destaques as $d)
+			@if(isset($d->block)) @continue @endif
+			@php
+				$p = $d->produto ?? null;
+				$nomeDest = $p->nome ?? ($d->nome ?? 'Destaque');
+				$imgDest = '/imagens/sem-imagem.png';
+				try {
+					if(isset($d->galeria) && count($d->galeria) > 0 && !empty($d->galeria[0]->path)){
+						$imgDest = '/imagens_produtos/'.$d->galeria[0]->path;
+					}
+				} catch (\Throwable $e) {}
+			@endphp
+			<div class="aa-destaque-wrap">
+				<a href="/atendimento/adicionais/{{ $d->id }}" class="aa-destaque-link" title="Adicionar {{ $nomeDest }}">
+					<div class="aa-destaque-banner">
+						<img class="aa-destaque-img" src="{{ $imgDest }}" alt="{{ $nomeDest }}"
+							onerror="this.onerror=null;this.src='/imagens/sem-imagem.png';">
+						<div class="aa-destaque-overlay">
+							<div class="aa-destaque-bottom">
+								<span class="aa-destaque-nome">{{ $nomeDest }}</span>
+								<span class="aa-destaque-add"><i class="fa fa-cart-plus"></i> Adicionar</span>
+							</div>
+						</div>
+					</div>
+				</a>
+			</div>
+		@endforeach
+	@endif
+
+	<h2 class="aa-cat-title">Escolha a categoria</h2>
+	<div class="aa-grid aa-grid-3">
+		@foreach($categorias as $c)
+			@if(isset($c->status) && !$c->status) @continue @endif
+			<a class="aa-cat" href="/atendimento/cardapio/{{ $c->id }}">
+				<div class="img-wrap">
+					@if(!empty($c->path))
+						<img src="/imagens_categorias/{{ $c->path }}" alt="{{ $c->nome }}"
+							onerror="this.onerror=null;this.src='/imagens/sem-imagem.png';">
+					@else
+						<img src="/imagens/sem-imagem.png" alt="">
+					@endif
+				</div>
+				<span>{{ $c->nome }}</span>
+			</a>
+		@endforeach
+	</div>
+</div>
+@endsection

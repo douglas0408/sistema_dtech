@@ -1,444 +1,165 @@
-<!--
-Author: W3layouts
-Author URL: http://w3layouts.com
-License: Creative Commons Attribution 3.0 Unported
-License URL: http://creativecommons.org/licenses/by/3.0/
--->
-
 <!DOCTYPE html>
-<html>
-
+<html lang="pt-BR">
 <head>
-	<title>{{$title}}</title>
-	<!-- Meta tag Keywords -->
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta charset="UTF-8" />
-	<meta name="keywords"
-	content="Tasty Burger Responsive web template, Bootstrap Web Templates, Flat Web Templates, Android Compatible web template, Smartphone Compatible web template, free webdesigns for Nokia, Samsung, LG, SonyEricsson, Motorola web design" />
-	<script>
-		addEventListener("load", function () {
-			setTimeout(hideURLbar, 0);
-		}, false);
-
-		function hideURLbar() {
-			window.scrollTo(0, 1);
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#111827">
+	<title>{{ $title ?? 'Autoatendimento' }} {{ isset($config) && $config ? '— '.$config->nomeExib(0) : '' }}</title>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+	<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
+	<style>
+		:root{
+			--aa-bg:#0f172a; --aa-card:#fff; --aa-primary:#16a34a; --aa-primary-d:#15803d;
+			--aa-accent:#f59e0b; --aa-text:#0f172a; --aa-muted:#64748b; --aa-radius:18px;
 		}
-	</script>
-	<!--// Meta tag Keywords -->
+		*{box-sizing:border-box}
+		html,body{margin:0;padding:0;min-height:100%;font-family:Inter,system-ui,sans-serif;background:#f1f5f9;color:var(--aa-text)}
+		body.aa-inicio{background:#0f172a;overflow-x:hidden}
+		a{text-decoration:none;color:inherit}
 
-	<!-- Custom-Files -->
-	<link rel="stylesheet" href="/cssboot/bootstrap.css">
-	<!-- Bootstrap-Core-CSS -->
-	<link href="/cssboot/css_slider.css" type="text/css" rel="stylesheet" media="all">
-	<!-- css slider -->
-	<link rel="stylesheet" href="/cssboot/style.css" type="text/css" media="all" />
-	<!-- Style-CSS -->
-	<link href="/cssboot/font-awesome.min.css" rel="stylesheet">
-	@if(isset($carrinho) || isset($historico))
-	<link href="/css/delivery.css" rel="stylesheet">
-	<link href="/css/card.css" rel="stylesheet">
+		/* Header (oculto na tela inicial) */
+		.aa-header{background:#111827;color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:50;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+		.aa-header .brand{font-weight:800;font-size:1.15rem;letter-spacing:.02em}
+		.aa-header nav{display:flex;gap:8px;flex-wrap:wrap}
+		.aa-header nav a{background:rgba(255,255,255,.1);color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;font-size:.9rem}
+		.aa-header nav a:hover{background:rgba(255,255,255,.2)}
+		.aa-header nav a.danger{background:#dc2626}
 
-	@endif
+		.aa-main{max-width:1200px;margin:0 auto;padding:16px 14px 24px}
 
-	@if(isset($historico))
-	<link href="//maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
-	@endif
-	<!-- Font-Awesome-Icons-CSS -->
-	<!-- //Custom-Files -->
+		/* Botões grandes */
+		.aa-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;font-weight:800;cursor:pointer;padding:16px 22px;font-size:1.05rem;transition:.15s}
+		.aa-btn-lg{padding:20px 28px;font-size:1.2rem;width:100%;border-radius:16px}
+		.aa-btn-xl{padding:24px 28px;font-size:1.35rem;width:100%;border-radius:18px}
+		.aa-btn-primary{background:var(--aa-primary);color:#fff}
+		.aa-btn-primary:hover{background:var(--aa-primary-d)}
+		.aa-btn-dark{background:#111827;color:#fff}
+		.aa-btn-warn{background:var(--aa-accent);color:#111}
+		.aa-btn-ghost{background:#e2e8f0;color:#0f172a}
 
-	<!-- Web-Fonts -->
-	<link
-	href="//fonts.googleapis.com/css?family=Lato:100,100i,300,300i,400,400i,700,700i,900,900i&amp;subset=latin-ext"
-	rel="stylesheet">
-	<link
-	href="//fonts.googleapis.com/css?family=Barlow+Semi+Condensed:100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i"
-	rel="stylesheet">
+		.aa-card{background:var(--aa-card);border-radius:var(--aa-radius);box-shadow:0 8px 30px rgba(15,23,42,.08);padding:18px;border:1px solid #e2e8f0}
+		.aa-grid{display:grid;gap:14px}
+		.aa-grid-2{grid-template-columns:repeat(2,1fr)}
+		.aa-grid-3{grid-template-columns:repeat(3,1fr)}
+		@media(max-width:720px){.aa-grid-3,.aa-grid-2{grid-template-columns:1fr 1fr}}
+		@media(max-width:420px){.aa-grid-3{grid-template-columns:1fr}}
 
-	<style type="text/css">
-		.cod{
-			width: 40px;
-			height: 40px;
-			text-align: center;
-			margin-left: -5px;
+		.aa-main{max-width:1200px}
+		.aa-grid{gap:18px}
+		.aa-cat,.aa-prod{
+			display:flex;flex-direction:column;align-items:stretch;text-align:center;
+			padding:12px;border-radius:20px;background:#fff;border:3px solid #e2e8f0;
+			min-height:220px;transition:.15s;overflow:hidden;
 		}
-		.fixarRodape {
-			bottom: 0;
-			position: fixed;
-			width: 100%;
-			text-align: center;
+		.aa-cat:active,.aa-prod:active{transform:scale(.98)}
+		.aa-cat .img-wrap,.aa-prod .img-wrap{
+			width:100%;height:160px;border-radius:14px;overflow:hidden;margin-bottom:12px;
+			background:#f1f5f9;display:flex;align-items:center;justify-content:center;
 		}
+		.aa-cat .img-wrap img,.aa-prod .img-wrap img{
+			width:100%;height:100%;object-fit:cover;display:block;
+		}
+		.aa-cat span,.aa-prod span{font-weight:800;font-size:1.15rem;line-height:1.3;padding:0 4px}
+		.aa-prod .price{color:var(--aa-primary);font-weight:800;margin-top:8px;font-size:1.2rem}
+		@media(min-width:900px){
+			.aa-cat .img-wrap,.aa-prod .img-wrap{height:200px}
+			.aa-cat,.aa-prod{min-height:280px;padding:16px}
+			.aa-cat span,.aa-prod span{font-size:1.25rem}
+		}
+
+		/* FAB inferior */
+		.aa-fab{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(15,23,42,.92);backdrop-filter:blur(8px);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+		.aa-fab a{flex:1;max-width:200px;text-align:center;padding:14px 10px;border-radius:14px;font-weight:800;color:#fff;font-size:.95rem}
+		.aa-fab a.menu{background:#2563eb}
+		.aa-fab a.cart{background:var(--aa-primary)}
+		.aa-fab a.end{background:#dc2626}
+
+		/* Tela inicial fullscreen */
+		.aa-hero{position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+		.aa-hero-bg{position:absolute;inset:0;overflow:hidden;z-index:0}
+		.aa-hero-bg .slide{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1s ease}
+		.aa-hero-bg .slide.active{opacity:1}
+		.aa-hero-bg .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.55),rgba(15,23,42,.75))}
+		.aa-hero-card{position:relative;z-index:2;width:100%;max-width:520px;background:rgba(255,255,255,.96);border-radius:24px;padding:28px 22px;box-shadow:0 25px 60px rgba(0,0,0,.35)}
+		.aa-hero-card h1{margin:0 0 6px;font-size:1.75rem;font-weight:800;text-align:center}
+		.aa-hero-card p.sub{margin:0 0 22px;text-align:center;color:var(--aa-muted);font-weight:600}
+		.aa-field{margin-bottom:16px}
+		.aa-field label{display:block;font-weight:700;margin-bottom:8px;font-size:.95rem}
+		.aa-field input{width:100%;padding:16px 14px;border:2px solid #e2e8f0;border-radius:14px;font-size:1.1rem;font-weight:600}
+		.aa-field input:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+		.aa-alert{padding:12px 14px;border-radius:12px;margin-bottom:14px;font-weight:700}
+		.aa-alert.ok{background:#dcfce7;color:#166534}
+		.aa-alert.err{background:#fee2e2;color:#991b1b}
 	</style>
-
-	<style type="text/css">
-		.area_menu{
-			position: fixed;
-			left: 0;
-			right: 5px;
-			bottom: 0;
-			margin-bottom: 60px;
-			overflow: visible;
-			height: 2px;
-			z-index: 1000;
-		}
-
-		.area_menu .wrap{
-			position: relative;
-		}
-		body.home .area_menu .wrap{
-			max-width: 500px;
-		}
-		.fab-site {
-			position: absolute;
-			bottom: 10px;
-			right: 0;
-		}
-		.fab-site:hover,
-		.fab-site:active{
-			box-shadow:  0 24px 38px 3px rgba(0,0,0,0.14), 0 9px 46px 8px rgba(0,0,0,0.12), 0 11px 15px -7px rgba(0,0,0,0.2);
-		}
-		.fab-site a {
-			cursor: pointer;
-			width: 48px;
-			height: 48px;
-			border-radius: 30px;
-			border: none;
-			box-shadow: 0 1px 5px rgba(0, 0, 0, .4);
-			font-size: 24px;
-			color: white;
-			text-align: center;
-			line-height: 2.1em;
-			-webkit-transition: .2s ease-out;
-			-moz-transition: .2s ease-out;
-			transition: .2s ease-out;
-		}
-		.fab-site a:focus {
-			outline: none;
-		}
-		.fab-site a.main {
-			position: absolute;
-			width: 60px;
-			height: 60px;
-			border-radius: 30px;
-			right: 0;
-			bottom: 0;
-			z-index: 20;
-			line-height: 2.6em;
-			text-align: center;
-		}
-		.fab-site ul {
-			position: absolute;
-			bottom: 0;
-			right: 0;
-			padding: 0;
-			padding-right: 5px;
-			margin: 0;
-			list-style: none;
-			z-index: 10;
-			-webkit-transition: .2s ease-out;
-			-moz-transition: .2s ease-out;
-			transition: .2s ease-out;
-			margin-right: 10px;
-		}
-		.fab-site ul li {
-			display: flex;
-			justify-content: flex-end;
-			position: relative;
-			margin-bottom: -10%;
-			opacity: 0;
-			-webkit-transition: .3s ease-out;
-			-moz-transition: .3s ease-out;
-			transition: .3s ease-out;
-		}
-		.fab-site ul li label {
-			margin-right: 10px;
-			white-space: nowrap;
-			display: block;
-			margin-top: 10px;
-			padding: 5px 8px;
-			background-color: #333333;
-			box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
-			border-radius: 3px;
-			height: 33px;
-			font-size: 16px;
-			pointer-events: none;
-			opacity: 1;
-			-webkit-transition: .2s ease-out;
-			-moz-transition: .2s ease-out;
-			transition: .2s ease-out;
-			color: white;
-		}
-		.fab-site.show a.main, .fab-site.show a.main {
-			outline: none;
-			box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
-			color: white;
-		}
-		.fab-site.show a.main + ul, .fab-site.show a.main + ul {
-			bottom: 70px;
-		}
-		.fab-site.show a.main + ul li,
-		.fab-site.show a.main + ul li {
-			margin-bottom: 10px;
-			opacity: 1;
-			display: flex;
-			justify-content: flex-end;
-		}
-		.fab-site.show a.main + ul li:hover label, .fab-site.show a.main + ul li:hover label {
-			opacity: 1;
-		}
-
-		
-	</style>
-
-	<!-- Colar OneSignal -->
-	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-	<script src="https://cdn.onesignal.com/sdks/OneSignalSDK.js" async=""></script>
-	
-
-	
-
-	<!-- Fim manter aqui -->
-
-	<!-- //Web-Fonts -->
-
-<style id="delivery-no-photo-css">
-.delivery-no-photo{
-	width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-	background:linear-gradient(145deg,#F4F6FB 0%,#E8ECF3 55%,#E0E5EE 100%);
-	border:1px solid #E4E8F0;border-radius:6px;color:#6B7280;text-align:center;
-	padding:16px 12px;box-sizing:border-box;
-}
-.delivery-no-photo-icon{font-size:36px;line-height:1;opacity:.55;color:#9CA3AF;}
-.delivery-no-photo-text{font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:#5E6278;line-height:1.2;}
-.gallery-demo .delivery-no-photo,
-.card-header .delivery-no-photo{border-radius:0;border-left:none;border-right:none;border-top:none;}
-.card-header .delivery-no-photo{border-bottom:none;}
-</style>
-
 </head>
+<body class="@if(!empty($tela_inicio)) aa-inicio @endif">
 
-<body>
-	<!-- header -->
-
-
-	<header id="home">
-		<!-- top-bar -->
-		<div class="top-bar py-2 border-bottom">
-			<div class="main-top py-1">
-				<div class="container">
-					<div class="nav-content">
-						<!-- logo -->
-						<h1>
-
-							<a id="logo" class="logo">
-								<img src="/images/logo.png" alt="" class="img-fluid">
-								<span>{{$config->nomeExib(0)}}</span> {{$config->nomeExib(1)}}
-
-							</a>
-						</h1>
-						<!-- //logo -->
-						<!-- nav -->
-						<div class="nav_web-dealingsls">
-							<nav>
-								<label for="drop" class="toggle">Menu</label>
-								<input type="checkbox" id="drop" />
-								<ul class="menu">
-									<!-- <li><a href="/">INICIO</a></li> -->
-									<li><a href="/atendimento">CARDÁPIO</a></li>
-
-									<li><a href="/atendimento/ver">MEU PEDIDO</a></li>
-									<li><a href="/atendimento/encerrar">ENCERRAR ATENDIMENTO</a></li>
-									<!-- <li><a href="/carrinho/historico">MEUS PEDIDOS</a></li> -->
-									<!-- <li><a href="/carrinho/cupons">CUPONS DE DESCONTO</a></li> -->
-
-								</ul>
-							</nav>
-						</div>
-						<!-- //nav -->
-					</div>
-				</div>
-			</div>
-		</div>
-	</header>
-	<!-- //top-bar -->
-
-	<!-- header 2 -->
-	<!-- navigation -->
-	
-	<!-- //navigation -->
-
-	@yield('content')
-
-	<div class="area_menu">
-
-		@if((session('comanda')))
-		<nav class="fab-site">
-			<a class="main btn-info"><i class="fa fa-list" aria-hidden="true"></i></a>
-			<ul>
-				<li>
-					<label for="">CARDÁPIO</label>
-					<a class="btn-primary" id="noticias" href="/atendimento"> <i class="fa fa-cutlery" aria-hidden="true"></i> </a> 
-				</li>
-				<li>
-					<label for="">MEU PEDIDO</label>
-					<a class="btn-success" id="desenvolvimento" href="/atendimento/ver"> <i class="fa fa-shopping-cart" aria-hidden="true"></i> </a> 
-				</li>
-				<li>
-					<label for="">ENCERRAR ATENDIMENTO</label>
-					<a class="btn-danger" id="design" href="/atendimento/encerrar"> <i class="fa fa-times-circle" aria-hidden="true"></i></a> 
-				</li>
-				<li style="display: none">
-				
-				</li>
-				
-			</ul>
-		</nav>
-		@endif
-
+@if(empty($tela_inicio))
+<header class="aa-header">
+	<div class="brand">
+		{{ isset($config) && $config ? $config->nomeExib(0) : 'Pedido' }}
 	</div>
-
-	<!-- //footer -->
-	<!-- copyright -->
-	<div class="cpy-right text-center py-3 fixarRodape">
-		<p>© 2021 Slym | Design by
-			<a href="http://slymtech.com.br"> SlymTech.</a>
-		</p>
-	</div>
-
-
-	<!-- //copyright -->
-	<!-- move top icon -->
-	<a href="#home" class="move-top text-center">
-		<span class="fa fa-level-up" aria-hidden="true"></span>
-	</a>
-	<!-- //move top icon -->
-
-	<?php $path = getenv('PATH_URL')."/";?>
-	<script type="text/javascript">
-		const path = "{{$path}}";
-	</script>
-	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-	@if(isset($historico))
-	<script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
-	<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
-	@else
-
-	<script type="text/javascript" src="/js/jquery-3.2.1.min.js"></script>
-	<script type="text/javascript" src="/js/jquery.mask.min.js"></script>
-
-	<script src="//maxcdn.bootstrapcdn.com/bootstrap/3.3.0/js/bootstrap.min.js"></script>
-	<script type="text/javascript">
-
-		$('#quantidade').mask('00', {reverse: true});
-		$('#telefone').mask('00 00000-0000', {reverse: true});
-		$(".qtd").mask('00', {reverse: true});
-		$('#troco_para').mask('000000,00', {reverse: true});
-		$('#cod1').mask('0', {reverse: true});
-		$('#cod2').mask('0', {reverse: true});
-		$('#cod3').mask('0', {reverse: true});
-		$('#cod4').mask('0', {reverse: true});
-		$('#cod5').mask('0', {reverse: true});
-		$('#cod6').mask('0', {reverse: true});
-		$('#cpf').mask('000.000.000-00', {reverse: true});
-
-
-	</script>
-
-
+	@if(session('comanda'))
+	<nav>
+		<a href="/atendimento"><i class="fa fa-cutlery"></i> Cardápio</a>
+		<a href="/atendimento/ver"><i class="fa fa-shopping-cart"></i> Meu pedido</a>
+	</nav>
 	@endif
+</header>
+@endif
 
-	@if(isset($acompanhamento))
-	<script src="/jsd_atendimento/acompanhamento.js" type="text/javascript"></script>
-	@endif
-
-	@if(isset($acompanhamentoPizza))
-	<script src="/jsd_atendimento/acompanhamentoPizza.js" type="text/javascript"></script>
-	@endif
-
-	@if(isset($carrinho))
-	<script src="/jsd_atendimento/carrinho.js" type="text/javascript"></script>
-	@endif
-
-	@if(isset($forma_pagamento))
-	<script type="text/javascript" src="https://stc.pagseguro.uol.com.br/pagseguro/api/v2/checkout/pagseguro.directpayment.js"></script>
-	<script src="/jsd_atendimento/card.js" type="text/javascript"></script>
-	<script src="/jsd_atendimento/forma_pagamento.js" type="text/javascript"></script>
-
-	<script type="text/javascript">
-
-		new Card({
-			form: document.querySelector('form'),
-			container: '.card-wrapper',
-			width: 300,
-			placeholders: {
-				number: '•••• •••• •••• ••••',
-				name: 'Nome Completo',
-				expiry: '••/••••',
-				cvc: 'CVC'
-			},
-			debug: true,
-			formSelectors: {
-				numberInput: 'input#number', 
-				expiryInput: 'input#validade', 
-				cvcInput: 'input#cvc', 
-				nameInput: 'input#nome' 
-			},
-		});
+@yield('content')
 
 
-	</script>
-	@endif
 
-	<script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
-	@if(isset($cadastro_ative))
-	<script src="/jsd_atendimento/cadastro_ative.js" type="text/javascript"></script>
-	@endif
+<?php $path = getenv('PATH_URL') ? rtrim(getenv('PATH_URL'),'/').'/' : '/'; ?>
+<script>const path = @json($path); const tk = @json(csrf_token());</script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+@if(isset($acompanhamento))
+<script src="/jsd_atendimento/acompanhamento.js"></script>
+@endif
+@if(isset($acompanhamentoPizza))
+<script src="/jsd_atendimento/acompanhamentoPizza.js"></script>
+@endif
+@if(isset($carrinho))
+<script src="/jsd_atendimento/carrinho.js"></script>
+@endif
+@if(isset($finalizarJs))
+{{-- opcional --}}
+@endif
+@yield('scripts')
 
-	@if(isset($pizzaJs))
-	<script src="/jsd_atendimento/pizza.js" type="text/javascript"></script>
-	@endif
-
-	@if(isset($login_ative))
-	<script src="/jsd_atendimento/login_ative.js" type="text/javascript"></script>
-	@endif
-
-	@if(isset($mapaJs))
-	<script src="https://maps.googleapis.com/maps/api/js?key={{getenv('API_KEY_MAPS')}}"
-	async defer></script>
-	@endif
-
-	@if(isset($tokenJs))
-	<script src="https://www.gstatic.com/firebasejs/7.9.1/firebase-app.js"></script>
-	@endif
-
-	@if(isset($finalizarJs))
-	<script>
-		// setTimeout(() => {
-		// 	location.href = path + "atendimento";
-		// }, 15000)
-
-
-	</script>
-	@endif
-
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js" integrity="sha512-AA1Bzp5Q0K1KanKKmvN/4d3IRKVlv9PYgwFPvm32nPO6QS8yH1HO7LbgB1pgiOxPtfeg5zEn2ba64MUcqJx6CA==" crossorigin="anonymous"></script>
-
-	@if(session()->has('message_sucesso_swal'))
-	<script type="text/javascript">
-		swal('Sucesso!', '<?php echo session()->get('message_sucesso_swal') ?>', 'success');
-	</script>
-	@endif
-
-	<script type="text/javascript">
-		$('.main').click(() => {
-			let c = $('.fab-site').hasClass("show")
-			if(!c){
-				$('.fab-site').addClass('show');
-			}else{
-				$('.fab-site').removeClass('show');
-
+@if(session('comanda') && empty($tela_inicio) && empty($aaPausaInatividade))
+@php
+	$__aaSeg = 300;
+	try {
+		$__aaSeg = \App\Models\ConfigAutoatendimento::atual()->inatividadeSegundos();
+	} catch (\Throwable $e) {}
+@endphp
+<script>
+(function(){
+	var seg = {{ (int)$__aaSeg }};
+	var ms = Math.max(10, seg) * 1000;
+	var timer = null;
+	function reset(){
+		if(timer) clearTimeout(timer);
+		timer = setTimeout(function(){
+			window.location.href = (typeof path!=='undefined'?path:'/') + 'atendimento/encerrarInatividade';
+		}, ms);
+		try {
+			if(window.jQuery){
+				jQuery.get((typeof path!=='undefined'?path:'/') + 'atendimento/pingAtividade');
 			}
-		})
-	</script>
-</body>
+		} catch(e){}
+	}
+	['click','touchstart','keydown','mousemove','scroll'].forEach(function(ev){
+		document.addEventListener(ev, reset, {passive:true});
+	});
+	reset();
+})();
+</script>
+@endif
 
+</body>
 </html>

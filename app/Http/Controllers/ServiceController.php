@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Servico;
+use App\Models\Funcionario;
+use App\Models\ServicoFuncionario;
 use App\Models\CategoriaServico;
 
 class ServiceController extends Controller
@@ -46,8 +48,11 @@ class ServiceController extends Controller
             session()->flash('mensagem_sucesso', 'Cadastre uma categoria primeiramente!');
             return redirect('/categoriasServico');
         }
+        $funcionarios = Funcionario::orderBy('nome')->get();
         return view('servicos/register')
             ->with('categorias', $categorias)
+            ->with('funcionarios', $funcionarios)
+            ->with('funcionariosSelecionados', [])
             ->with('exigibilidades', Servico::listaExigibilidadeIss())
             ->with('title', 'Cadastrar Serviço');
     }
@@ -57,6 +62,9 @@ class ServiceController extends Controller
         $this->_validate($request);
         $data = $this->normalize($request);
         $result = Servico::create($data);
+        if ($result) {
+            $this->syncFuncionarios($result->id, $request->input('funcionarios', []));
+        }
         session()->flash($result ? 'mensagem_sucesso' : 'mensagem_erro',
             $result ? 'Serviço cadastrado com sucesso!' : 'Erro ao cadastrar serviço!');
         return redirect('/servicos');
@@ -70,9 +78,16 @@ class ServiceController extends Controller
             session()->flash('mensagem_erro', 'Serviço não encontrado');
             return redirect('/servicos');
         }
+        $funcionarios = Funcionario::orderBy('nome')->get();
+        $funcIds = [];
+        try {
+            $funcIds = \App\Models\ServicoFuncionario::where('servico_id', $id)->pluck('funcionario_id')->toArray();
+        } catch (\Throwable $e) {}
         return view('servicos/register')
             ->with('servico', $servico)
             ->with('categorias', $categorias)
+            ->with('funcionarios', $funcionarios)
+            ->with('funcionariosSelecionados', $funcIds)
             ->with('exigibilidades', Servico::listaExigibilidadeIss())
             ->with('title', 'Editar Serviço');
     }
@@ -90,6 +105,9 @@ class ServiceController extends Controller
             $servico->{$k} = $v;
         }
         $result = $servico->save();
+        if ($result) {
+            $this->syncFuncionarios($servico->id, $request->input('funcionarios', []));
+        }
         session()->flash($result ? 'mensagem_sucesso' : 'mensagem_erro',
             $result ? 'Serviço atualizado com sucesso!' : 'Erro ao atualizar serviço!');
         return redirect('/servicos');
@@ -104,6 +122,20 @@ class ServiceController extends Controller
             session()->flash('mensagem_erro', 'Não foi possível remover (pode estar em uso em uma OS).');
         }
         return redirect('/servicos');
+    }
+
+    private function syncFuncionarios($servicoId, $ids)
+    {
+        try {
+            ServicoFuncionario::where('servico_id', $servicoId)->delete();
+            if (!is_array($ids)) $ids = [];
+            foreach ($ids as $fid) {
+                $fid = (int) $fid;
+                if ($fid > 0) {
+                    ServicoFuncionario::create(['servico_id' => $servicoId, 'funcionario_id' => $fid]);
+                }
+            }
+        } catch (\Throwable $e) {}
     }
 
     private function normalize(Request $request)

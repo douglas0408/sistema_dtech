@@ -1,0 +1,9 @@
+.pdv-pix-ov{position:fixed;inset:0;background:rgba(15,18,28,.72);z-index:20000;display:flex;align-items:center;justify-content:center;padding:16px}
+.pdv-pix-box{width:min(420px,96vw);background:#fff;border-radius:18px;padding:18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.pdv-pix-box h4{margin:0 0 6px;font-weight:800}
+.pdv-pix-box .val{font-size:22px;font-weight:800;color:#0BB783;margin-bottom:10px}
+.pdv-pix-box img{width:240px;height:240px;object-fit:contain;border:1px solid #E4E8F0;border-radius:12px;background:#fff}
+.pdv-pix-box .time{margin:10px 0 6px;font-weight:800;color:#F64E60}
+.pdv-pix-box .copia{font-size:11px;word-break:break-all;background:#F8F9FC;border-radius:8px;padding:8px;margin:8px 0;text-align:left}
+.fp-pix-extra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.fp-pix-extra label{margin:0;font-size:12px;font-weight:700}

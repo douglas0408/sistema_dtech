@@ -47,6 +47,11 @@
 	}
 
 	function coletaBase(){
+		// preenche dos hiddens da etapa entrega se existirem
+		if($('#entrega_endereco_id').length){
+			window.enderecoSelecionado = $('#entrega_endereco_id').val();
+		}
+
 		var troco = ($('#troco_para').val() || '').replace(',', '.');
 		var endereco = $('input[name="endereco"]:checked').val() || $('#endereco_id').val() || 'balcao';
 		var valorEntrega = parseFloat($('#valor_entrega').val() || $('#taxa_entrega').val() || 0) || 0;

@@ -1,22 +1,40 @@
 const initModeloGrafico = 'line';
-const colors = ['#ff8a65', '#b9f6ca', '#26c6da', '#03a9f4', '#40c4ff', '#64ffda', '#84ffff', '#4caf50', 
-'#69f0ae', '#76ff03', '#cddc39', '#c6ff00', '#ffb74d', '#e65100', '#ff8a65', '#b9f6ca', '#26c6da', '#03a9f4', 
+const colors = ['#ff8a65', '#b9f6ca', '#26c6da', '#03a9f4', '#40c4ff', '#64ffda', '#84ffff', '#4caf50',
+'#69f0ae', '#76ff03', '#cddc39', '#c6ff00', '#ffb74d', '#e65100', '#ff8a65', '#b9f6ca', '#26c6da', '#03a9f4',
 '#40c4ff', '#64ffda', '#84ffff', '#4caf50', '#69f0ae', '#76ff03', '#cddc39', '#c6ff00', '#ffb74d', '#e65100',
 '#ff8a65', '#b9f6ca'];
 
 var DADOSFATURAMENTO = [];
 var MODELO = initModeloGrafico;
+var chartInstance = null;
 
 $(function () {
 	faturamentoDosUltimosSeteDias();
+	$(window).on('resize', function () {
+		if (chartInstance && DADOSFATURAMENTO && DADOSFATURAMENTO.length) {
+			// redesenha mantendo modelo e dados atuais
+			montaGraficoFaturamento(MODELO, DADOSFATURAMENTO);
+		}
+	});
 });
 
 function montaGraficoFaturamento(modelo, dados){
-	$('#novo-faturamento').html('<canvas id="grafico-faturamento" style="width: 100%; margin-left: 10px; margin-top: 20px;"></canvas>')
-	var ctx = $('#grafico-faturamento');
+	if (chartInstance) {
+		try { chartInstance.destroy(); } catch (e) {}
+		chartInstance = null;
+	}
 
-	var myChart = new Chart(ctx, {
-		type: modelo,
+	var $box = $('#novo-faturamento');
+	if (!$box.length) {
+		console.warn('Container #novo-faturamento nao encontrado');
+		return;
+	}
+	$box.html('<canvas id="grafico-faturamento"></canvas>');
+	var ctx = document.getElementById('grafico-faturamento');
+	if (!ctx) return;
+
+	chartInstance = new Chart(ctx, {
+		type: modelo || initModeloGrafico,
 		data: {
 			labels: constroiLabel(dados),
 			datasets: [{
@@ -27,23 +45,39 @@ function montaGraficoFaturamento(modelo, dados){
 			}]
 		},
 		options: {
+			responsive: true,
+			maintainAspectRatio: false,
 			legend: {
-				display: false
+				display: (modelo === 'pie'),
+				position: 'bottom'
 			},
-			scales: {
+			layout: {
+				padding: { top: 8, right: 8, bottom: 4, left: 4 }
+			},
+			scales: modelo === 'pie' ? {} : {
 				yAxes: [{
 					ticks: {
 						beginAtZero: true,
-						fontSize: 14,          // ← tamanho da fonte aumentado
-						fontStyle: 'bold',     // ← negrito
-						fontColor: '#333',     // ← cor mais escura
-						padding: 10
+						fontSize: 12,
+						fontStyle: 'bold',
+						fontColor: '#333',
+						padding: 8
+					},
+					gridLines: {
+						color: 'rgba(0,0,0,0.06)'
 					}
 				}],
 				xAxes: [{
 					ticks: {
-						fontSize: 13,
-						fontColor: '#555'
+						fontSize: 11,
+						fontColor: '#555',
+						maxRotation: 45,
+						minRotation: 0,
+						autoSkip: true,
+						maxTicksLimit: 12
+					},
+					gridLines: {
+						display: false
 					}
 				}]
 			}
@@ -53,7 +87,7 @@ function montaGraficoFaturamento(modelo, dados){
 
 function constroiLabel(dados){
 	let temp = [];
-	dados.map((v) => {
+	(dados || []).map((v) => {
 		temp.push(v.data);
 	})
 	return temp;
@@ -61,7 +95,7 @@ function constroiLabel(dados){
 
 function constroiData(dados){
 	let temp = [];
-	dados.map((v) => {
+	(dados || []).map((v) => {
 		temp.push(v.total);
 	})
 	return temp;
@@ -70,22 +104,24 @@ function constroiData(dados){
 function constroiColor(dados){
 	let temp = [];
 	let cont = 0;
-	dados.map((v) => {
-		temp.push(colors[cont]);
+	(dados || []).map((v) => {
+		temp.push(colors[cont % colors.length]);
 		cont++;
 	})
 	return temp;
 }
 
 function alteraModeloGrafico(modelo){
-	montaGraficoFaturamento(modelo, DADOSFATURAMENTO);
+	if (!modelo) {
+		modelo = $('input[name="tipo_grafico"]:checked').val() || initModeloGrafico;
+	}
 	MODELO = modelo;
+	montaGraficoFaturamento(modelo, DADOSFATURAMENTO);
 }
 
 function faturamentoDosUltimosSeteDias(){
 	$.get(path + 'graficos/faturamentoDosUltimosSeteDias')
 	.done((success) => {
-		console.log(success)
 		DADOSFATURAMENTO = success;
 		montaGraficoFaturamento(initModeloGrafico, success);
 	})
@@ -104,7 +140,6 @@ function filtrar(){
 	}
 	$.get(path + 'graficos/faturamentoFiltrado', js)
 	.done((success) => {
-		console.log(success)
 		DADOSFATURAMENTO = success;
 		montaGraficoFaturamento(MODELO, success);
 	})

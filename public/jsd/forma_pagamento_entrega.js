@@ -1,43 +1,32 @@
 
 /**
- * Forma de entrega: Balcão x Endereço + validação automática de CEP (ViaCEP)
+ * Forma de entrega: Balcão x Endereço + CEP (ViaCEP) + mapa opcional
  */
 (function(){
 	var mapInstance = null;
 	var mapMarker = null;
 	var mapReady = false;
-	var cepValido = false;
-	var cepTimer = null;
-	var ultimoCepBuscado = '';
 
 	function pathBase(){
 		return window.location.protocol + '//' + window.location.host + '/';
-	}
-	function onlyDigits(v){ return String(v||'').replace(/\D/g,''); }
-
-	function setCepStatus(tipo, msg){
-		var $s = $('#cep-status');
-		$s.removeClass('cep-ok cep-erro cep-load');
-		if(tipo) $s.addClass(tipo);
-		$s.text(msg || '');
-		var $cep = $('#cep');
-		$cep.removeClass('is-cep-ok is-cep-erro');
-		if(tipo === 'cep-ok') $cep.addClass('is-cep-ok');
-		if(tipo === 'cep-erro') $cep.addClass('is-cep-erro');
 	}
 
 	function setModo(modo){
 		$('#entrega_modo').val(modo);
 		$('#op-balcao, #op-entrega').removeClass('active');
+		$('.we-op').removeClass('active');
 		$('.addr-card').removeClass('active');
 		if(modo === 'balcao'){
 			$('#op-balcao').addClass('active');
+			$('#panel-entrega').removeClass('show').hide();
 			$('#panel-entrega').removeClass('show');
 			$('#form-novo-endereco').hide();
 			if(typeof set_endereco === 'function'){
 				set_endereco('balcao');
 			}else{
+				// fallback
 				window.enderecoSelecionado = 'balcao';
+			if(typeof enderecoSelecionado !== 'undefined'){ enderecoSelecionado = 'balcao'; }
 				if(typeof ENTREGA !== 'undefined') ENTREGA = false;
 				if(typeof VALORENTREGA !== 'undefined') VALORENTREGA = 0;
 				if(typeof TOTAL !== 'undefined'){
@@ -47,6 +36,7 @@
 			}
 		}else{
 			$('#op-entrega').addClass('active');
+			$('#panel-entrega').addClass('show').show();
 			$('#panel-entrega').addClass('show');
 		}
 	}
@@ -61,6 +51,7 @@
 		e.preventDefault();
 		e.stopPropagation();
 		setModo('entrega');
+		// Se ja tem endereco, mantem formulario oculto
 		var tem = String($('#panel-entrega').data('tem-endereco') || '0') === '1';
 		if(tem){
 			$('#form-novo-endereco').hide();
@@ -73,12 +64,12 @@
 	});
 
 	$(document).on('click', '#btn-add-endereco', function(){
-		$('#form-novo-endereco').slideDown(150);
+		$('#form-novo-endereco').show();
 		$(this).hide();
-		$('html,body').animate({scrollTop: $('#form-novo-endereco').offset().top - 40}, 300);
-		setTimeout(function(){ $('#cep').focus(); }, 200);
+		/* scroll suave desativado para manter form inteiro visivel */
 	});
 
+	// teclado acessível
 	$(document).on('keydown', '#op-balcao, #op-entrega', function(e){
 		if(e.key === 'Enter' || e.key === ' '){
 			e.preventDefault();
@@ -91,6 +82,7 @@
 		$('.addr-card').removeClass('active');
 		$(this).addClass('active');
 		$('#op-entrega').addClass('active');
+			$('#panel-entrega').addClass('show').show();
 		$('#op-balcao').removeClass('active');
 		$('#entrega_modo').val('entrega');
 		if(typeof set_endereco === 'function'){
@@ -98,111 +90,60 @@
 		}
 	});
 
-	// ===== Validação automática de CEP =====
-	function formatCepInput(el){
-		var d = onlyDigits(el.value).slice(0, 8);
-		if(d.length > 5){
-			el.value = d.slice(0,5) + '-' + d.slice(5);
-		}else{
-			el.value = d;
-		}
-		return d;
-	}
+	// CEP mask + ViaCEP
+	function onlyDigits(v){ return String(v||'').replace(/\D/g,''); }
 
-	function buscarCep(cep){
-		if(cep.length !== 8){
-			cepValido = false;
-			setCepStatus('cep-erro', 'CEP deve ter 8 digitos');
-			validaFormEndereco();
-			return;
-		}
-		if(cep === ultimoCepBuscado && cepValido){
-			return;
-		}
-		ultimoCepBuscado = cep;
-		cepValido = false;
-		setCepStatus('cep-load', 'Validando CEP...');
-		validaFormEndereco();
-
-		$.ajax({
-			url: 'https://viacep.com.br/ws/' + cep + '/json/',
-			method: 'GET',
-			dataType: 'json',
-			timeout: 8000
-		}).done(function(data){
-			if(!data || data.erro){
-				cepValido = false;
-				setCepStatus('cep-erro', 'CEP nao encontrado. Verifique o numero.');
-				validaFormEndereco();
-				return;
-			}
-			cepValido = true;
-			var local = [data.localidade, data.uf].filter(Boolean).join('/');
-			setCepStatus('cep-ok', 'CEP valido' + (local ? ' — ' + local : ''));
-
-			if(data.logradouro && !$('#rua').val()){
-				$('#rua').val(data.logradouro);
-			}else if(data.logradouro){
-				$('#rua').val(data.logradouro);
-			}
-			if(data.bairro){
-				var $b = $('#bairro');
-				if($b.is('select')){
-					var alvo = String(data.bairro).toLowerCase();
-					$b.find('option').each(function(){
-						if($(this).text().toLowerCase().indexOf(alvo) >= 0){
-							$b.val($(this).val());
-							return false;
-						}
-					});
-				}else{
-					$b.val(data.bairro);
-				}
-			}
-			// cidade/uf em data attributes para referencia
-			$('#cep').attr('data-cidade', data.localidade || '');
-			$('#cep').attr('data-uf', data.uf || '');
-
-			geocodeEndereco(
-				[(data.logradouro||''), (data.bairro||''), (data.localidade||''), (data.uf||''), 'Brasil'].filter(Boolean).join(', ')
-			);
-			validaFormEndereco();
-			$('#numero').focus();
-		}).fail(function(){
-			cepValido = false;
-			setCepStatus('cep-erro', 'Nao foi possivel validar o CEP. Tente novamente.');
-			validaFormEndereco();
-		});
-	}
-
-	$(document).on('input', '#cep', function(){
-		var d = formatCepInput(this);
-		cepValido = false;
-		ultimoCepBuscado = '';
-		if(d.length === 0){
-			setCepStatus('', '');
-			validaFormEndereco();
-			return;
-		}
-		if(d.length < 8){
-			setCepStatus('cep-load', 'Digite o CEP completo ('+d.length+'/8)');
-			validaFormEndereco();
-			return;
-		}
-		clearTimeout(cepTimer);
-		cepTimer = setTimeout(function(){ buscarCep(d); }, 350);
-	});
-
-	$(document).on('blur', '#cep', function(){
+	$('#cep').on('input', function(){
 		var d = onlyDigits(this.value);
+		if(d.length > 5){
+			this.value = d.slice(0,5)+'-'+d.slice(5,8);
+		}else{
+			this.value = d;
+		}
 		if(d.length === 8){
 			buscarCep(d);
-		}else if(d.length > 0){
-			cepValido = false;
-			setCepStatus('cep-erro', 'CEP incompleto');
-			validaFormEndereco();
 		}
 	});
+
+	function buscarCep(cep){
+		$('#cep-status').css('color','#3699FF').text('Buscando CEP...');
+		$.getJSON('https://viacep.com.br/ws/'+cep+'/json/')
+			.done(function(data){
+				if(data.erro){
+					$('#cep-status').css('color','#F64E60').text('CEP nao encontrado');
+					return;
+				}
+				$('#cep-status').css('color','#0BB783').text('CEP encontrado');
+				if(data.logradouro) $('#rua').val(data.logradouro);
+				if(data.bairro){
+					var $b = $('#bairro');
+					if($b.is('select')){
+						// tenta casar opção pelo nome
+						var found = false;
+						$b.find('option').each(function(){
+							var t = $(this).text().toLowerCase();
+							if(t.indexOf(String(data.bairro).toLowerCase()) >= 0){
+								$b.val($(this).val());
+								found = true;
+								return false;
+							}
+						});
+						if(!found){
+							// se nao usa lista, nao sobrescreve select
+						}
+					}else{
+						$b.val(data.bairro);
+					}
+				}
+				// geocode para lat/lng
+				geocodeEndereco(
+					(data.logradouro||'')+', '+(data.bairro||'')+', '+(data.localidade||'')+', '+(data.uf||'')+', Brasil'
+				);
+			})
+			.fail(function(){
+				$('#cep-status').css('color','#F64E60').text('Erro ao consultar CEP');
+			});
+	}
 
 	function geocodeEndereco(enderecoStr){
 		if(typeof google === 'undefined' || !google.maps || !google.maps.Geocoder){
@@ -214,7 +155,7 @@
 				var loc = results[0].geometry.location;
 				$('#lat').val(loc.lat());
 				$('#lng').val(loc.lng());
-				if(mapReady && mapMarker && mapInstance){
+				if(mapReady){
 					mapMarker.setPosition(loc);
 					mapInstance.setCenter(loc);
 				}
@@ -267,10 +208,7 @@
 		var numero = ($('#numero').val()||'').trim();
 		var bairro = ($('#bairro').val()||'').trim();
 		var ref = ($('#referencia').val()||'').trim();
-		var cep = onlyDigits($('#cep').val());
-		var ok = cep.length === 8 && cepValido
-			&& rua.length > 0 && numero.length > 0
-			&& bairro.length > 0 && ref.length > 0;
+		var ok = rua.length > 0 && numero.length > 0 && bairro.length > 0 && ref.length > 0;
 		$('#salvar_endereco').prop('disabled', !ok);
 		return ok;
 	}
@@ -278,14 +216,8 @@
 	$(function(){ validaFormEndereco(); });
 
 	$('#salvar_endereco').on('click', function(){
-		var cep = onlyDigits($('#cep').val());
-		if(cep.length !== 8 || !cepValido){
-			swal('CEP', 'Informe um CEP valido antes de salvar o endereco.', 'warning');
-			$('#cep').focus();
-			return;
-		}
 		if(!validaFormEndereco()){
-			swal('Atenção', 'Preencha CEP, rua, número, bairro e referência.', 'warning');
+			swal('Atenção', 'Preencha rua, número, bairro e referência.', 'warning');
 			return;
 		}
 		var payload = {
@@ -294,7 +226,7 @@
 			numero: $('#numero').val(),
 			bairro: $('#bairro').val(),
 			referencia: $('#referencia').val(),
-			cep: cep,
+			cep: onlyDigits($('#cep').val()),
 			latitude: $('#lat').val() || '',
 			longitude: $('#lng').val() || ''
 		};
@@ -307,10 +239,10 @@
 				swal('Erro', 'Nao foi possivel salvar o endereco.', 'error');
 				return;
 			}
-			var cepFmt = cep.slice(0,5)+'-'+cep.slice(5);
+			// adiciona card na lista
 			var html = '<div class="addr-card active" data-id="'+data.id+'" id="endereco_select_'+data.id+'">'+
 				'<p class="rua">'+payload.rua+', '+payload.numero+'</p>'+
-				'<p class="comp">'+(payload.bairro||'')+' · CEP '+cepFmt+'</p>'+
+				'<p class="comp">'+(payload.bairro||'')+(payload.cep ? ' · CEP '+payload.cep : '')+'</p>'+
 				'<p class="ref">Ref: '+payload.referencia+'</p></div>';
 			if($('#lista-enderecos').length){
 				$('#lista-enderecos .addr-card').removeClass('active');
@@ -318,12 +250,11 @@
 			}else{
 				$('#panel-entrega').prepend('<p style="font-weight:800;font-size:14px;margin:0 0 8px;">Seus endereços</p><div class="addr-list" id="lista-enderecos">'+html+'</div>');
 			}
+			// limpa form
 			$('#cep,#rua,#numero,#referencia').val('');
 			if(!$('#bairro').is('select')) $('#bairro').val('');
 			else $('#bairro').val('');
-			cepValido = false;
-			ultimoCepBuscado = '';
-			setCepStatus('', '');
+			$('#cep-status').text('');
 			validaFormEndereco();
 			if(typeof set_endereco === 'function'){
 				set_endereco(data.id);
@@ -337,6 +268,7 @@
 		});
 	});
 })();
+
 
 $(function(){
 	var tem = String($('#panel-entrega').data('tem-endereco') || '0') === '1';

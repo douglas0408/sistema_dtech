@@ -126,8 +126,7 @@ class OrcamentoController extends Controller
 				'orcamento_id' => $result->id,
 				'produto_id' => (int) $i['codigo'],
 				'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-				'valor' => (float) str_replace(",", ".", $i['valor']),
-				'observacao' => $i['obs'] ?? ''
+				'valor' => (float) str_replace(",", ".", $i['valor'])
 			]);
 		}
 

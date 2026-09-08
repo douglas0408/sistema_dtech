@@ -209,4 +209,5 @@
 function atribuir(id, mesa){ $('#pedido_id_atribuir').val(id); $('#mesa_nome_atribuir').text('Mesa: '+mesa); }
 function setarMesa(id, comanda){ $('#pedido_id_mesa').val(id); $('#comanda_mesa').val(comanda); }
 </script>
+@include('pedido._lista_live')
 @endsection

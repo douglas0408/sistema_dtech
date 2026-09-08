@@ -1,0 +1,21 @@
+.rel-hub{padding:6px 4px 28px}
+.rel-head{margin:0 0 16px}
+.rel-head h2{margin:0;font-size:22px;font-weight:800;color:#111827}
+.rel-head p{margin:6px 0 0;color:#6B7280;font-size:14px}
+.rel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width: 991px){.rel-grid{grid-template-columns:1fr}}
+.rel-card{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:16px;box-shadow:0 8px 20px rgba(15,23,42,.04);min-width:0}
+.rel-card h3{margin:0 0 14px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;color:#111827}
+.rel-card h3 i{font-size:18px;color:#2563EB}
+.rel-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:0}
+.rel-field{min-width:0}
+.rel-field.full{grid-column:1 / -1}
+.rel-field label{display:block;font-size:12px;font-weight:700;color:#4B5563;margin:0 0 4px}
+.rel-field .form-control,.rel-field select{width:100%;height:40px;border:1px solid #D1D5DB;border-radius:10px;padding:6px 10px;background:#F9FAFB}
+.rel-go{width:100%;border:0;border-radius:10px;padding:11px 12px;font-weight:800;color:#fff;background:#2563EB}
+.rel-go.green{background:#059669}
+.rel-go.red{background:#DC2626}
+.rel-go.dark{background:#111827}
+.rel-go.orange{background:#D97706}
+.rel-go.purple{background:#7C3AED}
+.rel-new{border-color:#C4B5FD}

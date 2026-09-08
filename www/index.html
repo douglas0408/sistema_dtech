@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DTech Garçom</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="img/icon.svg">
+</head>
+<body>
+<div id="app">
+
+<section id="screen-config" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" id="cfg-back">←</button>
+    <h1>Configuração</h1>
+  </header>
+  <div class="card">
+    <label>Endereço do sistema</label>
+    <input type="url" id="cfg-url" placeholder="https://sistema.seudominio.com.br" autocomplete="off">
+    <p class="hint">Ex.: https://sistema.dtechinformatica.com.br · sem barra no final</p>
+    <label>Minutos para cancelar item (após enviar à produção)</label>
+    <input type="number" id="cfg-cancel-min" min="0" max="240" step="1" value="5">
+    <p class="hint">Dentro deste tempo o item pode ser cancelado e a produção recebe impressão de cancelamento.</p>
+    <button type="button" id="btn-cfg-salvar" class="btn primary block">Salvar</button>
+    <button type="button" id="btn-cfg-testar" class="btn ghost block">Testar conexão</button>
+    <p id="cfg-status" class="status"></p>
+  </div>
+  <p class="brand-mini">DTech Informática e Soluções</p>
+</section>
+
+<section id="screen-login" class="screen">
+  <div class="login-wrap">
+    <div class="logo-box">
+      <div class="logo-mark">DT</div>
+      <div class="logo-text"><strong>DTech</strong><span>Garçom</span></div>
+    </div>
+    <button type="button" id="btn-open-config" class="link-config">⚙ Configurar conexão</button>
+    <div class="card">
+      <label>Usuário</label>
+      <input type="text" id="login-user" autocomplete="username" autocapitalize="off">
+      <label>Senha</label>
+      <input type="password" id="login-pass" autocomplete="current-password">
+      <button type="button" id="btn-login" class="btn primary block">Entrar</button>
+      <p id="login-status" class="status"></p>
+    </div>
+    <p class="brand-mini">DTech Informática e Soluções</p>
+  </div>
+</section>
+
+<!-- HOME: 4 cards grandes -->
+<section id="screen-home" class="screen hidden">
+  <header class="top">
+    <div><h1>DTech Garçom</h1><small id="home-user">—</small></div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn-icon" id="btn-logout" title="Sair">⎋</button>
+    </div>
+  </header>
+  <div class="home-grid">
+    <button type="button" class="home-card hc-comandas" data-go="comandas">
+      <span class="hc-icon">🧾</span>
+      <strong>COMANDAS</strong>
+      <span>Lançar itens e enviar</span>
+    </button>
+    <button type="button" class="home-card hc-mesas" data-go="mesas">
+      <span class="hc-icon">🪑</span>
+      <strong>MESAS</strong>
+      <span>Ocupadas e consumo</span>
+    </button>
+    <button type="button" class="home-card hc-pdv" data-go="pdv">
+      <span class="hc-icon">💳</span>
+      <strong>PDV</strong>
+      <span>Venda e fechamento</span>
+    </button>
+    <button type="button" class="home-card hc-prod" data-go="producao">
+      <span class="hc-icon">👨‍🍳</span>
+      <strong>PRODUÇÃO</strong>
+      <span>Cozinha, bar…</span>
+    </button>
+  </div>
+</section>
+
+<!-- COMANDAS: lista + nova -->
+<section id="screen-comandas" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="home">←</button>
+    <h1>Comandas</h1>
+    <button type="button" class="btn-icon" id="cmd-refresh">↻</button>
+  </header>
+  <button type="button" id="btn-nova-comanda" class="btn primary block">+ Nova comanda</button>
+  <div id="lista-comandas" class="list" style="margin-top:12px"></div>
+</section>
+
+<section id="screen-nova" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="comandas">←</button>
+    <h1>Abrir comanda</h1>
+  </header>
+  <div class="card">
+    <label>Número da comanda</label>
+    <input type="text" id="nova-comanda" inputmode="numeric" placeholder="Ex: 12">
+    <label>Mesa</label>
+    <select id="nova-mesa"><option value="">Sem mesa</option></select>
+    <p id="mesas-hint" class="hint"></p>
+    <label>Observação</label>
+    <input type="text" id="nova-obs" placeholder="Opcional">
+    <button type="button" id="btn-abrir-comanda" class="btn primary block">Abrir e lançar itens</button>
+    <p id="nova-status" class="status"></p>
+  </div>
+</section>
+
+<!-- DETALHE comanda: produtos + carrinho -->
+<section id="screen-detalhe" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="comandas">←</button>
+    <button type="button" class="det-title-btn" id="btn-edit-mesa" title="Trocar mesa">
+      <h1 id="det-titulo">Comanda</h1>
+      <small id="det-sub">—</small>
+    </button>
+    <button type="button" class="cart-badge-wrap" id="btn-cart" title="Ver itens">
+      <span class="cart-icon">🛒</span>
+      <span class="cart-badge hidden" id="cart-badge">0</span>
+    </button>
+  </header>
+  <div id="cart-notify" class="cart-notify hidden"></div>
+  <div class="card total-card"><span>Total</span><strong id="det-total">R$ 0,00</strong></div>
+
+  <div class="sec-title">Categorias</div>
+  <div id="cats-row" class="cats-row"></div>
+  <div class="sec-title">Produtos</div>
+  <div id="prods-grid" class="prods-grid"></div>
+  <div class="sec-title">Carrinho (não enviado)</div>
+  <div id="det-carrinho" class="list"></div>
+  <div class="sec-title">Já na comanda</div>
+  <div id="det-itens" class="list"></div>
+  <div class="footer-actions">
+    <button type="button" id="btn-enviar-pedido" class="btn primary block">Enviar pedido</button>
+    <p id="det-status" class="status"></p>
+  </div>
+</section>
+
+<!-- MESAS ocupadas -->
+<section id="screen-mesas" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="home">←</button>
+    <h1>Mesas</h1>
+    <button type="button" class="btn-icon" id="mesas-refresh">↻</button>
+  </header>
+  <div id="lista-mesas-ocupadas" class="mesa-grid"></div>
+</section>
+
+<!-- PRODUÇÃO: lista telas -->
+<section id="screen-producao" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="home">←</button>
+    <h1>Produção</h1>
+  </header>
+  <p id="prod-aviso" class="hint-light"></p>
+  <div id="lista-telas" class="mesa-grid"></div>
+</section>
+
+<!-- PDV minimalista -->
+<section id="screen-pdv" class="screen hidden">
+  <header class="top">
+    <button type="button" class="btn-icon" data-back="home">←</button>
+    <h1>PDV</h1>
+  </header>
+  <div class="pdv-actions">
+    <button type="button" class="btn primary" id="pdv-apontar-mesa">Apontar mesa</button>
+    <button type="button" class="btn ghost" id="pdv-apontar-comanda">Apontar comanda</button>
+  </div>
+  <div id="pdv-apontar-box" class="card hidden">
+    <label id="pdv-apontar-label">Número</label>
+    <input type="text" id="pdv-apontar-input" inputmode="numeric" placeholder="">
+    <button type="button" id="pdv-apontar-ok" class="btn primary block">Carregar</button>
+    <p id="pdv-apontar-status" class="status"></p>
+  </div>
+  <div class="card total-card"><span>Total</span><strong id="pdv-total">R$ 0,00</strong></div>
+  <div id="pdv-subinfo" class="hint-light"></div>
+  <div id="pdv-itens" class="list"></div>
+  <div class="card">
+    <label>Desconto (R$)</label>
+    <input type="number" id="pdv-desconto" min="0" step="0.01" value="0">
+    <label>Valor recebido (R$)</label>
+    <input type="number" id="pdv-recebido" min="0" step="0.01">
+    <label>Forma de pagamento</label>
+    <div id="pdv-formas" class="formas"></div>
+    <button type="button" id="btn-pdv-finalizar" class="btn primary block">Finalizar venda</button>
+    <p id="pdv-status" class="status"></p>
+  </div>
+  <div class="sec-title">Lançar item (código · barras · nome)</div>
+  <div class="card" style="padding:12px;position:relative">
+    <div class="input-group-pdv">
+      <input type="text" id="pdv-busca" placeholder="Ex: 2 · 789... · coca" autocomplete="off" autocapitalize="off">
+      <button type="button" id="pdv-busca-add" class="btn primary" style="padding:12px 14px">+</button>
+    </div>
+    <div id="pdv-sugestoes" class="pdv-sugestoes hidden"></div>
+    <p class="hint" style="margin:8px 0 0">Digite código, barras ou nome e Enter. Qtd: 2*coca</p>
+  </div>
+</section>
+
+</div>
+
+<div id="modal-resumo" class="modal hidden">
+  <div class="modal-card">
+    <h2>Resumo do pedido</h2>
+    <p class="modal-sub" id="resumo-sub">Confira os itens</p>
+    <div id="resumo-lista" class="resumo-lista"></div>
+    <div class="resumo-total">Total: <strong id="resumo-total">R$ 0,00</strong></div>
+    <button type="button" id="btn-resumo-enviar" class="btn primary block">Finalizar e enviar</button>
+    <button type="button" id="btn-resumo-mais" class="btn ghost block">Adicionar mais itens</button>
+  </div>
+</div>
+<div id="modal-mesa" class="modal hidden">
+  <div class="modal-card">
+    <h2>Mesa da comanda</h2>
+    <p class="modal-sub" id="modal-mesa-sub">Selecione a mesa (várias comandas na mesma mesa são permitidas)</p>
+    <select id="det-mesa" class="form-control" style="width:100%;margin-bottom:12px"><option value="">Sem mesa</option></select>
+    <p id="det-mesa-status" class="status"></p>
+    <button type="button" id="btn-salvar-mesa" class="btn primary block">Salvar mesa</button>
+    <button type="button" id="btn-mesa-fechar" class="btn ghost block">Cancelar</button>
+  </div>
+</div>
+<div id="modal-carrinho" class="modal hidden">
+  <div class="modal-card">
+    <h2>Itens do pedido</h2>
+    <p class="modal-sub" id="cart-modal-sub">Comanda</p>
+    <div class="sec-title" style="color:#1D4ED8;margin-top:0">Carrinho (não enviado)</div>
+    <div id="cart-modal-carrinho" class="resumo-lista"></div>
+    <div class="sec-title" style="color:#1D4ED8">Já na comanda</div>
+    <div id="cart-modal-comanda" class="resumo-lista"></div>
+    <button type="button" id="btn-cart-fechar" class="btn ghost block">Fechar</button>
+    <button type="button" id="btn-cart-enviar" class="btn primary block">Enviar pedido</button>
+  </div>
+</div>
+<div id="modal-sucesso" class="modal hidden">
+  <div class="modal-card modal-success">
+    <div class="success-icon">✓</div>
+    <h2 id="sucesso-titulo">Concluído</h2>
+    <p class="modal-sub" id="sucesso-msg">Operação realizada com sucesso</p>
+    <button type="button" id="btn-sucesso-ok" class="btn primary block">OK</button>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="js/app.js"></script>
+</body>
+</html>

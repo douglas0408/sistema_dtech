@@ -3,16 +3,16 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Pedido;
+use App\Models\PedidoQrcode as Pedido;
 use App\Models\Mesa;
 use App\Models\CategoriaProdutoDelivery;
 use App\Models\ProdutoDelivery;
 use App\Models\ItemPedidoDelivery;
 use App\Models\DeliveryConfig;
 use App\Models\TamanhoPizza;
-use App\Models\ItemPedido;
+use App\Models\ItemPedidoQrcode as ItemPedido;
 use App\Models\ComplementoDelivery;
-use App\Models\ItemPedidoComplementoLocal;
+use App\Models\ItemPedidoComplementoQrcode as ItemPedidoComplementoLocal;
 use App\Models\PedidoQrCodeCliente;
 
 class PedidoQrCodeController extends Controller
@@ -129,10 +129,11 @@ class PedidoQrCodeController extends Controller
 				->first();
 				if($p == null){
 					$result = Pedido::create([
-						'comanda' => '',
+						'comanda' => 'QR-'.$id,
 						'mesa_id' => $id,
 						'status' => false,
-						'observacao' => '',
+						'observacao' => '[QR]',
+						'origem' => 'qrcode',
 						'desativado' => false,
 						'rua' => '',
 						'numero' => '',

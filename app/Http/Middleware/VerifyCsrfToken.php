@@ -15,6 +15,8 @@ class VerifyCsrfToken extends Middleware
         'frenteCaixa/qz/sign',
         'frenteCaixa/qz/gerarCertificado',
         'qz/*',
+        'qz/sign',
+        'atendimento/qz/sign',
         // App Garcom (com e sem barra inicial)
         'garcom/api',
         'garcom/api/*',

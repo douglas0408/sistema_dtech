@@ -380,4 +380,54 @@ class ClienteController extends Controller
     }
 
 
+
+    public function consultaCnpj(Request $request){
+        $cnpj = preg_replace('/\D/', '', (string)$request->cnpj);
+        if(strlen($cnpj) != 14){
+            return response()->json(['ok'=>false,'msg'=>'CNPJ inválido'], 422);
+        }
+        $urls = [
+            'https://brasilapi.com.br/api/cnpj/v1/'.$cnpj,
+            'https://www.receitaws.com.br/v1/cnpj/'.$cnpj,
+        ];
+        $ctx = stream_context_create(['http'=>['timeout'=>12,'header'=>"Accept: application/json\r\nUser-Agent: DTechSistema/1.0\r\n"],'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
+        foreach($urls as $url){
+            try{
+                $raw = @file_get_contents($url, false, $ctx);
+                if(!$raw) continue;
+                $j = json_decode($raw, true);
+                if(!is_array($j)) continue;
+                if(isset($j['status']) && strtoupper($j['status']) === 'ERROR') continue;
+                $tipo = trim((string)($j['descricao_tipo_de_logradouro'] ?? ($j['tipo_logradouro'] ?? '')));
+                $log = trim((string)($j['logradouro'] ?? ''));
+                if($tipo !== '' && $log !== '' && stripos($log, $tipo) !== 0){
+                    $log = $tipo.' '.$log;
+                }
+                $compl = trim((string)($j['complemento'] ?? ''));
+                if($compl !== ''){
+                    $log = trim($log.' - '.$compl);
+                }
+                $dados = [
+                    'razao' => $j['razao_social'] ?? ($j['nome'] ?? ''),
+                    'fantasia' => $j['nome_fantasia'] ?? ($j['fantasia'] ?? ($j['razao_social'] ?? ($j['nome'] ?? ''))),
+                    'logradouro' => $log,
+                    'rua' => $log,
+                    'numero' => $j['numero'] ?? '',
+                    'bairro' => $j['bairro'] ?? '',
+                    'cep' => preg_replace('/\D/', '', (string)($j['cep'] ?? '')),
+                    'municipio' => $j['municipio'] ?? '',
+                    'uf' => $j['uf'] ?? '',
+                    'complemento' => $compl,
+                    'email' => $j['email'] ?? '',
+                    'telefone' => $j['ddd_telefone_1'] ?? ($j['telefone'] ?? ''),
+                    'ie' => $j['inscricao_estadual'] ?? '',
+                ];
+                if($dados['razao'] !== '' || $dados['logradouro'] !== ''){
+                    return response()->json(['ok'=>true,'dados'=>$dados]);
+                }
+            }catch(\Throwable $e){}
+        }
+        return response()->json(['ok'=>false,'msg'=>'CNPJ não encontrado'], 404);
+    }
+
 }

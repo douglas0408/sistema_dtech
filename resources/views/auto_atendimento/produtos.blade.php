@@ -1,67 +1,34 @@
 @extends('auto_atendimento.default')
 @section('content')
-
-<div class="clearfix"></div>
-
-
-<div class="main-banner-2">
-
-</div>
-
-<section class="portfolio py-5">
-	<div class="container py-xl-5 py-lg-3">
-		<div class="title-section text-center mb-md-5 mb-4">
-			<h3 class="w3ls-title mb-3"><span>Produtos Categoria {{$categoria->nome}}</span></h3>
-			<p class="titile-para-text mx-auto">{{$categoria->descricao}}</p>
-		</div>
-		<?php $ativo = false; ?>
-
-		<div class="row mt-4">
-
-			@foreach($produtos as $p)
-			@if($p->auto_atendimento)
-			<div @if(!$p->itemPedido()) style="opacity: 0.5" @endif class="col-md-4">
-				<div class="gallery-demo">
-					<a @if($p->itemPedido()) 
-						href="/atendimento/adicionais/{{$p->id}}"
-						@else
-						href="#!"
-						@endif>
-						@if(count($p->galeria) > 0)
-						<img loading="lazy" src="/imagens_produtos/{{$p->galeria[0]->path}}" 
-						alt="" style="height: 300px; width: 100%; object-fit: cover;" class="img-fluid" />
-						@else
-<div class="delivery-no-photo" style="height:300px;">
-							<span class="delivery-no-photo-icon"><i class="fa fa-image"></i></span>
-							<span class="delivery-no-photo-text">PRODUTO SEM FOTO</span>
-						</div>
-						@endif
-
-						<?php $ativo = true; ?>
-						<h4 class="p-mask">{{$p->produto->nome}} - <span>R${{$p->valor}}</span></h4>
-						@if(!$p->itemPedido())
-						<p style="color: red; margin-left: 10px;">Limite diário de vendas atingido</p>
-						@endif
-					</a>
-				</div>
-			</div>
-			@endif
-			@endforeach
-
-
-		</div>
-		@if(!$ativo)
-		<div class="title-section text-center mb-md-5 mb-4">
-			<h4 class="w3ls-title mb-3 "><span>Esta categoria ainda não possui produtos :(</span></h4>
-
-			<a href="/atendimento" class="btn btn-warning">
-				Voltar <span class="fa fa-reply mr-2"></span>
-			</a>
-		</div>
-		@endif
-
+<div class="aa-main">
+	<div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 18px">
+		<a href="/atendimento" class="aa-btn aa-btn-ghost" style="margin:0"><i class="fa fa-th-large"></i> Categorias</a>
+		<h2 style="margin:0;font-weight:800;font-size:1.45rem;text-align:center">{{ $categoria->nome ?? 'Produtos' }}</h2>
 	</div>
-</section>
-
-@endsection	
-
+	<div class="aa-grid aa-grid-3">
+		@foreach($produtos as $p)
+			@php
+				$pd = $p->produto ?? null;
+				$nome = $pd->nome ?? ($p->nome ?? 'Produto');
+				$valor = $p->valor ?? ($pd->valor_venda ?? 0);
+				$imgPath = '';
+				if(isset($p->galeria) && count($p->galeria) > 0){
+					$imgPath = $p->galeria[0]->path ?? '';
+				}
+			@endphp
+			<a class="aa-prod" href="/atendimento/adicionais/{{ $p->id }}">
+				<div class="img-wrap">
+					@if($imgPath)
+						<img src="/imagens_produtos/{{ $imgPath }}" alt="{{ $nome }}"
+							onerror="this.onerror=null;this.src='/imagens/sem-imagem.png';">
+					@else
+						<img src="/imagens/sem-imagem.png" alt="">
+					@endif
+				</div>
+				<span>{{ $nome }}</span>
+				<div class="price">R$ {{ number_format((float)$valor, 2, ',', '.') }}</div>
+			</a>
+		@endforeach
+	</div>
+</div>
+@endsection

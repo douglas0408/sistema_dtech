@@ -1,0 +1,15 @@
+#modal1 .modal-dialog{max-width:420px}
+#modal1 .modal-content{border:0;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(27,29,41,.18)}
+#modal1 .modal-header{background:#1B1D29;color:#fff;border:0;padding:16px 18px}
+#modal1 .modal-title{font-weight:800;font-size:18px}
+#modal1 .modal-header .close{color:#fff;opacity:.8}
+#modal1 .modal-body{padding:18px}
+#modal1 .abv-lab{font-size:11px;font-weight:800;color:#7E8299;text-transform:uppercase;margin-bottom:6px}
+#modal1 #valor{height:52px;font-size:22px;font-weight:800;border:1.5px solid #E4E8F0;border-radius:12px;text-align:right;padding:0 14px}
+#modal1 #valor:focus{border-color:#3699FF;box-shadow:0 0 0 3px rgba(54,153,255,.15)}
+#modal1 .abv-preview{margin-top:10px;background:#F8F9FC;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+#modal1 .abv-preview span{font-size:12px;font-weight:700;color:#7E8299}
+#modal1 .abv-preview strong{font-size:20px;font-weight:800;color:#0BB783}
+#modal1 .abv-help{margin-top:8px;font-size:12px;color:#7E8299;font-weight:600}
+#modal1 .modal-footer{border:0;padding:0 18px 18px;gap:8px}
+#modal1 .modal-footer .btn{border-radius:12px;font-weight:800;min-height:42px}

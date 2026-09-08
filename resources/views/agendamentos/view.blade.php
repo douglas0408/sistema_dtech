@@ -37,6 +37,16 @@
 				Serviços executados
 			</a>
 
+			<a href="/agendamentos/config" class="btn btn-warning">
+				<i class="la la-cog"></i>
+				Configurações
+			</a>
+
+			<a href="/agendar" target="_blank" class="btn btn-dark">
+				<i class="la la-globe"></i>
+				Site /agendar
+			</a>
+
 			<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
 
 

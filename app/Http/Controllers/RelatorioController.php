@@ -114,14 +114,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio_venda.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio_venda.pdf");
 	}
 
 	public function filtroCompras(Request $request){
@@ -164,14 +157,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de compras.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de compras.pdf");
 	}
 
 	public function filtroVendaProdutos(Request $request){
@@ -241,14 +227,7 @@ class RelatorioController extends Controller
 
 		// return $p;	
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de produtos.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de produtos.pdf");
 	}
 
 
@@ -295,14 +274,7 @@ class RelatorioController extends Controller
 
 
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de compras.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de compras.pdf");
 	}
 
 	public function filtroEstoqueMinimo(Request $request){
@@ -361,14 +333,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de estoque minimo.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de estoque minimo.pdf");
 	}
 
 	public function filtroVendaDiaria(Request $request){
@@ -442,14 +407,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de vendas.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de vendas.pdf");
 	}
 
 	private function uneArrayVendas($vendas, $vendasCaixa){
@@ -703,15 +661,7 @@ class RelatorioController extends Controller
 
 			// return $p;
 
-			$domPdf = new Dompdf(["enable_remote" => true]);
-			$domPdf->loadHtml($p);
-
-			$pdf = ob_get_clean();
-
-			$domPdf->setPaper("A4");
-			$domPdf->set_paper('letter', 'landscape');
-			$domPdf->render();
-			$domPdf->stream("relatorio de lucro detalhado.pdf");
+			return $this->emitirRelatorio($request, $p, "relatorio de lucro detalhado.pdf");
 
 
 
@@ -816,14 +766,7 @@ class RelatorioController extends Controller
 
 			// return $p;
 
-			$domPdf = new Dompdf(["enable_remote" => true]);
-			$domPdf->loadHtml($p);
-
-			$pdf = ob_get_clean();
-
-			$domPdf->setPaper("A4");
-			$domPdf->render();
-			$domPdf->stream("relatorio de lucro.pdf");
+			return $this->emitirRelatorio($request, $p, "relatorio de lucro.pdf");
 		}
 	}
 
@@ -901,14 +844,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de estoque minimo.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de estoque minimo.pdf");
 	}
 
 	public function estoqueProduto(Request $request){
@@ -937,14 +873,7 @@ class RelatorioController extends Controller
 
 		// return $p;
 
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de estoque.pdf");
+		return $this->emitirRelatorio($request, $p, "relatorio de estoque.pdf");
 	}
 
 	public function relatorioAtendimento(Request $request){
@@ -983,6 +912,183 @@ class RelatorioController extends Controller
 		->with('title', 'Relatório de atendimento')
 		->with('itens', $itens);
 
-		return $p;
+		return $this->emitirRelatorio($request, $p, 'relatorio_atendimento.pdf');
+	}
+
+	private function nomeData($d){
+		$d = trim((string)$d);
+		if($d === '') return '';
+		$d = str_replace('/', '-', $d);
+		$ts = strtotime($d);
+		return $ts ? date('Y-m-d', $ts) : preg_replace('/[^0-9\-]/', '', $d);
+	}
+
+	protected function emitirRelatorio(Request $request, $html, $arquivo = 'relatorio.pdf'){
+		if(is_object($html) && method_exists($html, 'render')){
+			$html = $html->render();
+		}
+		$html = (string)$html;
+		if(stripos($html, '<body') !== false){
+			$html = preg_replace('/^.*<body[^>]*>/is', '', $html);
+			$html = preg_replace('/<\/body>.*$/is', '', $html);
+		}
+		$html = preg_replace('/<link[^>]*>/i', '', $html);
+		$html = preg_replace('/<!DOCTYPE[^>]*>/i', '', $html);
+		$saida = strtolower(trim((string)$request->input('saida', 'a4')));
+		if($saida === '') $saida = 'a4';
+		$d1 = $this->nomeData($request->input('data_inicial'));
+		$d2 = $this->nomeData($request->input('data_final'));
+		$base = pathinfo($arquivo, PATHINFO_FILENAME);
+		$base = preg_replace('/[^A-Za-z0-9_\- ]+/', '', str_replace(['.pdf'], '', $base));
+		$base = trim($base) !== '' ? $base : 'Relatorio';
+		$periodo = $d1;
+		if($d2 && $d2 !== $d1) $periodo .= '_a_'.$d2;
+		if($periodo === '') $periodo = date('Y-m-d');
+		$nomePdf = $base.'_'.$periodo.'.pdf';
+		if($saida === 'pdf'){
+			$domPdf = new Dompdf(["enable_remote" => true]);
+			$domPdf->loadHtml($html);
+			$domPdf->setPaper("A4");
+			$domPdf->render();
+			return $domPdf->stream($nomePdf, ['Attachment' => true]);
+		}
+		$titulo = ucwords(str_replace(['_', '-'], ' ', $base));
+		if($d1 || $d2){
+			$titulo .= ' — '.($d1 ?: '').(($d2 && $d2 !== $d1) ? ' a '.$d2 : '');
+		}
+		$qzConfig = null;
+		try{
+			$uid = function_exists('get_id_user') ? get_id_user() : 0;
+			if(class_exists('\App\Models\ConfigCaixa')){
+				$qzConfig = \App\Models\ConfigCaixa::where('usuario_id', $uid)->first();
+			}
+		}catch(\Throwable $e){}
+		$mm = (int)$request->input('mm', $qzConfig ? (int)($qzConfig->impressora_modelo ?? 80) : 80);
+		if($mm < 50) $mm = 58;
+		$cols = $mm >= 70 ? 48 : 32;
+		if($saida === 'qzraw'){
+			$body = $this->relatorioEscPos($html, $titulo, $cols);
+			return response($body)->header('Content-Type', 'text/plain; charset=ISO-8859-1');
+		}
+		return view('relatorios/saida_a4')
+			->with('html', $html)
+			->with('titulo', $titulo)
+			->with('title', $titulo)
+			->with('qzImpressora', $qzConfig ? ($qzConfig->impressora_nome ?? '') : '')
+			->with('qzPapel', $qzConfig ? (int)($qzConfig->impressora_modelo ?? 80) : 80);
+	}
+
+	private function relatorioEscPos($html, $titulo, $cols){
+		$cols = (int)$cols;
+		if($cols < 24) $cols = 32;
+		$html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', (string)$html);
+		$html = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html);
+		$html = preg_replace('/<canvas\b[^>]*>.*?<\/canvas>/is', '', $html);
+		$linhas = [];
+		$tit = $this->relAscii($titulo ?: 'RELATORIO');
+		$linhas[] = $this->relCenter($tit, $cols);
+		if(preg_match('/<h4[^>]*>(.*?)<\/h4>/is', $html, $hm)){
+			$linhas[] = $this->relAscii(html_entity_decode(strip_tags($hm[1]), ENT_QUOTES, 'UTF-8'));
+		}
+		$linhas[] = str_repeat('-', $cols);
+		$totalGeral = 0;
+		$qtdLinhas = 0;
+		if(preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', $html, $rows)){
+			foreach($rows[1] as $rowHtml){
+				if(!preg_match_all('/<t[dh][^>]*>(.*?)<\/t[dh]>/is', $rowHtml, $cells)){
+					continue;
+				}
+				$vals = [];
+				foreach($cells[1] as $c){
+					$c = html_entity_decode(strip_tags($c), ENT_QUOTES, 'UTF-8');
+					$c = $this->relAscii($c);
+					$c = trim(preg_replace('/\s+/', ' ', $c));
+					if($c !== '') $vals[] = $c;
+				}
+				if(!$vals) continue;
+				if(!(count($vals) === 1 && in_array($vals[0], ['DATA','TOTAL','QTD','STATUS'], true))){
+					$ultimo = preg_replace('/[^0-9,.\-]/', '', end($vals));
+					$ultimo = str_replace('.', '', $ultimo);
+					$ultimo = str_replace(',', '.', $ultimo);
+					if(is_numeric($ultimo)){
+						$totalGeral += (float)$ultimo;
+						$qtdLinhas++;
+					}
+				}
+				$linhas[] = $this->relCols($vals, $cols);
+			}
+		}
+		$linhas[] = str_repeat('-', $cols);
+		if($qtdLinhas > 0){
+			$linhas[] = $this->relCols(['TOTAL GERAL', number_format($totalGeral, 2, ',', '.')], $cols);
+			$linhas[] = $this->relCols(['ITENS', (string)$qtdLinhas], $cols);
+		}
+		$linhas[] = $this->relCenter('FIM DO RELATORIO', $cols);
+		$ESC = "\x1B";
+		$GS = "\x1D";
+		$out = $ESC.'@';
+		$out .= $ESC."a\x00";
+		$out .= $ESC."!\x00";
+		$out .= implode("\n", $linhas);
+		$out .= "\n\n\n";
+		$out .= $GS.'V'.chr(65).chr(6);
+		return $out;
+	}
+
+	private function relAscii($s){
+		$s = (string)$s;
+		$map = [
+			'Á'=>'A','À'=>'A','Ã'=>'A','Â'=>'A','Ä'=>'A',
+			'É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E',
+			'Í'=>'I','Ì'=>'I','Î'=>'I','Ï'=>'I',
+			'Ó'=>'O','Ò'=>'O','Õ'=>'O','Ô'=>'O','Ö'=>'O',
+			'Ú'=>'U','Ù'=>'U','Û'=>'U','Ü'=>'U',
+			'Ç'=>'C','Ñ'=>'N',
+			'á'=>'A','à'=>'A','ã'=>'A','â'=>'A','ä'=>'A',
+			'é'=>'E','è'=>'E','ê'=>'E','ë'=>'E',
+			'í'=>'I','ì'=>'I','î'=>'I','ï'=>'I',
+			'ó'=>'O','ò'=>'O','õ'=>'O','ô'=>'O','ö'=>'O',
+			'ú'=>'U','ù'=>'U','û'=>'U','ü'=>'U',
+			'ç'=>'C','ñ'=>'N','º'=>'O','ª'=>'A',
+		];
+		$s = strtr($s, $map);
+		$s = strtoupper($s);
+		$s = preg_replace('/[^\x20-\x7E\n\-]/', '', $s);
+		return trim($s);
+	}
+
+	private function relCenter($s, $cols){
+		$s = trim($s);
+		if(strlen($s) >= $cols) return substr($s, 0, $cols);
+		$pad = (int)floor(($cols - strlen($s)) / 2);
+		return str_repeat(' ', $pad).$s;
+	}
+
+	private function relWrap($s, $cols){
+		$s = trim($s);
+		if($s === '') return [];
+		$out = [];
+		while(strlen($s) > $cols){
+			$out[] = substr($s, 0, $cols);
+			$s = ltrim(substr($s, $cols));
+		}
+		if($s !== '') $out[] = $s;
+		return $out;
+	}
+
+	private function relCols($vals, $cols){
+		$n = count($vals);
+		if($n === 1){
+			return implode("\n", $this->relWrap($vals[0], $cols));
+		}
+		$right = array_pop($vals);
+		$left = implode(' ', $vals);
+		$rw = 12;
+		if($rw > $cols - 10) $rw = (int)floor($cols * 0.35);
+		$lw = $cols - $rw - 1;
+		if($lw < 8) $lw = (int)floor($cols * 0.6);
+		$left = strlen($left) > $lw ? substr($left, 0, $lw) : str_pad($left, $lw, ' ');
+		$right = strlen($right) > $rw ? substr($right, 0, $rw) : str_pad($right, $rw, ' ', STR_PAD_LEFT);
+		return $left.' '.$right;
 	}
 }

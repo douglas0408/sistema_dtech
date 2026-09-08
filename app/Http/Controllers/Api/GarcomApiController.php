@@ -530,14 +530,25 @@ class GarcomApiController extends Controller
             ->leftJoin('mesas as m', 'm.id', '=', 'pe.mesa_id')
             ->where('pe.id', $pedidoId)
             ->first(['pe.*', 'm.nome as mesa_nome']);
-        $itens = DB::table('item_pedidos as i')
-            ->leftJoin('produtos as pr', 'pr.id', '=', 'i.produto_id')
-            ->where('i.pedido_id', $pedidoId)
-            ->orderBy('i.id')
-            ->get([
-                'i.id', 'i.produto_id', 'i.quantidade', 'i.valor', 'i.observacao', 'i.status',
-                'i.lote_token', 'pr.nome as produto_nome'
-            ]);
+        try {
+            $itens = DB::table('item_pedidos as i')
+                ->leftJoin('produtos as pr', 'pr.id', '=', 'i.produto_id')
+                ->where('i.pedido_id', $pedidoId)
+                ->orderBy('i.id')
+                ->get([
+                    'i.id', 'i.produto_id', 'i.quantidade', 'i.valor', 'i.observacao', 'i.status',
+                    'i.lote_token', 'i.created_at', 'pr.nome as produto_nome', 'pr.tela_id'
+                ]);
+        } catch (\Throwable $e) {
+            $itens = DB::table('item_pedidos as i')
+                ->leftJoin('produtos as pr', 'pr.id', '=', 'i.produto_id')
+                ->where('i.pedido_id', $pedidoId)
+                ->orderBy('i.id')
+                ->get([
+                    'i.id', 'i.produto_id', 'i.quantidade', 'i.valor', 'i.observacao', 'i.status',
+                    'i.lote_token', 'pr.nome as produto_nome'
+                ]);
+        }
         $list = [];
         $total = 0;
         foreach ($itens as $it) {
@@ -552,6 +563,9 @@ class GarcomApiController extends Controller
                 'subtotal' => round($sub, 2),
                 'observacao' => $it->observacao ?? '',
                 'enviado' => !empty($it->lote_token),
+                'created_at' => isset($it->created_at) ? $it->created_at : null,
+                'enviado_cozinha_at' => isset($it->enviado_cozinha_at) ? $it->enviado_cozinha_at : null,
+                'tela_id' => $it->tela_id ?? null,
             ];
         }
         return [
@@ -636,14 +650,150 @@ class GarcomApiController extends Controller
 
         $item = DB::table('item_pedidos')->where('id', $id)->first();
         if (!$item) return response()->json(['ok' => false, 'erro' => 'Item nao encontrado'], 404);
-        // so remove se ainda nao enviado
-        if (!empty($item->lote_token)) {
-            return response()->json(['ok' => false, 'erro' => 'Item ja enviado para producao'], 422);
+
+        $pedidoId = (int) $item->pedido_id;
+        $enviado = !empty($item->lote_token);
+
+        // minutos permitidos para cancelar (app envia; padrao 5)
+        $minutos = (int) $request->input('minutos_cancelamento', $request->input('minutos', 5));
+        if ($minutos < 0) $minutos = 0;
+        if ($minutos > 240) $minutos = 240;
+
+        // referencia de tempo: envio para producao se houver, senao criacao do item
+        $ref = null;
+        try {
+            if (!empty($item->enviado_cozinha_at)) {
+                $ref = Carbon::parse($item->enviado_cozinha_at);
+            } elseif (!empty($item->created_at)) {
+                $ref = Carbon::parse($item->created_at);
+            }
+        } catch (\Throwable $e) {
+            $ref = null;
         }
-        $pedidoId = $item->pedido_id;
+
+        $dentroPrazo = true;
+        $minutosDecorridos = 0;
+        if ($ref) {
+            $minutosDecorridos = (int) $ref->diffInMinutes(Carbon::now());
+            $dentroPrazo = ($minutosDecorridos <= $minutos);
+        }
+
+        // Se ja foi para producao e passou o prazo: bloqueia
+        if ($enviado && !$dentroPrazo) {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'Prazo de cancelamento expirado (' . $minutosDecorridos . ' min). Limite: ' . $minutos . ' min.',
+            ], 422);
+        }
+
+        // Se enviado e ainda no prazo: gera impressao de CANCELAMENTO para producao
+        $jobId = null;
+        $imprimiuCancel = false;
+        if ($enviado && $dentroPrazo) {
+            try {
+                $grupos = $this->agruparItensPorTela($pedidoId, [(int) $id]);
+                foreach ($grupos as $g) {
+                    $esc = $this->escposCancelamento($pedidoId, [(int) $id], $g['nome']);
+                    if ($esc !== '') {
+                        $jobId = $this->enfileirarImpressao($pedidoId, [(int) $id], $esc, 'CANCEL-' . $g['nome']);
+                        $imprimiuCancel = true;
+                    }
+                }
+                if (!$imprimiuCancel) {
+                    $esc = $this->escposCancelamento($pedidoId, [(int) $id], 'PRODUCAO');
+                    if ($esc !== '') {
+                        $jobId = $this->enfileirarImpressao($pedidoId, [(int) $id], $esc, 'CANCEL-PRODUCAO');
+                        $imprimiuCancel = true;
+                    }
+                }
+            } catch (\Throwable $e) {
+                // segue removendo mesmo se impressao falhar
+            }
+        }
+
         DB::table('item_pedidos')->where('id', $id)->delete();
-        return response()->json(['ok' => true, 'comanda' => $this->detalheArray($pedidoId)]);
+
+        return response()->json([
+            'ok' => true,
+            'cancelou_producao' => $enviado,
+            'impressao_cancelamento' => $imprimiuCancel,
+            'job_id' => $jobId,
+            'comanda' => $this->detalheArray($pedidoId),
+            'mensagem' => $enviado
+                ? ($imprimiuCancel
+                    ? 'Item cancelado e impressao de cancelamento enviada a producao.'
+                    : 'Item cancelado (impressao de cancelamento nao enfileirada).')
+                : 'Item removido da comanda.',
+        ]);
     }
+
+    /**
+     * ESC/POS de cancelamento de item (producao).
+     */
+    protected function escposCancelamento($pedidoId, array $itemIds = [], $ambienteForcado = null)
+    {
+        $pedido = DB::table('pedidos')->where('id', $pedidoId)->first();
+        if (!$pedido) return '';
+
+        $q = DB::table('item_pedidos as i')
+            ->leftJoin('produtos as p', 'p.id', '=', 'i.produto_id')
+            ->where('i.pedido_id', $pedidoId);
+        if (count($itemIds)) {
+            $q->whereIn('i.id', $itemIds);
+        }
+        $itens = $q->get(['i.id', 'i.quantidade', 'i.observacao', 'p.nome as produto_nome', 'p.tela_id']);
+        if ($itens->count() === 0) return '';
+
+        $mesa = '';
+        if (!empty($pedido->mesa_id)) {
+            try {
+                $mesa = DB::table('mesas')->where('id', $pedido->mesa_id)->value('nome') ?: '';
+            } catch (\Throwable $e) {}
+        }
+
+        $ambiente = 'PRODUCAO';
+        if ($ambienteForcado) {
+            $ambiente = strtoupper(preg_replace('/^CANCEL-/', '', (string) $ambienteForcado));
+        } else {
+            foreach ($itens as $it) {
+                if (!empty($it->tela_id)) {
+                    $n = $this->nomeTelaProducao((int) $it->tela_id);
+                    if ($n) { $ambiente = strtoupper($n); break; }
+                }
+            }
+        }
+
+        $ESC = "\x1B";
+        $GS = "\x1D";
+        $out = $ESC . '@';
+        $out .= $ESC . 'a' . chr(1);
+        $out .= $ESC . '!' . chr(0x18);
+        $out .= $this->escposTxt('*** CANCELAMENTO ***') . "\n";
+        $out .= $ESC . '!' . chr(0);
+        $out .= $this->escposTxt($ambiente) . "\n";
+        $out .= $this->escposTxt('COMANDA ' . ($pedido->comanda ?? $pedidoId)) . "\n";
+        if ($mesa) $out .= $this->escposTxt('MESA: ' . $mesa) . "\n";
+        $out .= $this->escposTxt(date('d/m/Y H:i')) . "\n";
+        $out .= str_repeat('-', 32) . "\n";
+        $out .= $ESC . 'a' . chr(0);
+        foreach ($itens as $it) {
+            $qtd = number_format((float) $it->quantidade, 0, ',', '.');
+            if ((float)$it->quantidade != (int)$it->quantidade) {
+                $qtd = number_format((float) $it->quantidade, 2, ',', '.');
+            }
+            $nome = strtoupper((string) ($it->produto_nome ?: 'ITEM'));
+            $out .= $this->escposTxt('CANCELAR: ' . $qtd . 'x ' . $nome) . "\n";
+            if (!empty($it->observacao)) {
+                $out .= $this->escposTxt('  * ' . $it->observacao) . "\n";
+            }
+        }
+        $out .= str_repeat('-', 32) . "\n";
+        $out .= $ESC . 'a' . chr(1);
+        $out .= $this->escposTxt('NAO PRODUZIR ESTE ITEM') . "\n\n\n";
+        $out .= $GS . 'V' . chr(0);
+        return $out;
+    }
+
 
     /**
      * Envia itens novos (sem lote_token) para producao.
@@ -1686,9 +1836,20 @@ public function config(Request $request)
             try { $cfg = DB::table('delivery_config')->first(); } catch (\Throwable $e2) {}
         }
         $modo = $cfg->modo_controle_pedido ?? 'tela';
+        $minCancel = 5;
+        try {
+            if ($cfg && isset($cfg->minutos_cancelamento_item) && (int)$cfg->minutos_cancelamento_item > 0) {
+                $minCancel = (int) $cfg->minutos_cancelamento_item;
+            }
+        } catch (\Throwable $e) {}
+        $envMin = getenv('GARCOM_MINUTOS_CANCELAMENTO');
+        if ($envMin !== false && $envMin !== '' && (int)$envMin >= 0) {
+            $minCancel = (int) $envMin;
+        }
         return response()->json([
             'ok' => true,
             'modo_controle_pedido' => $modo,
+            'minutos_cancelamento_item' => $minCancel,
         ]);
     }
 }

@@ -96,9 +96,21 @@ class FrontBoxController extends Controller
                         $c->totalEmAberto = $soma->total;
                     }
                 }
-                $orcamentos = Orcamento::
-                where('estado', 'NOVO')
-                ->get();
+                $orcamentoAtivo = false;
+                try {
+                    $v = getenv('ORCAMENTO');
+                    $orcamentoAtivo = ($v == 1 || $v === '1' || strtolower((string)$v) === 'true');
+                    if (!$orcamentoAtivo && function_exists('env')) {
+                        $ev = env('ORCAMENTO', 0);
+                        $orcamentoAtivo = ($ev == 1 || $ev === '1' || $ev === true);
+                    }
+                } catch (\Throwable $e) {}
+                $orcamentos = null;
+                if ($orcamentoAtivo) {
+                    $orcamentos = Orcamento::
+                    where('estado', 'NOVO')
+                    ->get();
+                }
 
 
                 $formasPagamento = \App\Models\FormaPagamentoCaixa::listarAtivas(get_id_user());
@@ -149,6 +161,7 @@ class FrontBoxController extends Controller
                 ->with('mesas', $mesas)
                 ->with('pedido', $pedido)
                 ->with('orcamentos', $orcamentos)
+                ->with('orcamentoAtivo', $orcamentoAtivo)
                 ->with('certificado', $certificado)
                 ->with('listaPreco', ListaPreco::all())
                 ->with('disableFooter', true)
@@ -253,10 +266,12 @@ class FrontBoxController extends Controller
 
 
         $somaTiposPagamento = $this->somaTiposPagamento($vendas);
+        $cfgCaixa = ConfigCaixa::where('usuario_id', get_id_user())->first();
         return view('frontBox/list')
         ->with('vendas', $vendas)
         ->with('frenteCaixa', true)
         ->with('somaTiposPagamento', $somaTiposPagamento)
+        ->with('cfgCaixa', $cfgCaixa)
         ->with('info', "Lista de vendas de Hoje: " . date("d/m/Y") )
         ->with('title', 'Lista de Vendas na Frente de Caixa');
     }
@@ -308,14 +323,15 @@ class FrontBoxController extends Controller
 
         $somaTiposPagamento = $this->somaTiposPagamento($vendas);
 
+        $cfgCaixa = ConfigCaixa::where('usuario_id', get_id_user())->first();
         return view('frontBox/list')
         ->with('vendas', $vendas)
         ->with('dataInicial', $dataInicial)
         ->with('somaTiposPagamento', $somaTiposPagamento)
+        ->with('cfgCaixa', $cfgCaixa)
         ->with('info', "Lista de vendas período: $dataInicial até $dataFinal")
         ->with('dataFinal', $dataFinal)
         ->with('frenteCaixa', true)
-        ->with('info', "Lista das ultimas 20 vendas")
         ->with('title', 'Filtro de Vendas na Frente de Caixa');
     }
 
@@ -909,6 +925,63 @@ class FrontBoxController extends Controller
 
         session()->flash('mensagem_sucesso', 'Certificado gerado! Baixe e importe no QZ Tray.');
         return redirect()->back();
+    }
+
+
+
+    /** Detalhes da venda (itens) para modal da lista */
+    public function detalheVenda($id){
+        $venda = VendaCaixa::with(['itens.produto', 'cliente', 'usuario'])->find($id);
+        if(!$venda){
+            return response()->json(['ok' => false, 'msg' => 'Venda não encontrada.'], 404);
+        }
+
+        $itens = [];
+        foreach($venda->itens as $it){
+            $nome = '';
+            try {
+                $nome = $it->produto->nome ?? ($it->produto->produto->nome ?? 'Item');
+            } catch (\Throwable $e) {
+                $nome = 'Item #'.$it->produto_id;
+            }
+            $itens[] = [
+                'produto' => $nome,
+                'quantidade' => (float)$it->quantidade,
+                'valor' => (float)$it->valor,
+                'subtotal' => (float)$it->quantidade * (float)$it->valor,
+                'observacao' => $it->observacao ?? '',
+            ];
+        }
+
+        $clienteNome = 'Consumidor';
+        try {
+            if($venda->cliente){
+                $clienteNome = $venda->cliente->razao_social ?? ($venda->cliente->nome ?? 'Consumidor');
+            } elseif(!empty($venda->nome)){
+                $clienteNome = $venda->nome;
+            }
+        } catch (\Throwable $e) {}
+
+        $usuarioNome = '';
+        try { $usuarioNome = $venda->usuario->nome ?? ''; } catch (\Throwable $e) {}
+
+        return response()->json([
+            'ok' => true,
+            'id' => $venda->id,
+            'cliente' => $clienteNome,
+            'data' => $venda->created_at ? date('d/m/Y H:i:s', strtotime($venda->created_at)) : '',
+            'forma_pagamento' => $venda->forma_pagamento ?? '',
+            'tipo_pagamento' => $venda->tipo_pagamento ?? '',
+            'tipo_pagamento_label' => VendaCaixa::getTipoPagamento($venda->tipo_pagamento ?? '') ?: ($venda->forma_pagamento ?? ''),
+            'estado' => $venda->estado ?? '',
+            'valor_total' => (float)$venda->valor_total,
+            'desconto' => (float)($venda->desconto ?? 0),
+            'acrescimo' => (float)($venda->acrescimo ?? 0),
+            'troco' => (float)($venda->troco ?? 0),
+            'observacao' => $venda->observacao ?? '',
+            'usuario' => $usuarioNome,
+            'itens' => $itens,
+        ]);
     }
 
 }

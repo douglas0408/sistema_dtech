@@ -2,213 +2,88 @@
 @section('content')
 
 <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
+<div class="container" style="max-width:720px;">
 
-	<div class="container">
-		<div class="card card-custom gutter-b example example-compact">
-			<div class="col-lg-12">
-				<!--begin::Portlet-->
-
-				<form method="post" action="/usuarios/{{{ isset($usuario) ? 'update' : 'save' }}}">
-
-					<input type="hidden" name="id" value="{{{ isset($usuario) ? $usuario->id : 0 }}}">
-					<div class="card card-custom gutter-b example example-compact">
-						<div class="card-header">
-
-							<h3 class="card-title">{{isset($usuarios) ? 'Editar' : 'Nova'}} Usuário</h3>
-						</div>
-
-					</div>
-					@csrf
-
-					<div class="row">
-						<div class="col-xl-2"></div>
-						<div class="col-xl-8">
-							<div class="kt-section kt-section--first">
-								<div class="kt-section__body">
-
-
-									<div class="row">
-										<div class="form-group validated col-sm-10 col-lg-6">
-											<label class="col-form-label">Nome</label>
-											<div class="">
-												<input id="nome" type="text" class="form-control @if($errors->has('nome')) is-invalid @endif" name="nome" value="{{{ isset($usuario) ? $usuario->nome : old('nome') }}}">
-												@if($errors->has('nome'))
-												<div class="invalid-feedback">
-													{{ $errors->first('nome') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-10 col-lg-6">
-											<label class="col-form-label">Login</label>
-											<div class="">
-												<input id="login" type="text" class="form-control @if($errors->has('login')) is-invalid @endif" name="login" value="{{{ isset($usuario) ? $usuario->login : old('login') }}}">
-												@if($errors->has('login'))
-												<div class="invalid-feedback">
-													{{ $errors->first('login') }}
-												</div>
-												@endif
-											</div>
-										</div>
-									</div>
-
-									<div class="row">
-										<div class="form-group validated col-sm-10 col-lg-6">
-											<label class="col-form-label">Senha</label>
-											<div class="">
-												<input id="senha" type="password" class="form-control @if($errors->has('senha')) is-invalid @endif" name="senha" value="{{{ isset($usuario) ? '' : old('senha') }}}">
-												@if($errors->has('senha'))
-												<div class="invalid-feedback">
-													{{ $errors->first('senha') }}
-												</div>
-												@endif
-											</div>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="col-form-label text-left col-lg-12 col-sm-12">ADM</label>
-											<div class="col-6">
-												<span class="switch switch-outline switch-primary">
-													<label>
-														<input id="adm" @if(isset($usuario->adm) && $usuario->adm) checked @endisset
-														name="adm" type="checkbox" >
-														<span></span>
-													</label>
-												</span>
-
-											</div>
-										</div>
-									</div>
-
-									<div class="row">
-
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_cliente) checked @endisset
-												id="acesso_cliente" name="acesso_cliente" />
-												<span></span>
-												Acesso Cliente
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_fornecedor) checked @endisset
-												id="acesso_fornecedor" name="acesso_fornecedor" />
-												<span></span>
-												Acesso Fornecedor
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_produto) checked @endisset
-												id="acesso_produto" name="acesso_produto" />
-												<span></span>
-												Acesso Produto
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_financeiro) checked @endisset
-												id="acesso_financeiro" name="acesso_financeiro" />
-												<span></span>
-												Acesso Financeiro
-											</label>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_caixa) checked @endisset
-												id="acesso_caixa" name="acesso_caixa" />
-												<span></span>
-												Acesso Caixa
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_estoque) checked @endisset
-												id="acesso_estoque" name="acesso_estoque" />
-												<span></span>
-												Acesso Estoque
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_compra) checked @endisset
-												id="acesso_compra" name="acesso_compra" />
-												<span></span>
-												Acesso Compra
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_fiscal) checked @endisset
-												id="acesso_fiscal" name="acesso_fiscal" />
-												<span></span>
-												Acesso Fiscal
-											</label>
-										</div>
-
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->venda_nao_fiscal) checked @endisset
-												id="venda_nao_fiscal" name="venda_nao_fiscal" />
-												<span></span>
-												Venda não fiscal
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_cte) checked @endisset
-												id="acesso_cte" name="acesso_cte" />
-												<span></span>
-												Acesso CTe
-											</label>
-										</div>
-										<div class="form-group validated col-sm-6 col-lg-3">
-											<label class="checkbox">
-												<input type="checkbox" @if(isset($usuario) && $usuario->acesso_mdfe) checked @endisset
-												id="acesso_mdfe" name="acesso_mdfe" />
-												<span></span>
-												Acesso MDFe
-											</label>
-										</div>
-
-
-									</div>
-
-								</div>
-
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="card-footer">
-
-					<div class="row">
-						<div class="col-xl-2">
-
-						</div>
-						<div class="col-lg-3 col-sm-6 col-md-4">
-							<a style="width: 100%" class="btn btn-danger" href="/usuarios">
-								<i class="la la-close"></i>
-								<span class="">Cancelar</span>
-							</a>
-						</div>
-						<div class="col-lg-3 col-sm-6 col-md-4">
-							<button style="width: 100%" type="submit" class="btn btn-success">
-								<i class="la la-check"></i>
-								<span class="">Salvar</span>
-							</button>
-						</div>
-
-					</div>
-				</div>
-			</form>
-		</div>
+	<div class="dtech-page-header" style="margin-bottom:16px;">
+		<h3 class="dtech-page-title" style="margin:0;">{{ isset($usuario) ? 'Editar usuário' : 'Novo usuário' }}</h3>
+		<span class="subtitle">Dados de acesso ao sistema</span>
 	</div>
+
+	@if(session('mensagem_erro'))
+	<div class="alert alert-danger">{{ session('mensagem_erro') }}</div>
+	@endif
+
+	<div class="card" style="border:1.5px solid #E4E8F0;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.05);">
+		<form method="post" action="{{{ isset($usuario) ? '/usuarios/update' : '/usuarios/save' }}}">
+			@csrf
+			@if(isset($usuario))
+			<input type="hidden" name="id" value="{{ $usuario->id }}">
+			@endif
+
+			<div class="card-body" style="padding:22px;">
+				<div class="form-group">
+					<label style="font-weight:700;">Nome</label>
+					<input type="text" class="form-control form-control-lg @if($errors->has('nome')) is-invalid @endif"
+						name="nome" value="{{ isset($usuario) ? $usuario->nome : old('nome') }}" required
+						style="border-radius:12px;min-height:48px;">
+					@if($errors->has('nome'))
+					<div class="invalid-feedback">{{ $errors->first('nome') }}</div>
+					@endif
+				</div>
+
+				<div class="form-group">
+					<label style="font-weight:700;">Login</label>
+					<input type="text" class="form-control form-control-lg @if($errors->has('login')) is-invalid @endif"
+						name="login" value="{{ isset($usuario) ? $usuario->login : old('login') }}" required
+						style="border-radius:12px;min-height:48px;" autocomplete="off">
+					@if($errors->has('login'))
+					<div class="invalid-feedback">{{ $errors->first('login') }}</div>
+					@endif
+				</div>
+
+				<div class="form-group">
+					<label style="font-weight:700;">Senha @if(isset($usuario))<small class="text-muted">(deixe em branco para não alterar)</small>@endif</label>
+					<input type="password" class="form-control form-control-lg @if($errors->has('senha')) is-invalid @endif"
+						name="senha" value="" {{ isset($usuario) ? '' : 'required' }}
+						style="border-radius:12px;min-height:48px;" autocomplete="new-password">
+					@if($errors->has('senha'))
+					<div class="invalid-feedback">{{ $errors->first('senha') }}</div>
+					@endif
+				</div>
+
+				<div class="form-group" style="margin-top:8px;">
+					<label style="font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer;">
+						<input type="checkbox" name="adm" value="1"
+							@if(isset($usuario->adm) && $usuario->adm) checked @endif
+							style="width:18px;height:18px;">
+						Administrador (vê todos os menus e gerencia usuários)
+					</label>
+				</div>
+
+				@if(isset($usuario))
+				<div style="background:#F8F9FC;border:1px solid #EEF1F6;border-radius:12px;padding:14px;margin-top:12px;">
+					<div style="font-weight:800;margin-bottom:6px;">Permissões de menu</div>
+					<p style="margin:0 0 10px;color:#7E8299;font-size:13px;">
+						O controle de acesso aos menus do sistema fica na tela de permissões.
+					</p>
+					<a href="/usuarios/permissoes/{{ $usuario->id }}" class="btn btn-info">
+						<i class="la la-lock"></i> Configurar permissões
+					</a>
+				</div>
+				@else
+				<div style="background:#E8FFF3;border:1px solid #C9F7F5;border-radius:12px;padding:14px;margin-top:12px;color:#0BB783;font-weight:600;font-size:13px;">
+					Após salvar, você será direcionado para escolher as permissões de menu deste usuário.
+				</div>
+				@endif
+			</div>
+
+			<div class="card-footer" style="display:flex;gap:10px;flex-wrap:wrap;padding:16px 22px;background:#FAFBFC;border-top:1px solid #EEF1F6;">
+				<a class="btn btn-secondary" href="/usuarios"><i class="la la-close"></i> Cancelar</a>
+				<button type="submit" class="btn btn-success"><i class="la la-check"></i> Salvar</button>
+			</div>
+		</form>
+	</div>
+
 </div>
-
-
-
+</div>
 @endsection

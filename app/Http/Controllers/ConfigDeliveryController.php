@@ -58,7 +58,9 @@ class ConfigDeliveryController extends Controller
                 'maximo_adicionais_pizza' => $request->maximo_adicionais_pizza,
                 'gestao_delivery_pdv' => $request->gestao_delivery_pdv ? 1 : 0,
                 'separar_cozinha_delivery' => $request->separar_cozinha_delivery ? true : false,
-                'modo_controle_pedido' => in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela'
+                'modo_controle_pedido' => in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela',
+                'texto_banner_destaque' => $request->texto_banner_destaque ?? '',
+                'texto_boas_vindas' => $request->texto_boas_vindas ?? ''
             ]);
         }else{
             $config = DeliveryConfig::first();
@@ -85,6 +87,8 @@ class ConfigDeliveryController extends Controller
             $config->separar_cozinha_delivery = $request->separar_cozinha_delivery ? true : false;
             $config->modo_controle_pedido = in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela';
             $config->gestao_delivery_pdv = $request->gestao_delivery_pdv ? 1 : 0;
+            $config->texto_banner_destaque = $request->input('texto_banner_destaque', '');
+            $config->texto_boas_vindas = $request->input('texto_boas_vindas', '');
 
             $result = $config->save();
         }

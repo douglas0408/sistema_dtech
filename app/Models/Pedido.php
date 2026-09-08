@@ -9,8 +9,51 @@ class Pedido extends Model
 	protected $fillable = [
 		'comanda', 'status', 'desativado', 'observacao', 'rua', 'numero', 'bairro_id',
 		'referencia', 'telefone', 'nome', 'mesa_id', 'referencia_cliete', 'mesa_ativa', 
-		'fechar_mesa', 'imprimir', 'finalizado_atendimeto'
+		'fechar_mesa', 'imprimir', 'finalizado_atendimeto', 'origem'
 	];
+
+
+	protected static $temOrigem = null;
+
+	public static function tabelaTemOrigem()
+	{
+		if (self::$temOrigem !== null) return self::$temOrigem;
+		try {
+			self::$temOrigem = \Schema::hasColumn((new static)->getTable(), 'origem');
+		} catch (\Throwable $e) {
+			self::$temOrigem = false;
+		}
+		return self::$temOrigem;
+	}
+
+	protected static function boot()
+	{
+		parent::boot();
+		static::addGlobalScope('origem_comanda', function ($q) {
+			if (!self::tabelaTemOrigem()) return;
+			try {
+				$path = request()->path();
+				// ver / editar / remover item precisa achar QR e Auto tambem
+				if (preg_match('#(?:^|/)(ver|desativar|deleteItem|alterarStatus|enviarProducao|saveItem|imprimirItens|imprimirPedido)/#', $path)
+					|| preg_match('#(?:^|/)(ver|desativar|deleteItem|alterarStatus)/[0-9]+$#', $path)) {
+					return;
+				}
+			} catch (\Throwable $e) {}
+			$q->where(function ($w) {
+				$w->whereNull('origem')->orWhere('origem', '')->orWhere('origem', 'comanda');
+			});
+		});
+		static::creating(function ($m) {
+			if (self::tabelaTemOrigem() && empty($m->origem)) {
+				$m->origem = 'comanda';
+			}
+		});
+	}
+
+	public function scopeTodasOrigens($q)
+	{
+		return $q->withoutGlobalScope('origem_comanda');
+	}
 
 	public function itens(){
 		return $this->hasMany('App\Models\ItemPedido', 'pedido_id', 'id');

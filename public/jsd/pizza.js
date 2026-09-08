@@ -60,7 +60,8 @@ function convertMoney(v){
 function adicionar(){
 	let tk = $('#_token').val();
 	let produto_id = $('#produto_id').val();
-	let quantidade = $('#quantidade').val();
+	let quantidade = parseFloat(String($('#quantidade').val()||'1').replace(',','.')) || 1;
+	if(quantidade < 0.001) quantidade = 1;
 	let observacao = $('#observacao').val();
 
 	$.post(path + "carrinho/add", 
@@ -112,9 +113,5 @@ function adicionar(){
 
 function sucesso(){
 	window.__NOVO_PEDIDO_FORCE = 0;
-	$('#content').css('display', 'none');
-	$('#anime').css('display', 'block');
-	setTimeout(() => {
-		location.href = path + 'carrinho';
-	}, 3000)
+	location.href = path + 'carrinho';
 }

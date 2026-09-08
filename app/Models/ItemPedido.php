@@ -11,7 +11,7 @@ class ItemPedido extends Model
     ];
 
     public function pedido(){
-        return $this->belongsTo(Pedido::class, 'pedido_id');
+        return $this->belongsTo(Pedido::class, 'pedido_id')->withoutGlobalScopes();
     }
 
     public function produto(){

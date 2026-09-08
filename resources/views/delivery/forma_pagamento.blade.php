@@ -1,6 +1,55 @@
 @extends('delivery.default')
 @section('content')
 
+<style id="wa-fp-fix">
+#anime, lottie-player { display: none !important; height: 0 !important; overflow: hidden !important; }
+.wa-fp-total{
+	text-align:center;background:#111827;color:#fff;border-radius:14px;
+	padding:14px 16px;margin:8px 8px 16px;
+}
+.wa-fp-total span{display:block;font-size:13px;font-weight:700;opacity:.85;text-transform:uppercase;}
+.wa-fp-total strong{display:block;font-size:28px;font-weight:900;margin-top:4px;}
+.ent-wrap, .pay-wrap, #content > .container, section.blog_w3ls .container {
+	max-width: 520px !important; margin-left: auto !important; margin-right: auto !important;
+	width: 100% !important; padding-left: 12px !important; padding-right: 12px !important;
+	box-sizing: border-box !important;
+}
+.ent-title{font-size:22px!important;font-weight:900!important;text-align:center!important;}
+.ent-sub{font-size:14px!important;text-align:center!important;}
+.ent-ops{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;}
+@media(min-width:480px){.ent-ops{grid-template-columns:1fr 1fr!important;}}
+.ent-op{min-height:110px!important;padding:16px!important;border-radius:16px!important;}
+.ent-op .ico{font-size:34px!important;}
+.ent-op .ttl{font-size:17px!important;font-weight:900!important;}
+#form-novo-endereco, .form-addr{
+	background:#F8FAFC;border:1.5px solid #E5E7EB;border-radius:16px;padding:14px !important;margin-top:10px;
+}
+.form-addr h4{font-size:17px!important;font-weight:900!important;text-align:center;margin:0 0 12px!important;}
+.form-addr .fg{margin-bottom:12px!important;}
+.form-addr label{font-size:13px!important;font-weight:800!important;display:block;margin-bottom:4px;}
+.form-addr input, .form-addr select, .form-addr .fr,
+#telefone, #observacao, #cupom, #troco_para{
+	min-height:48px!important;font-size:16px!important;border-radius:12px!important;width:100%!important;box-sizing:border-box!important;
+}
+.form-addr .row2{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;}
+@media(max-width:400px){.form-addr .row2{grid-template-columns:1fr!important;}}
+.addr-list{display:grid!important;grid-template-columns:1fr!important;gap:10px!important;}
+.addr-card{padding:14px!important;border-radius:14px!important;border:2px solid #E5E7EB!important;}
+.addr-card .rua{font-size:16px!important;font-weight:900!important;}
+#btn-add-endereco, .btn-salvar-end{
+	width:100%!important;min-height:50px!important;font-size:15px!important;font-weight:800!important;border-radius:12px!important;
+}
+.btn-salvar-end{background:#0BB783!important;color:#fff!important;border:0!important;}
+.pay-card{min-height:60px!important;padding:14px 16px!important;}
+.pay-card .lbl{font-size:16px!important;font-weight:900!important;}
+.btn-finalizar-modern{min-height:56px!important;font-size:18px!important;}
+#map, .map-box, #toggle-mapa, #gal2, .pop-overlay{display:none!important;}
+.form-group .col-lg-4, .form-group .col-10, .form-group .col-12, .form-group .col-8{
+	max-width:100%!important;flex:0 0 100%!important;width:100%!important;padding-left:0!important;padding-right:0!important;
+}
+</style>
+
+
 <style type="text/css">
 
 .pulsate {
@@ -61,20 +110,11 @@
 
 
 
-<div class="row" id="anime" style="display: none;">
-	<div class="col s8 offset-s2">
-		<lottie-player 
-		src="/anime/finish{{rand(1,4)}}.json" background="transparent"  speed="0.8"  style="width: 100%; height: auto;"    autoplay >
-	</lottie-player>
-</div>
-</div>
-
-
 <div class="row" id="content" style="display: block;">
-	<div class="container ">
-		<div class="title-section text-center">
-			<h3 class="w3ls-title mb-3">Total do Pedido <span>{{number_format($total, 2, ',', '.')}}</span></h3>
-
+	<div class="container">
+		<div class="wa-fp-total">
+			<span>Total do pedido</span>
+			<strong>R$ {{ number_format($total, 2, ',', '.') }}</strong>
 		</div>
 	</div>
 
@@ -120,14 +160,55 @@
 .map-box.show{display:block;}
 #map{width:100%;height:260px;border-radius:12px;background:#e9ecef;}
 .ent-hint{font-size:12px;color:#A1A5B7;font-weight:600;margin-top:4px;}
+#cep-status{font-size:12px;font-weight:700;margin-top:4px;}
+</style>
 
-#cep-status{font-size:12px;font-weight:700;margin-top:6px;min-height:18px;}
-#cep-status.cep-ok{color:#0BB783;}
-#cep-status.cep-erro{color:#F64E60;}
-#cep-status.cep-load{color:#3699FF;}
-#cep.is-cep-ok{border-color:#0BB783 !important;box-shadow:0 0 0 3px rgba(11,183,131,.15);}
-#cep.is-cep-erro{border-color:#F64E60 !important;box-shadow:0 0 0 3px rgba(246,78,96,.12);}
 
+<style id="wa-entrega-mobile">
+/* Entrega + pagamento maiores no celular */
+.ent-wrap{max-width:720px;margin:0 auto;padding:8px 10px 20px;}
+.ent-title{font-size:24px!important;font-weight:900!important;color:#111827!important;margin:8px 0 6px!important;text-align:center;}
+.ent-sub{font-size:15px!important;font-weight:600!important;color:#6b7280!important;text-align:center;margin:0 0 16px!important;}
+.ent-ops{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;margin-bottom:16px!important;}
+@media(min-width:520px){.ent-ops{grid-template-columns:1fr 1fr!important;}}
+.ent-op{
+	border:2px solid #E5E7EB!important;border-radius:16px!important;padding:18px 14px!important;
+	background:#fff!important;text-align:center!important;cursor:pointer!important;
+	min-height:120px!important;display:flex!important;flex-direction:column!important;
+	align-items:center!important;justify-content:center!important;position:relative!important;
+}
+.ent-op .ico{font-size:36px!important;line-height:1!important;margin-bottom:8px!important;}
+.ent-op .ttl{font-size:18px!important;font-weight:900!important;color:#111827!important;margin:0 0 4px!important;}
+.ent-op .desc{font-size:14px!important;font-weight:600!important;color:#6b7280!important;margin:0!important;}
+.ent-op.active,.ent-op.selected{border-color:#0BB783!important;box-shadow:0 0 0 3px rgba(11,183,131,.18)!important;background:#F0FDF9!important;}
+.ent-badge{display:none;font-size:11px;font-weight:800;color:#0BB783;margin-top:8px;}
+.ent-op.active .ent-badge,.ent-op.selected .ent-badge{display:inline-block;}
+.addr-card{
+	border:2px solid #E5E7EB!important;border-radius:14px!important;padding:14px!important;
+	min-height:72px!important;
+}
+.addr-card .rua{font-size:16px!important;font-weight:900!important;margin:0 0 4px!important;}
+.addr-card .comp,.addr-card .ref{font-size:13px!important;font-weight:600!important;color:#6b7280!important;margin:0!important;}
+.addr-card.selected,.addr-card.active{border-color:#3699FF!important;background:#F0F7FF!important;}
+.form-addr h4{font-size:18px!important;font-weight:900!important;}
+.form-addr label{font-size:13px!important;font-weight:800!important;color:#374151!important;}
+.form-addr input,.form-addr select,.form-addr .fr{
+	min-height:48px!important;font-size:16px!important;border-radius:12px!important;width:100%!important;
+}
+.btn-map-toggle,.btn-salvar-end,#btn-add-endereco{
+	min-height:48px!important;font-size:15px!important;font-weight:800!important;border-radius:12px!important;
+	width:100%!important;padding:12px 14px!important;
+}
+.btn-salvar-end{background:#0BB783!important;color:#fff!important;border:0!important;}
+#telefone,#observacao,#cupom,#troco_para{
+	min-height:48px!important;font-size:16px!important;border-radius:12px!important;
+}
+.pay-card{min-height:64px!important;padding:16px!important;}
+.pay-card .lbl{font-size:16px!important;}
+.btn-finalizar-modern{min-height:56px!important;font-size:18px!important;padding:18px!important;}
+#toggle-mapa,.map-box,#map{display:none!important;}
+.ent-panel p{font-size:15px!important;}
+label.mb-2{font-size:14px!important;font-weight:800!important;}
 </style>
 
 <section class="blog_w3ls py-4">
@@ -178,7 +259,7 @@
 				<div class="form-addr" id="form-novo-endereco" style="display:none;">
 					<h4>Cadastrar endereço</h4>
 					<div class="fg">
-						<label for="cep">CEP <span style="color:#F64E60">*</span></label>
+						<label for="cep">CEP</label>
 						<input type="text" id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9" autocomplete="postal-code">
 						<div id="cep-status"></div>
 					</div>
@@ -210,12 +291,7 @@
 						<input type="text" id="referencia" class="fr" placeholder="Apto, bloco, ponto de referência">
 					</div>
 
-					<button type="button" class="btn-map-toggle" id="toggle-mapa">📍 Ajustar no mapa (opcional)</button>
-					<div class="map-box" id="map-box">
-						<div id="map"></div>
-						<p class="ent-hint">Arraste o pino se quiser ajustar a localização.</p>
-					</div>
-
+					{{-- Mapa removido: cadastro apenas por CEP/endereço --}}
 					<input type="hidden" id="lat" value="">
 					<input type="hidden" id="lng" value="">
 

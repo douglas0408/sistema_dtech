@@ -40,8 +40,15 @@ class CarrinhoController extends Controller
 		->where('cliente_id', $clienteLog['id'])
 		->first();
 
+		$pedidoPendente = PedidoDelivery::where('cliente_id', $clienteLog['id'])
+			->where('valor_total', '>', 0)
+			->whereIn('estado', ['nv', 'ap'])
+			->orderBy('id', 'desc')
+			->first();
+
 		return view('delivery/carrinho')
 		->with('pedido', $pedido)
+		->with('pedidoPendente', $pedidoPendente)
 		->with('carrinho', true)
 		->with('config', $this->config)
 		->with('title', 'CARRINHO');
@@ -71,19 +78,6 @@ class CarrinhoController extends Controller
 
 			if($pedido == null){
 				// Ha pedido em processamento (nv com valor ja definido)?
-				$pedidoTravado = PedidoDelivery::where('estado', 'nv')
-				->where('cliente_id', $clienteLog['id'])
-				->where('valor_total', '>', 0)
-				->orderBy('id', 'desc')
-				->first();
-
-				if($pedidoTravado && !$forceNovo){
-					// Front pergunta se quer outro pedido
-					echo json_encode(false);
-					return;
-				}
-
-				// Cria novo carrinho (primeiro pedido ou cliente confirmou "Sim")
 				$pedido = PedidoDelivery::create([
 					'cliente_id' => $clienteLog['id'],
 					'valor_total' => 0,
@@ -147,17 +141,6 @@ class CarrinhoController extends Controller
 		->first();
 
 		if($pedido == null){
-			$pedidoTravado = PedidoDelivery::where('estado', 'nv')
-			->where('cliente_id', $clienteLog['id'])
-			->where('valor_total', '>', 0)
-			->orderBy('id', 'desc')
-			->first();
-
-			if($pedidoTravado && !$forceNovo){
-				echo json_encode(false);
-				return;
-			}
-
 			$pedido = PedidoDelivery::create([
 				'cliente_id' => $clienteLog['id'],
 				'valor_total' => 0,

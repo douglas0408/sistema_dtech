@@ -24,14 +24,14 @@ class ProviderController extends Controller
     }
 
     public function index(){
-        $fornecedores = Fornecedor::all();
+        $fornecedores = Fornecedor::with('cidade')->orderBy('razao_social')->get();
         return view('fornecedores/list')
         ->with('fornecedores', $fornecedores)
         ->with('title', 'Fornecedores');
     }
 
     public function new(){
-        $cidades = Cidade::all();
+        $cidades = Cidade::orderBy('nome')->get();
         $estados = Cliente::estados();
 
         return view('fornecedores/register')
@@ -53,7 +53,7 @@ class ProviderController extends Controller
         $request->merge([ 'email' => $request->email ?? '']);
         $request->merge([ 'telefone' => $request->input('telefone') ?? '']);
         $request->merge([ 'celular' => $request->input('celular') ?? '']);
-        $request->merge([ 'ie_rg' => $request->input('ibase_errmsg()') ?? '']);
+        $request->merge([ 'ie_rg' => $request->input('ie_rg') ?? '']);
 
         $result = $provider->create($request->all());
 
@@ -72,9 +72,10 @@ class ProviderController extends Controller
         $provider = new Fornecedor(); //Model
         
         $resp = $provider
+        ->with('cidade')
         ->where('id', $id)->first();  
 
-        $cidades = Cidade::all();
+        $cidades = Cidade::orderBy('nome')->get();
         $estados = Cliente::estados();
 
         return view('fornecedores/register')
@@ -124,6 +125,63 @@ class ProviderController extends Controller
         }
         
         return redirect('/fornecedores'); 
+    }
+
+
+    /**
+     * Cadastro rápido (JSON) — usado no modal da compra manual
+     */
+    public function saveAjax(Request $request)
+    {
+        try {
+            $this->_validate($request);
+
+            $cidade = $request->input('cidade');
+            if (is_string($cidade) && strpos($cidade, '-') !== false) {
+                $cidade = explode('-', $cidade)[0];
+            }
+            $cidadeId = (int) $cidade;
+            if ($cidadeId <= 0) {
+                return response()->json(['ok' => false, 'erro' => 'Selecione a cidade'], 422);
+            }
+
+            $doc = preg_replace('/\D/', '', (string) $request->input('cpf_cnpj'));
+            $docFmt = $request->input('cpf_cnpj');
+            if (strlen($doc) === 11) {
+                $docFmt = preg_replace('/(\d{3})(\d{3})(\d{3})(\d{2})/', '$1.$2.$3-$4', $doc);
+            } elseif (strlen($doc) === 14) {
+                $docFmt = preg_replace('/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/', '$1.$2.$3/$4-$5', $doc);
+            }
+
+            $forn = Fornecedor::create([
+                'razao_social' => $request->input('razao_social'),
+                'nome_fantasia' => $request->input('nome_fantasia') ?: $request->input('razao_social'),
+                'cpf_cnpj' => $docFmt,
+                'ie_rg' => $request->input('ie_rg') ?? '',
+                'rua' => $request->input('rua') ?? '',
+                'numero' => $request->input('numero') ?? 'S/N',
+                'bairro' => $request->input('bairro') ?? '',
+                'telefone' => $request->input('telefone') ?? '',
+                'celular' => $request->input('celular') ?? '',
+                'email' => $request->input('email') ?? '',
+                'cep' => $request->input('cep') ?? '',
+                'cidade_id' => $cidadeId,
+            ]);
+
+            return response()->json([
+                'ok' => true,
+                'fornecedor' => [
+                    'id' => $forn->id,
+                    'razao_social' => $forn->razao_social,
+                    'cpf_cnpj' => $forn->cpf_cnpj,
+                    'nome_fantasia' => $forn->nome_fantasia,
+                ],
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json(['ok' => false, 'erro' => 'Dados inválidos', 'errors' => $e->errors()], 422);
+        } catch (\Exception $e) {
+            return response()->json(['ok' => false, 'erro' => $e->getMessage()], 500);
+        }
     }
 
     public function find($id){

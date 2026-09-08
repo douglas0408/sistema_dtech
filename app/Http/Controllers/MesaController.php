@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use App\Models\Mesa;
 use App\Models\Pedido;
 use LaravelQRCode\Facades\QRCode;
-use Dompdf\Dompdf;
 
 class MesaController extends Controller
 {
@@ -16,7 +15,7 @@ class MesaController extends Controller
 			if(!$value){
 				return redirect("/login");
 			}else{
-				if($value['acesso_produto'] == 0){
+				if(isset($value['acesso_produto']) && $value['acesso_produto'] == 0){
 					return redirect("/sempermissao");
 				}
 			}
@@ -25,10 +24,10 @@ class MesaController extends Controller
 	}
 
 	public function index(){
-		$mesas = Mesa::all();
+		$mesas = Mesa::orderBy('nome')->get();
 		return view('mesas/list')
-		->with('mesas', $mesas)
-		->with('title', 'Mesas');
+			->with('mesas', $mesas)
+			->with('title', 'Mesas');
 	}
 
 	public function emAberto(){
@@ -42,11 +41,9 @@ class MesaController extends Controller
 			$mesas = [];
 
 			foreach($pedidos as $p){
-			// $p->mesa->pedidos;
 				$this->somaTotal($p->mesa->pedidos);
 				$p->mesa->soma = $p->mesa->somaItens();
 				array_push($mesas, $p->mesa);
-
 			}
 
 			foreach($mesas as $m){
@@ -56,7 +53,6 @@ class MesaController extends Controller
 						array_push($temp, $t);
 					}
 				}
-
 				$m->pedidosTemp = $temp;
 			}
 
@@ -77,7 +73,7 @@ class MesaController extends Controller
 
 	public function new(){
 		return view('mesas/register')
-		->with('title', 'Cadastrar Mesa');
+			->with('title', 'Cadastrar Mesa');
 	}
 
 	public function save(Request $request){
@@ -96,28 +92,28 @@ class MesaController extends Controller
 	}
 
 	public function edit($id){
-		$mesa = new Mesa(); 
-
-		$resp = $mesa
-		->where('id', $id)->first();  
+		$resp = Mesa::where('id', $id)->first();
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Mesa não encontrada.');
+			return redirect('/mesas');
+		}
 
 		return view('mesas/register')
-		->with('mesa', $resp)
-		->with('title', 'Editar Mesa');
-
+			->with('mesa', $resp)
+			->with('title', 'Editar Mesa');
 	}
 
 	public function update(Request $request){
-		$mesa = new Mesa();
-		
 		$id = $request->input('id');
-		$resp = $mesa
-		->where('id', $id)->first(); 
+		$resp = Mesa::where('id', $id)->first();
+		if(!$resp){
+			session()->flash('mensagem_erro', 'Mesa não encontrada.');
+			return redirect('/mesas');
+		}
 
 		$this->_validate($request);
 
 		$resp->nome = $request->input('nome');
-
 		$result = $resp->save();
 		if($result){
 			session()->flash('mensagem_sucesso', 'Mesa editada com sucesso!');
@@ -125,64 +121,74 @@ class MesaController extends Controller
 			session()->flash('mensagem_erro', 'Erro ao editar mesa!');
 		}
 
-		return redirect('/mesas'); 
+		return redirect('/mesas');
 	}
 
 	public function delete($id){
-
-		$delete = Mesa
-		::where('id', $id)
-		->delete();
-		if($delete){
-			session()->flash('mensagem_sucesso', 'Registro removido!');
-		}else{
-			session()->flash('mensagem_erro', 'Erro!');
+		$resp = Mesa::where('id', $id)->first();
+		if($resp){
+			try{
+				$resp->delete();
+				session()->flash('mensagem_sucesso', 'Mesa removida!');
+			}catch(\Exception $e){
+				session()->flash('mensagem_erro', 'Erro ao remover: '.$e->getMessage());
+			}
 		}
 		return redirect('/mesas');
-
 	}
-
 
 	private function _validate(Request $request){
 		$rules = [
 			'nome' => 'required|max:50',
 		];
-
 		$messages = [
 			'nome.required' => 'O campo nome é obrigatório.',
 			'nome.max' => '50 caracteres maximos permitidos.',
-
 		];
 		$this->validate($request, $rules, $messages);
 	}
 
+	/** Compatibilidade: antiga tela de QR redireciona para a lista unificada */
 	public function gerarQrCode(){
-		$mesas = Mesa::all();
-
-		return view('mesas/qrCode')
-		->with('mesas', $mesas)
-		->with('title', 'Mesas QrCode');
+		return redirect('/mesas');
 	}
 
 	public function issue($id){
-		$path = getenv('PATH_URL');
-		return QRCode::url($path . '/pedido/open/'.$id)->png();  
+		$path = getenv('PATH_URL') ?: url('/');
+		$path = rtrim($path, '/');
+		return QRCode::url($path . '/pedido/open/'.$id)->png();
 	}
 
 	public function issue2($id){
-		$path = getenv('PATH_URL');
-		$src = QRCode::url($path . '/pedido/open/'.$id)
-		->setSize(getenv("TAMANHO_QRCODE"))
-		->setMargin(2)
-		->png();  
-
-		return $src;
+		$path = getenv('PATH_URL') ?: url('/');
+		$path = rtrim($path, '/');
+		$tamanho = (int) (getenv('TAMANHO_QRCODE') ?: 8);
+		if($tamanho < 4) $tamanho = 8;
+		return QRCode::url($path . '/pedido/open/'.$id)
+			->setSize($tamanho)
+			->setMargin(2)
+			->png();
 	}
 
+	/** Impressão A4 de uma mesa */
 	public function imprimirQrCode($id){
-		return view('mesas/verQrCode')
-		->with('id', $id)
-		->with('title', 'QrCode');
+		$mesa = Mesa::find($id);
+		if(!$mesa){
+			session()->flash('mensagem_erro', 'Mesa não encontrada.');
+			return redirect('/mesas');
+		}
+		return view('mesas/imprimirQrCode')
+			->with('mesas', collect([$mesa]))
+			->with('titulo', 'QR Code — '.$mesa->nome)
+			->with('title', 'Imprimir QR Code');
 	}
-	
+
+	/** Impressão A4 de todas as mesas */
+	public function imprimirTodosQrCode(){
+		$mesas = Mesa::orderBy('nome')->get();
+		return view('mesas/imprimirQrCode')
+			->with('mesas', $mesas)
+			->with('titulo', 'QR Codes das Mesas')
+			->with('title', 'Imprimir QR Codes');
+	}
 }

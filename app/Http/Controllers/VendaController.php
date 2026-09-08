@@ -225,11 +225,7 @@ class VendaController extends Controller
 			'chave' => '',
 			'sequencia_cce' => 0,
 			'observacao' => $this->sanitizeString($venda['observacao']) ?? '',
-			'estado' => 'DISPONIVEL',
-			'bandeira_cartao' => $venda['bandeira_cartao'],
-			'cAut_cartao' => $venda['cAut_cartao'] ?? '',
-			'cnpj_cartao' => $venda['cnpj_cartao'] ?? '',
-			'descricao_pag_outros' => $venda['descricao_pag_outros'] ?? ''
+			'estado' => 'DISPONIVEL'
 		]);
 
 		if($venda['formaPagamento'] == 'conta_crediario'){ 
@@ -247,8 +243,7 @@ class VendaController extends Controller
 				'venda_id' => $result->id,
 				'produto_id' => (int) $i['codigo'],
 				'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-				'valor' => (float) str_replace(",", ".", $i['valor']),
-				'observacao' => $i['obs'] ?? ''
+				'valor' => (float) str_replace(",", ".", $i['valor'])
 			]);
 
 			$prod = Produto

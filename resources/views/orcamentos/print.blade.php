@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html>
 <head>
-	<title></title>
-	<!--  -->
-
+	<title>&nbsp;</title>
 	<style type="text/css">
+		@page { size: A4; margin: 12mm; }
+		@media print {
+			html, body { margin: 0; }
+			a[href]:after { content: none !important; }
+		}
 
 		.content{
-			margin-top: -30px;
+			margin-top: 0;
 		}
 		.titulo{
 			font-size: 20px;
@@ -258,5 +261,8 @@
 		</tr>
 	</table>
 
+<script>
+document.title = ' ';
+</script>
 </body>
 </html>

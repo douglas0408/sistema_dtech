@@ -776,18 +776,38 @@ function addpagamento(data, valor){
 	})
 
 
+	function garantirFaturaBasica(){
+		if(FATURA.length > 0) return true;
+		var desconto = $('#desconto').val() || 0;
+		desconto = String(desconto).replace(',', '.');
+		var base = (typeof TOTAL !== 'undefined' ? parseFloat(TOTAL) : 0) - parseFloat(desconto||0);
+		if(isNaN(base) || base <= 0) return false;
+		var now = new Date();
+		var data = (now.getDate() < 10 ? "0"+now.getDate() : now.getDate()) + "/" +
+			((now.getMonth()+1) < 10 ? "0"+(now.getMonth()+1) : (now.getMonth()+1)) + "/" + now.getFullYear();
+		var valor = (typeof formatReal === 'function') ? formatReal(base) : String(base.toFixed(2)).replace('.', ',');
+		FATURA.push({
+			data: ($('#kt_datepicker_3').val() || data),
+			valor: ($('#valor_parcela').val() || valor),
+			numero: FATURA.length+1
+		});
+		return FATURA.length > 0;
+	}
+
 	function habilitaBtnSalarVenda(){
-		console.log(CLIENTE)
-		let cep = CLIENTE.cep;
-		cep = cep.replace("-", "")
-		$('#cep-destino-modal').val(cep)
-		let desconto = $('#desconto').val();
-		if(desconto.length == 0) desconto = 0;
-		else desconto = desconto.replace(',', '.');
-		
-		if(ITENS.length > 0 && FATURA.length > 0 && (TOTAL - parseFloat(desconto)) > 0 && CLIENTE != null){
-			$('#salvar-venda').removeClass('disabled')
-			$('#salvar-orcamento').removeClass('disabled')
+		try{
+			if(CLIENTE && CLIENTE.cep){
+				var cep = String(CLIENTE.cep).replace("-", "");
+				$('#cep-destino-modal').val(cep);
+			}
+		}catch(e){}
+		var desconto = $('#desconto').val() || 0;
+		desconto = String(desconto).replace(',', '.');
+		var okItens = (typeof ITENS !== 'undefined' && ITENS.length > 0);
+		var okTotal = (typeof TOTAL !== 'undefined' && (TOTAL - parseFloat(desconto||0)) > 0);
+		if(okItens && okTotal && CLIENTE != null){
+			$('#salvar-venda').removeClass('disabled');
+			$('#salvar-orcamento').removeClass('disabled');
 		}
 	}
 
@@ -984,6 +1004,19 @@ function addpagamento(data, valor){
 
 
 	function salvarVenda(btnClick) {
+		if(!CLIENTE){
+			if(typeof swal==='function'){ swal("Atenção", "Selecione o cliente.", "warning"); }
+			return;
+		}
+		if(!ITENS || !ITENS.length){
+			if(typeof swal==='function'){ swal("Atenção", "Inclua ao menos um item.", "warning"); }
+			return;
+		}
+		garantirFaturaBasica();
+		if(!FATURA.length){
+			if(typeof swal==='function'){ swal("Atenção", "Informe o pagamento.", "warning"); }
+			return;
+		}
 
 		verificaLimite((limite) => {
 			limite = parseFloat(limite)
@@ -1048,13 +1081,14 @@ function addpagamento(data, valor){
 
 						}, error: function(e){
 							console.log(e)
-
+							var msg = 'Não foi possível salvar a venda.';
+							try{
+								if(e && e.responseJSON){ msg = e.responseJSON.message || JSON.stringify(e.responseJSON); }
+								else if(e && e.responseText){ msg = String(e.responseText).replace(/<[^>]+>/g,'').substring(0,220); }
+							}catch(err){}
+							if(typeof swal==='function'){ swal("Erro ao salvar venda", msg, "error"); }
 						}
 					});
-
-						if(btnClick == 'cp_fiscal'){
-
-						}
 					}else{
 						swal("Erro", "Informe placa e valor de frete!", "error")
 					}
@@ -1068,8 +1102,15 @@ function addpagamento(data, valor){
 	}
 
 	function salvarOrcamento() {
-
-		
+		if(!CLIENTE){
+			if(typeof swal==='function'){ swal("Atenção", "Selecione o cliente.", "warning"); }
+			return;
+		}
+		if(!ITENS || !ITENS.length){
+			if(typeof swal==='function'){ swal("Atenção", "Inclua ao menos um item.", "warning"); }
+			return;
+		}
+		garantirFaturaBasica();
 
 		validaFrete((validaFrete) => {
 			if(validaFrete){
@@ -1124,9 +1165,6 @@ function addpagamento(data, valor){
 					}
 				});
 
-				if(btnClick == 'cp_fiscal'){
-
-				}
 			}else{
 				swal("Erro", "Informe placa e valor de frete!", "error")
 			}
@@ -1136,22 +1174,32 @@ function addpagamento(data, valor){
 
 
 	function sucesso(){
-		$('#content').css('display', 'none');
-		$('#anime').css('display', 'block');
-		setTimeout(() => {
-			location.href = path+'vendas/lista';
-		}, 4000)
+		try{ window.alert('Venda salva.'); }catch(err){}
+		window.location.href = (typeof path !== 'undefined' ? path : '/') + 'vendas/lista';
 	}
 
-	function sucesso2(){
-		$('#content').css('display', 'none');
-		$('#anime').css('display', 'block');
-		setTimeout(() => {
-			location.href = path+'orcamentoVenda';
-		}, 4000)
+		function sucesso2(e){
+		var id = null;
+		try{
+			if(typeof e === 'string'){
+				try{ e = JSON.parse(e); }catch(err){}
+			}
+			if(e && typeof e === 'object'){
+				id = e.id || null;
+			}
+		}catch(err){}
+		var go = function(){
+			window.location.href = (typeof path !== 'undefined' ? path : '/') + 'vendas/lista';
+		};
+		var okPrint = false;
+		try{ okPrint = window.confirm('Orçamento salvo. Deseja imprimir?'); }catch(err){}
+		if(okPrint && id){
+			window.open((typeof path !== 'undefined' ? path : '/') + 'orcamentoVenda/imprimir/' + id, '_blank');
+		}
+		go();
 	}
 
-	function calcularFrete(){
+function calcularFrete(){
 		$('#btn-frete').addClass('disabled')
 		$('#btn-frete').addClass('spinner')
 		let sCepOrigem = $('#cep-origem-modal').val();
@@ -1408,3 +1456,142 @@ function addpagamento(data, valor){
 
 
 
+
+
+function dtechPath(){
+	if(typeof path !== 'undefined' && path){ return path; }
+	return '/';
+}
+function dtechIrListaVendas(){
+	window.location.replace(dtechPath() + 'vendas/lista');
+}
+function dtechParseResp(e){
+	if(e && typeof e === 'object') return e;
+	if(typeof e === 'string'){
+		try{ return JSON.parse(e); }catch(err){
+			var m = String(e).match(/\{.*\}/s);
+			if(m){ try{ return JSON.parse(m[0]); }catch(err2){} }
+		}
+	}
+	return e;
+}
+function dtechMontarPayloadVenda(btnClick){
+	var vol = {
+		especie: $('#especie').val(),
+		numeracaoVol: $('#numeracaoVol').val(),
+		qtdVol: $('#qtdVol').val(),
+		pesoL: $('#pesoL').val(),
+		pesoB: $('#pesoB').val()
+	};
+	var transportadora = $('#kt_select2_2').val();
+	transportadora = (transportadora == 'null' || transportadora == null || transportadora == '') ? null : transportadora;
+	return {
+		cliente: parseInt(CLIENTE.id, 10),
+		transportadora: transportadora,
+		formaPagamento: $('#formaPagamento').val(),
+		tipoPagamento: $('#tipoPagamento').val(),
+		naturezaOp: parseInt($('#natureza').val(), 10),
+		frete: $('#frete').val(),
+		placaVeiculo: $('#placa').val(),
+		ufPlaca: $('#uf_placa').val(),
+		valorFrete: $('#valor_frete').val(),
+		itens: ITENS,
+		fatura: FATURA,
+		volume: vol,
+		receberContas: (typeof receberContas !== 'undefined' ? receberContas : []),
+		total: TOTAL,
+		observacao: $('#obs').val(),
+		desconto: $('#desconto').val() ? $('#desconto').val() : 0,
+		btn: btnClick || 'nfe',
+		bandeira_cartao: $('#bandeira_cartao').val() ? $('#bandeira_cartao').val() : '99',
+		cAut_cartao: $('#cAut_cartao').val() ? $('#cAut_cartao').val() : '',
+		cnpj_cartao: $('#cnpj_cartao').val() ? $('#cnpj_cartao').val() : '',
+		descricao_pag_outros: $('#descricao_pag_outros').val() ? $('#descricao_pag_outros').val() : ''
+	};
+}
+
+function sucesso(e){
+	alert('Venda salva.');
+	dtechIrListaVendas();
+}
+function sucesso2(e){
+	e = dtechParseResp(e);
+	var id = (e && e.id) ? e.id : null;
+	var imprimir = false;
+	try{ imprimir = confirm('Orçamento salvo. Deseja imprimir?'); }catch(err){}
+	if(imprimir && id){
+		window.open(dtechPath() + 'orcamentoVenda/imprimir/' + id, '_blank');
+	}
+	setTimeout(dtechIrListaVendas, 200);
+}
+
+function salvarVenda(btnClick){
+	try{
+		if(!CLIENTE){ alert('Selecione o cliente.'); return; }
+		if(!ITENS || !ITENS.length){ alert('Inclua ao menos um item.'); return; }
+		if(typeof garantirFaturaBasica === 'function'){ garantirFaturaBasica(); }
+		if(!FATURA.length){ alert('Informe o pagamento.'); return; }
+		var js = dtechMontarPayloadVenda(btnClick);
+		$.ajax({
+			type: 'POST',
+			data: { venda: js, _token: $('#_token').val() },
+			url: dtechPath() + 'vendas/salvar',
+			dataType: 'text',
+			success: function(resp){
+				sucesso(dtechParseResp(resp));
+			},
+			error: function(xhr){
+				var msg = 'Não foi possível salvar a venda.';
+				try{
+					if(xhr && xhr.responseText){
+						msg = String(xhr.responseText).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,280);
+					}
+				}catch(err){}
+				alert(msg);
+			}
+		});
+	}catch(err){
+		alert('Erro ao salvar venda: ' + (err && err.message ? err.message : err));
+		console.error(err);
+	}
+}
+
+function salvarOrcamento(){
+	try{
+		if(!CLIENTE){ alert('Selecione o cliente.'); return; }
+		if(!ITENS || !ITENS.length){ alert('Inclua ao menos um item.'); return; }
+		if(typeof garantirFaturaBasica === 'function'){ garantirFaturaBasica(); }
+		var js = dtechMontarPayloadVenda('orcamento');
+		delete js.btn;
+		delete js.bandeira_cartao;
+		delete js.cAut_cartao;
+		delete js.cnpj_cartao;
+		delete js.descricao_pag_outros;
+		$.ajax({
+			type: 'POST',
+			data: { venda: js, _token: $('#_token').val() },
+			url: dtechPath() + 'orcamentoVenda/salvar',
+			dataType: 'text',
+			success: function(resp){
+				sucesso2(dtechParseResp(resp));
+			},
+			error: function(xhr){
+				var msg = 'Não foi possível salvar o orçamento.';
+				try{
+					if(xhr && xhr.responseText){
+						msg = String(xhr.responseText).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().substring(0,280);
+					}
+				}catch(err){}
+				alert(msg);
+			}
+		});
+	}catch(err){
+		alert('Erro ao salvar orçamento: ' + (err && err.message ? err.message : err));
+		console.error(err);
+	}
+}
+
+window.salvarVenda = salvarVenda;
+window.salvarOrcamento = salvarOrcamento;
+window.sucesso = sucesso;
+window.sucesso2 = sucesso2;

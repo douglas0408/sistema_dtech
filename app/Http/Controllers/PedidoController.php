@@ -489,6 +489,92 @@ class PedidoController extends Controller{
     return $res;
   }
 
+
+  /**
+   * Resolve ambiente de producao do item (Cozinha, Bar, ...).
+   * Usa tela_id do produto, do sabor da pizza e do produto delivery vinculado.
+   */
+  protected function nomeAmbienteItem($it)
+  {
+    $tid = 0;
+    try {
+      if (!empty($it->produto) && !empty($it->produto->tela_id)) {
+        $tid = (int) $it->produto->tela_id;
+      }
+    } catch (\Throwable $e) {}
+
+    if ($tid <= 0) {
+      try {
+        $sabs = $it->sabores ?? [];
+        foreach ($sabs as $s) {
+          $p = null;
+          try { $p = $s->produto->produto ?? $s->produto ?? null; } catch (\Throwable $e) { $p = null; }
+          if ($p && !empty($p->tela_id)) {
+            $tid = (int) $p->tela_id;
+            break;
+          }
+        }
+      } catch (\Throwable $e) {}
+    }
+
+    $pid = (int) ($it->produto_id ?? 0);
+    if ($tid <= 0 && $pid > 0) {
+      try {
+        $tid = (int) \Illuminate\Support\Facades\DB::table('produtos')->where('id', $pid)->value('tela_id');
+      } catch (\Throwable $e) {}
+    }
+    if ($tid <= 0 && $pid > 0) {
+      try {
+        if (\Illuminate\Support\Facades\Schema::hasTable('produto_deliveries')) {
+          $pd = \Illuminate\Support\Facades\DB::table('produto_deliveries')->where('produto_id', $pid)->first();
+          if (!$pd) {
+            $pd = \Illuminate\Support\Facades\DB::table('produto_deliveries')->where('id', $pid)->first();
+          }
+          if ($pd && !empty($pd->produto_id)) {
+            $tid = (int) \Illuminate\Support\Facades\DB::table('produtos')->where('id', $pd->produto_id)->value('tela_id');
+          }
+        }
+      } catch (\Throwable $e) {}
+    }
+
+    if ($tid > 0) {
+      try {
+        $tl = TelaPedido::find($tid);
+        if ($tl && !empty($tl->nome)) {
+          return strtoupper(trim($tl->nome));
+        }
+      } catch (\Throwable $e) {}
+      return 'TELA ' . $tid;
+    }
+    return 'PRODUCAO';
+  }
+
+  protected function agruparItensPorAmbiente($itens)
+  {
+    $grupos = [];
+    foreach ($itens as $it) {
+      $nome = $this->nomeAmbienteItem($it);
+      if (!isset($grupos[$nome])) $grupos[$nome] = [];
+      $grupos[$nome][] = $it;
+    }
+    return $grupos;
+  }
+
+  protected function renderGruposEscPos($grupos, $pathLogo)
+  {
+    $body = '';
+    foreach ($grupos as $nomeTela => $lista) {
+      if (!$lista) continue;
+      $cupom = new Itens($lista, $pathLogo, $nomeTela);
+      if (method_exists($cupom, 'renderEscPos')) {
+        $body .= $cupom->renderEscPos();
+      } else {
+        $body .= $cupom->render();
+      }
+    }
+    return $body;
+  }
+
   public function imprimirPedido($id){
     $pedido = Pedido::with('itens')->find($id);
     if(!$pedido){
@@ -532,23 +618,8 @@ class PedidoController extends Controller{
         try { $it->load(['produto', 'pedido']); } catch (\Throwable $e2) {}
       }
     }
-    $grupos = [];
-    foreach ($itensNovos as $it) {
-      $nomeTela = 'PRODUCAO';
-      try {
-        if (!empty($it->produto) && !empty($it->produto->tela_id)) {
-          $tl = TelaPedido::find($it->produto->tela_id);
-          if ($tl && !empty($tl->nome)) $nomeTela = $tl->nome;
-        }
-      } catch (\Throwable $e) {}
-      if (!isset($grupos[$nomeTela])) $grupos[$nomeTela] = [];
-      $grupos[$nomeTela][] = $it;
-    }
-    $body = '';
-    foreach ($grupos as $nomeTela => $lista) {
-      $cupom = new Itens($lista, $pathLogo, $nomeTela);
-      $body .= $cupom->renderEscPos();
-    }
+    $grupos = $this->agruparItensPorAmbiente($itensNovos);
+    $body = $this->renderGruposEscPos($grupos, $pathLogo);
 
     return response($body)
       ->header('Content-Type', 'text/plain; charset=utf-8');
@@ -808,8 +879,31 @@ class PedidoController extends Controller{
     session()->flash('mensagem_sucesso', 'Pedido enviado para producao!');
 
     if($modoImpressao){
-      $ids = $pendentes->pluck('id')->implode(',');
-      $urlItens = url('/pedidos/imprimirItens?ids='.$ids.'&raw=1');
+      foreach ($pendentes as $it) {
+        try {
+          $it->load(['produto', 'tamanho', 'sabores.produto.produto', 'itensAdicionais.adicional', 'pedido.mesa']);
+        } catch (\Throwable $e) {
+          try { $it->load(['produto', 'pedido']); } catch (\Throwable $e2) {}
+        }
+      }
+      $grupos = $this->agruparItensPorAmbiente($pendentes);
+      $jobs = [];
+      foreach ($grupos as $nomeTela => $lista) {
+        $idsG = [];
+        foreach ($lista as $itg) { $idsG[] = $itg->id; }
+        if (!$idsG) continue;
+        $jobs[] = [
+          'ambiente' => $nomeTela,
+          'url' => url('/pedidos/imprimirItens?ids='.implode(',', $idsG).'&raw=1'),
+        ];
+      }
+      if (!$jobs) {
+        $ids = $pendentes->pluck('id')->implode(',');
+        $jobs[] = [
+          'ambiente' => 'PRODUCAO',
+          'url' => url('/pedidos/imprimirItens?ids='.$ids.'&raw=1'),
+        ];
+      }
       $atalhos = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
       $impressora = $atalhos->impressora_nome ?? '';
       $papel = (int)($atalhos->impressora_modelo ?? 80);
@@ -817,18 +911,23 @@ class PedidoController extends Controller{
 
       $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Imprimindo...</title>';
       $html .= '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>';
-      $html .= '<script src="'.url('/js/qz-pdv.js').'?v=comanda2"></script>';
+      $html .= '<script src="'.url('/js/qz-pdv.js').'?v=comandaAmb3"></script>';
       $html .= '</head><body style="font-family:sans-serif;padding:24px;">';
-      $html .= '<p id="msg">Enviando impressao via QZ Tray...</p>';
+      $html .= '<p id="msg">Enviando impressao por ambiente via QZ Tray...</p>';
       $html .= '<script>';
       $html .= 'var impressora = '.json_encode($impressora).';';
       $html .= 'var papel = '.json_encode($papel).';';
-      $html .= 'var pdfUrl = '.json_encode($urlItens).';';
+      $html .= 'var jobs = '.json_encode($jobs).';';
       $html .= 'var voltar = '.json_encode($voltar).';';
       $html .= 'function done(){ setTimeout(function(){ window.location.href = voltar; }, 700); }';
-      $html .= 'function fallback(){ try{ window.open(pdfUrl, "_blank"); }catch(e){} done(); }';
-      $html .= 'if(!impressora || typeof QzPdv === "undefined"){ document.getElementById("msg").innerText = "Impressora nao configurada ou QZ indisponivel. Abrindo PDF..."; fallback(); }';
-      $html .= 'else { QzPdv.printPdfUrl(impressora, pdfUrl, papel).then(function(){ document.getElementById("msg").innerText = "Impresso com sucesso!"; done(); }).catch(function(err){ console.error(err); document.getElementById("msg").innerText = "Falha QZ, abrindo PDF..."; fallback(); }); }';
+      $html .= 'function fallback(u){ try{ window.open(u, "_blank"); }catch(e){} }';
+      $html .= 'function next(i){';
+      $html .= ' if(i>=jobs.length){ document.getElementById("msg").innerText = "Impresso: "+jobs.map(function(j){return j.ambiente;}).join(" + "); done(); return; }';
+      $html .= ' document.getElementById("msg").innerText = "Imprimindo "+jobs[i].ambiente+" ("+(i+1)+"/"+jobs.length+")...";';
+      $html .= ' if(!impressora || typeof QzPdv === "undefined"){ fallback(jobs[i].url); next(i+1); return; }';
+      $html .= ' QzPdv.printPdfUrl(impressora, jobs[i].url, papel).then(function(){ next(i+1); }).catch(function(err){ console.error(err); fallback(jobs[i].url); next(i+1); });';
+      $html .= '}';
+      $html .= 'next(0);';
       $html .= '</script>';
       $html .= '<p><a href="'.$voltar.'">Voltar aos pedidos</a></p>';
       $html .= '</body></html>';
@@ -881,23 +980,8 @@ class PedidoController extends Controller{
           try { $it->load(['produto', 'pedido']); } catch (\Throwable $e2) {}
         }
       }
-      $grupos = [];
-      foreach ($itens as $it) {
-        $nomeTela = 'PRODUCAO';
-        try {
-          if (!empty($it->produto) && !empty($it->produto->tela_id)) {
-            $tl = TelaPedido::find($it->produto->tela_id);
-            if ($tl && !empty($tl->nome)) $nomeTela = $tl->nome;
-          }
-        } catch (\Throwable $e) {}
-        if (!isset($grupos[$nomeTela])) $grupos[$nomeTela] = [];
-        $grupos[$nomeTela][] = $it;
-      }
-      $body = '';
-      foreach ($grupos as $nomeTela => $lista) {
-        $cupom = new Itens($lista, $pathLogo, $nomeTela);
-        $body .= $cupom->renderEscPos();
-      }
+      $grupos = $this->agruparItensPorAmbiente($itens);
+      $body = $this->renderGruposEscPos($grupos, $pathLogo);
       return response($body)
         ->header('Content-Type', 'text/plain; charset=utf-8');
     }else{
@@ -1176,28 +1260,8 @@ class PedidoController extends Controller{
     $public = getenv('SERVIDOR_WEB') ? 'public/' : '';
     $pathLogo = $public.'imgs/logo.jpg';
 
-    $grupos = [];
-    foreach($itens as $it){
-      $nomeTela = 'PRODUCAO';
-      try {
-        if(!empty($it->produto) && !empty($it->produto->tela_id)){
-          $tl = TelaPedido::find($it->produto->tela_id);
-          if($tl && !empty($tl->nome)) $nomeTela = $tl->nome;
-        }
-      } catch (\Throwable $e) {}
-      if(!isset($grupos[$nomeTela])) $grupos[$nomeTela] = [];
-      $grupos[$nomeTela][] = $it;
-    }
-
-    $body = '';
-    foreach($grupos as $nomeTela => $lista){
-      $cupom = new Itens($lista, $pathLogo, $nomeTela);
-      if(method_exists($cupom, 'renderEscPos')){
-        $body .= $cupom->renderEscPos();
-      } else {
-        $body .= $cupom->render();
-      }
-    }
+    $grupos = $this->agruparItensPorAmbiente($itens);
+    $body = $this->renderGruposEscPos($grupos, $pathLogo);
 
     return response($body)
       ->header('Content-Type', 'text/plain; charset=utf-8');

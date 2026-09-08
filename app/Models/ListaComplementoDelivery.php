@@ -6,15 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class ListaComplementoDelivery extends Model
 {
-    protected $fillable = [
-		'produto_id', 'complemento_id'
+	protected $fillable = [
+		'produto_id', 'complemento_id', 'tipo', 'quantidade_minima', 'quantidade_maxima'
 	];
 
 	public function complemento(){
-        return $this->belongsTo(ComplementoDelivery::class, 'complemento_id');
-    }
+		return $this->belongsTo(ComplementoDelivery::class, 'complemento_id');
+	}
 
-    public function produto(){
-        return $this->belongsTo(ProdutoDelivery::class, 'produto_id');
-    }
+	public function produto(){
+		return $this->belongsTo(ProdutoDelivery::class, 'produto_id');
+	}
 }

@@ -4,8 +4,8 @@
  * Com o PDV aberto no PC da impressora, imprime sozinho apos o garcom enviar.
  */
 (function () {
-  if (window.__garcomPrintPollV3) return;
-  window.__garcomPrintPollV3 = true;
+  if (window.__garcomPrintPollV4) return;
+  window.__garcomPrintPollV4 = true;
 
   var busy = false;
   var lastErr = '';
@@ -43,7 +43,10 @@
     try {
       if (window.IMPRESSORA_NOME) return String(window.IMPRESSORA_NOME);
       if (window.impressora_nome) return String(window.impressora_nome);
-      var el = document.getElementById('impressora_nome') || document.querySelector('[name="impressora_nome"]');
+      if (window.DELIVERY_IMPRESSORA) return String(window.DELIVERY_IMPRESSORA);
+      var el = document.getElementById('IMPRESSORA_NOME')
+        || document.getElementById('impressora_nome')
+        || document.querySelector('[name="impressora_nome"]');
       if (el && el.value) return el.value;
     } catch (e) {}
     return '';
@@ -144,10 +147,10 @@
         if (!job.escpos_base64) return null;
         var printer = j.impressora || getPrinterName() || '';
         log('imprimindo pedido', job.pedido_id, printer || '(padrao)');
-        toast('Imprimindo comanda #' + job.pedido_id + '…');
+        toast('Imprimindo pedido de comanda…');
         return printJob(job, printer).then(function () {
           log('OK', job.pedido_id);
-          toast('Comanda #' + job.pedido_id + ' impressa');
+          toast('Pedido de Comanda Impresso');
           return markDone(job.id);
         });
       })

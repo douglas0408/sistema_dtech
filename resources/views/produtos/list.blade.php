@@ -134,7 +134,7 @@
 							<th>Valor Compra</th>
 							<th>Un. Compra</th>
 							<th>Un. Venda</th>
-							<th>Estoque</th>
+							<th>Quantidade</th>
 							<th>Grade</th>
 							<th style="width: 220px;">Ações</th>
 						</tr>
@@ -160,14 +160,14 @@
 							<td>{{ $p->unidade_compra }}</td>
 							<td>{{ $p->unidade_venda }}</td>
 							<td>
-								@if($p->gerenciar_estoque)
-									@if(in_array(strtoupper($p->unidade_venda), ['UN', 'UNID']))
-										{{ number_format($p->estoqueAtual(), 0, ',', '.') }}
-									@else
-										{{ $p->estoqueAtual() }}
-									@endif
+								@php
+									$qtdEst = method_exists($p, 'estoqueAtual') ? $p->estoqueAtual() : ($p->estoque_atual ?? 0);
+									$un = strtoupper($p->unidade_venda ?? '');
+								@endphp
+								@if(in_array($un, ['UN', 'UNID']))
+									{{ number_format((float)$qtdEst, 0, ',', '.') }}
 								@else
-									--
+									{{ number_format((float)$qtdEst, 3, ',', '.') }}
 								@endif
 							</td>
 							<td>
@@ -231,12 +231,9 @@
 
 						<div class="info mb-2">
 							{{ $p->categoria->nome ?? '--' }}<br>
-							Estoque: 
-							@if($p->gerenciar_estoque)
-								{{ $p->estoqueAtual() }}
-							@else
-								--
-							@endif
+							Quantidade:
+							@php $qtdEst = method_exists($p, 'estoqueAtual') ? $p->estoqueAtual() : ($p->estoque_atual ?? 0); @endphp
+							{{ number_format((float)$qtdEst, (in_array(strtoupper($p->unidade_venda ?? ''), ['UN','UNID']) ? 0 : 3), ',', '.') }}
 						</div>
 
 						<div class="d-flex justify-content-center flex-wrap">

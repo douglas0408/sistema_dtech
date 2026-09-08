@@ -28,7 +28,9 @@ class DeliveryConfig extends Model
         'maximo_adicionais_pizza',
         'separar_cozinha_delivery',
         'modo_controle_pedido',
-        'gestao_delivery_pdv'
+        'gestao_delivery_pdv',
+        'texto_banner_destaque',
+        'texto_boas_vindas'
     ];
 
     /**

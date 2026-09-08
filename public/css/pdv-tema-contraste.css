@@ -1,0 +1,164 @@
+/* PDV cinza + botoes padronizados */
+body.header-fixed,
+#kt_body,
+#kt_wrapper,
+#kt_content,
+#kt_content > .content,
+.content.d-flex.flex-column.flex-column-fluid{
+	background:#E6E8ED !important;
+}
+#kt_header,
+.header,
+.header-fixed .header{
+	background:#D8DCE4 !important;
+	border-bottom:1px solid #C3C7D0 !important;
+}
+
+.card.card-custom,
+.card{
+	background:#F1F3F6 !important;
+	border:1px solid #C9CDD6 !important;
+	box-shadow:0 2px 8px rgba(27,29,41,.06) !important;
+}
+.pdv-itens-body{
+	background:#ECEEF2 !important;
+}
+.pdv-table-wrap,
+#kt_datatable.pdv-table-wrap{
+	background:#F6F7F9 !important;
+	border-color:#C9CDD6 !important;
+}
+.pdv-codigo-wrap .input-group-text{
+	background:#E4E7EE !important;
+	border-color:#C3C7D0 !important;
+}
+#codBarras.pdv-codigo-input,
+.pdv-codigo-input{
+	background:#F6F7F9 !important;
+	border-color:#C3C7D0 !important;
+}
+.pdv-mini-bar{
+	background:#E4E7EE !important;
+	border-color:#C9CDD6 !important;
+}
+.pdv-cat-header{
+	background:#E4E7EE !important;
+	border-bottom-color:#C9CDD6 !important;
+}
+.pdv-produtos-body{
+	background:#ECEEF2 !important;
+}
+.pdv-cat{
+	background:#DDE1E8 !important;
+	border-color:#C3C7D0 !important;
+	color:#1B1D29 !important;
+}
+.pdv-cat.ativo, .pdv-cat:hover{
+	background:#B7BFC9 !important;
+	color:#1B1D29 !important;
+	border-color:#9AA3B0 !important;
+}
+.pdv-prod-card{
+	background:#F3F4F7 !important;
+	border-color:#C9CDD6 !important;
+}
+
+.pdv-logo-panel{
+	background:#ffffff !important;
+	border:0 !important;
+	box-shadow:none !important;
+}
+#pdv-deliv-workspace.pdv-deliv-workspace,
+#pdv-auto-workspace,
+.pdv-deliv-workspace{
+	background:#ffffff !important;
+}
+
+/* Barra dos botoes + finalizar: cinza mais escuro */
+.pdv-paybar,
+.pdv-actions-bar,
+.pdv-footer-bar,
+.pdv-botoes-bar{
+	background:#5C6370 !important;
+	border:1px solid #4A5160 !important;
+	box-shadow:0 -4px 16px rgba(27,29,41,.18) !important;
+}
+.pdv-paybar .pdv-btn-light,
+.pdv-paybar a.pdv-btn-light{
+	color:#fff !important;
+}
+
+/* Padrao azul do sistema */
+.pdv-btn,
+.pdv-btn-success,
+.pdv-btn-primary,
+.pdv-btn-danger,
+.pdv-btn-info,
+.pdv-btn-warning,
+.pdv-btn-teal,
+.pdv-btn-light,
+.pdv-btn-finalizar,
+#finalizar-venda,
+button.pdv-btn,
+a.pdv-btn{
+	background:linear-gradient(135deg,#3699FF,#2A7DE1) !important;
+	color:#fff !important;
+	border:0 !important;
+	box-shadow:0 4px 12px rgba(54,153,255,.28) !important;
+}
+.pdv-btn-finalizar,
+#finalizar-venda.pdv-btn-finalizar,
+#finalizar-venda,
+#finalizar-venda:disabled,
+#finalizar-venda:not(:disabled){
+	background:#3699FF !important;
+	background-image:none !important;
+	color:#fff !important;
+	box-shadow:0 4px 12px rgba(54,153,255,.28) !important;
+	filter:none !important;
+	opacity:1 !important;
+	animation:none !important;
+}
+#finalizar-venda:disabled{
+	opacity:.55 !important;
+}
+.pdv-btn-light,
+.pdv-paybar .pdv-btn-light{
+	color:#fff !important;
+}
+
+/* Sinalizacao: impressao (nao padronizar) */
+#pdv-mod-imprimir.im-new,
+.pdv-deliv-detail-box .im.im-new,
+button.im-new,
+a.im-new{
+	background:#3699FF !important;
+	color:#fff !important;
+}
+#pdv-mod-imprimir.im-printed,
+.pdv-deliv-detail-box .im.im-printed,
+button.im-printed,
+a.im-printed{
+	background:#F64E60 !important;
+	color:#fff !important;
+}
+
+/* Recusar continua vermelho (sinaliza) */
+#pdv-mod-recusar,
+.pdv-deliv-detail-box .btn-recusar,
+button[onclick*="recusar"],
+a[onclick*="recusar"]{
+	background:linear-gradient(135deg,#F64E60,#E03A4C) !important;
+	color:#fff !important;
+}
+
+/* Finalizar venda: mesmo azul do Cliente */
+#finalizar-venda,
+#finalizar-venda.pdv-btn,
+#finalizar-venda.pdv-btn-finalizar,
+button#finalizar-venda{
+	background:#3699FF !important;
+	background-image:none !important;
+	color:#ffffff !important;
+	box-shadow:0 4px 12px rgba(54,153,255,.28) !important;
+}

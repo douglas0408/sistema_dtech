@@ -128,8 +128,8 @@
 					<a href="/deliveryProduto/galeria/{{ $p->id }}" class="btn btn-sm btn-success" title="Imagens">
 						<i class="la la-image"></i> Imagens
 					</a>
-					<a href="/deliveryProduto/adicionais/{{ $p->id }}" class="btn btn-sm btn-warning" title="Adicionais">
-						<i class="la la-plus-circle"></i> Adicionais
+					<a href="/deliveryProduto/adicionais/{{ $p->id }}" class="btn btn-sm btn-warning" title="Ingredientes">
+						<i class="la la-plus-circle"></i> Ingredientes
 					</a>
 					<a href="#!" class="btn btn-sm btn-danger" title="Remover"
 						onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim)=>{if(sim){location.href="/deliveryProduto/delete/{{ $p->id }}"}})'>

@@ -1,39 +1,27 @@
 @extends('delivery.default')
 @section('content')
 
-<div class="clearfix"></div>
-
-
-<section class="blog_w3ls py-5">
-	<div class="container pb-xl-5 pb-lg-3">
-		<div class="title-section text-center mb-md-5 mb-4">
-			<p class="w3ls-title-sub">Categorias</p>
-		</div>
-		<div class="row">
-
-			@foreach($categorias as $key => $c)
-
-			<div class="col-lg-4 col-md-6">
-				<div class="card border-0 med-blog">
-					<div class="card-header p-0">
-						@if($key%3 == 0 && $key > 0) <br> @endif
-						<a href="/cardapio/{{$c->id}}">
-							<img loading="lazy" style="height: 200px; width: 100%;" class="card-img-bottom" src="/imagens_categorias/{{$c->path}}" alt="Card image cap">
-						</a>
-					</div>
-					<div class="card-body border border-top-0">
-						<h5 class="blog-title card-title m-0"><a href="#!">{{$c->nome}}</a></h5>
-						<p style="height: 80px;" class="mt-3">{{$c->descricao}}</p>
-						<a href="/cardapio/{{$c->id}}" class="btn button-w3ls mt-4 mb-3">Ver Produtos
-							<span class="fa fa-caret-right ml-1" aria-hidden="true"></span>
-						</a>
-					</div>
-				</div>
+<section class="wa-menu-page">
+	<div class="wa-menu-head">
+		<h1>Categorias</h1>
+		<p>Escolha uma categoria para ver os produtos</p>
+	</div>
+	<div class="wa-list wa-list-grid wa-list-grid-cats">
+		@foreach($categorias as $c)
+		<a href="/cardapio/{{ $c->id }}" class="wa-item-card wa-grid-card wa-cat-grid-card">
+			<div class="wa-item-photo">
+				<img loading="lazy" src="/imagens_categorias/{{ $c->path }}" alt="{{ $c->nome }}">
 			</div>
-			@endforeach
-			
-		</div>
+			<div class="wa-item-body">
+				<div class="wa-item-title">{{ $c->nome }}</div>
+				@if(!empty($c->descricao))
+				<div class="wa-item-desc">{{ \Illuminate\Support\Str::limit($c->descricao, 60) }}</div>
+				@endif
+				<span class="wa-item-cta">Ver produtos <i class="fa fa-angle-right"></i></span>
+			</div>
+		</a>
+		@endforeach
 	</div>
 </section>
 
-@endsection	
+@endsection

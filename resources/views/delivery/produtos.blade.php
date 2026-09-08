@@ -1,143 +1,141 @@
 @extends('delivery.default')
 @section('content')
 
-<style>
-	.prod-page-title {
-		font-size: 22px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.5px;
-		color: #1a1a2e;
-		margin-bottom: 6px;
-	}
-	.prod-page-desc {
-		color: #6c757d;
-		font-size: 14px;
-		margin-bottom: 24px;
-	}
-	.prod-card {
-		background: #fff;
-		border: 1px solid #eee;
-		border-radius: 14px;
-		overflow: hidden;
-		height: 100%;
-		transition: all 0.2s ease;
-		text-decoration: none !important;
-		color: inherit;
-		display: flex;
-		flex-direction: column;
-	}
-	.prod-card:hover {
-		box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-		transform: translateY(-3px);
-		color: inherit;
-	}
-	.prod-card.disabled {
-		opacity: 0.55;
-		pointer-events: none;
-	}
-	.prod-card .img-wrap {
-		width: 100%;
-		aspect-ratio: 1 / 1;
-		overflow: hidden;
-		background: #f5f5f5;
-	}
-	.prod-card .img-wrap img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		display: block;
-	}
-	.prod-card .info {
-		padding: 12px 14px 16px;
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-	}
-	.prod-card .nome {
-		font-size: 14px;
-		font-weight: 700;
-		color: #1a1a2e;
-		line-height: 1.3;
-		margin-bottom: 6px;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-	.prod-card .preco {
-		font-size: 16px;
-		font-weight: 700;
-		color: #e74c3c;
-		margin-top: auto;
-	}
-	.prod-card .alerta {
-		font-size: 11px;
-		color: #dc3545;
-		font-weight: 600;
-		margin-top: 4px;
-	}
-	@media (max-width: 575px) {
-		.prod-card .nome { font-size: 13px; }
-		.prod-card .preco { font-size: 14px; }
-		.prod-card .info { padding: 10px; }
-	}
-</style>
-
-<div class="container py-4">
-	<div class="text-center mb-4">
-		<h3 class="prod-page-title">{{ $categoria->nome }}</h3>
+<section class="wa-menu-page">
+	<div class="wa-menu-head">
+		<h1>{{ $categoria->nome }}</h1>
 		@if($categoria->descricao)
-		<p class="prod-page-desc">{{ $categoria->descricao }}</p>
+		<p>{{ $categoria->descricao }}</p>
 		@endif
 	</div>
 
 	<?php $ativo = false; ?>
-
-	<div class="row">
+	<?php $isPizza = (isset($categoria) && strpos(strtolower($categoria->nome ?? ''), 'izza') !== false); ?>
+	<div class="wa-list wa-list-grid wa-list-grid-prods">
 		@foreach($produtos as $p)
 			@if($p->status)
-			<div class="col-6 col-md-4 col-lg-3 mb-3">
-				<a class="prod-card @if(!$p->itemPedido()) disabled @endif"
-					@if($p->itemPedido())
-						href="/cardapio/acompanhamento/{{ $p->id }}"
+			<?php
+				$ativo = true;
+				$img = (count($p->galeria) > 0)
+					? '/imagens_produtos/'.$p->galeria[0]->path
+					: '/imagens/sem-imagem.png';
+				$pode = $p->itemPedido();
+				$listaAdds = [];
+				try {
+					$rels = $p->adicionais;
+					if($rels){
+						foreach($rels as $la){
+							if(($la->tipo ?? 'adicional') === 'remover') continue;
+							$comp = null;
+							try { $comp = $la->complemento; } catch (\Throwable $e) { $comp = null; }
+							if(!$comp && !empty($la->complemento_id)){
+								$comp = \App\Models\ComplementoDelivery::find($la->complemento_id);
+							}
+							if(!$comp) continue;
+							$catNome = 'Adicionais';
+							try {
+								if($comp->categoria) $catNome = $comp->categoria->nome ?? $catNome;
+							} catch (\Throwable $e) {}
+							$nome = $comp->nome ?? '';
+							if(method_exists($comp, 'nome')){
+								try { $nome = $comp->nome(); } catch (\Throwable $e) {}
+							}
+							$min = (int)($la->quantidade_minima ?? $comp->quantidade_minima ?? 0);
+							$max = (int)($la->quantidade_maxima ?? $comp->quantidade_maxima ?? 0);
+							if($max <= 0) $max = 10;
+							if($max < $min) $max = $min > 0 ? $min : 10;
+							$listaAdds[] = [
+								'id' => (int) $comp->id,
+								'nome' => (string) $nome,
+								'valor' => (float) ($comp->valor ?? 0),
+								'categoria' => (string) $catNome,
+								'min' => $min,
+								'max' => $max,
+							];
+						}
+					}
+				} catch (\Throwable $e) {}
+				$hasAdds = count($listaAdds) > 0;
+				$addsB64 = base64_encode(json_encode($listaAdds, JSON_UNESCAPED_UNICODE));
+				$retirarLista = [];
+				try {
+					$vinc = \App\Models\ListaComplementoDelivery::where('produto_id', $p->id)->where('tipo','remover')->pluck('complemento_id');
+					$retirarLista = \App\Models\ComplementoDelivery::whereIn('id', $vinc)->orderBy('nome')->pluck('nome')->toArray();
+					if(!$retirarLista){
+						$retirarLista = \App\Models\ProdutoDeliveryItemRemover::where('produto_delivery_id', $p->id)->orderBy('nome')->pluck('nome')->toArray();
+					}
+				} catch (\Throwable $e) { $retirarLista = []; }
+				$hasRetirar = count($retirarLista) > 0;
+				$retirarB64 = base64_encode(json_encode($retirarLista, JSON_UNESCAPED_UNICODE));
+			?>
+			<div class="wa-item-card wa-grid-card @if(!$pode) is-disabled @endif"
+				data-produto-id="{{ $p->id }}"
+				data-nome="{{ $p->produto->nome }}"
+				data-valor="{{ number_format((float)$p->valor, 2, '.', '') }}"
+				data-img="{{ $img }}"
+				data-has-adds="{{ $hasAdds ? '1' : '0' }}"
+				data-pizza="{{ $isPizza ? '1' : '0' }}"
+				data-adicionais-b64="{{ $addsB64 }}"
+				data-ingredientes="{{ e(trim((string)($p->ingredientes ?? $p->descricao ?? ''))) }}"
+				data-has-retirar="{{ $hasRetirar ? '1' : '0' }}"
+				data-retirar-b64="{{ $retirarB64 }}">
+				<div class="wa-item-photo">
+					<img src="{{ $img }}" alt="{{ $p->produto->nome }}" loading="lazy" class="wa-fly-src">
+				</div>
+				<div class="wa-item-body">
+					<div class="wa-item-title">{{ $p->produto->nome }}</div>
+					<div class="wa-item-price">R$ {{ number_format($p->valor, 2, ',', '.') }}</div>
+					@if(!$pode)
+					<div class="wa-item-alert">Limite diário atingido</div>
 					@else
-						href="#!"
-					@endif>
-
-					<div class="img-wrap">
-						@if(count($p->galeria) > 0)
-						<img src="/imagens_produtos/{{ $p->galeria[0]->path }}"
-							alt="{{ $p->produto->nome }}"
-							loading="lazy">
+					<button type="button" class="wa-item-cta wa-btn-add"
+						data-produto-id="{{ $p->id }}"
+						data-valor="{{ number_format((float)$p->valor, 2, '.', '') }}"
+						data-img="{{ $img }}"
+						data-has-adds="{{ $hasAdds ? '1' : '0' }}"
+						data-has-retirar="{{ $hasRetirar ? '1' : '0' }}"
+						data-pizza="{{ $isPizza ? '1' : '0' }}">
+						@if($hasAdds || $hasRetirar || $isPizza)
+							Escolher <i class="fa fa-angle-right"></i>
 						@else
-						<img src="/imagens/sem-imagem.png"
-							alt="Sem imagem"
-							loading="lazy">
+							Adicionar <i class="fa fa-plus"></i>
 						@endif
-					</div>
-
-					<div class="info">
-						<?php $ativo = true; ?>
-						<div class="nome">{{ $p->produto->nome }}</div>
-						<div class="preco">R$ {{ number_format($p->valor, 2, ',', '.') }}</div>
-						@if(!$p->itemPedido())
-						<div class="alerta">Limite diário atingido</div>
-						@endif
-					</div>
-				</a>
+					</button>
+					@endif
+				</div>
 			</div>
 			@endif
 		@endforeach
 	</div>
 
 	@if(!$ativo)
-	<div class="text-center py-5">
-		<h4 style="color:#999; text-transform:uppercase; font-size:15px;">
-			Esta categoria ainda não possui produtos
-		</h4>
-	</div>
+	<div class="wa-empty">Esta categoria ainda não possui produtos</div>
 	@endif
+</section>
+
+<div id="wa-add-modal" class="wa-add-modal" aria-hidden="true">
+	<div class="wa-add-backdrop"></div>
+	<div class="wa-add-sheet" role="dialog" aria-modal="true">
+		<div class="wa-add-head">
+			<div>
+				<strong id="wa-add-titulo">Escolha os adicionais</strong>
+				<div class="wa-add-produto" id="wa-add-nome">Produto</div>
+				<div class="wa-add-ingredientes" id="wa-add-ingredientes"></div>
+				<div class="wa-add-base" id="wa-add-base">R$ 0,00</div>
+			</div>
+			<button type="button" class="wa-add-close" id="wa-add-close" aria-label="Fechar">&times;</button>
+		</div>
+		<div class="wa-add-body" id="wa-add-body">
+			<div class="wa-add-loading" id="wa-add-loading" style="display:none;text-align:center;padding:20px;color:#6b7280;font-weight:700;">Carregando adicionais...</div>
+		</div>
+		<div class="wa-add-body" id="wa-add-retirar" style="display:none"></div>
+		<div class="wa-add-foot">
+			<div class="wa-add-total">Total <strong id="wa-add-total">R$ 0,00</strong></div>
+			<button type="button" class="wa-add-confirm" id="wa-add-confirm">
+				Adicionar ao carrinho <i class="fa fa-shopping-bag"></i>
+			</button>
+		</div>
+	</div>
 </div>
 
 @endsection
