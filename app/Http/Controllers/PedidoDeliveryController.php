@@ -60,6 +60,9 @@ class PedidoDeliveryController extends Controller
 		$pedidosFinalizado = $this->filtroPedidos(date("Y-m-d"),
 			date('Y-m-d', strtotime('+1 day')), 'fz');
 
+		$pedidosFaturado = $this->pedidosFaturadosNoCaixa(date("Y-m-d"),
+			date('Y-m-d', strtotime('+1 day')));
+
 		$carrinho = $this->filtroPedidos(date("Y-m-d"),
 			date('Y-m-d', strtotime('+1 day')), 'nv', '=');
 		$rota = "/pedidosDelivery/mapa";
@@ -72,12 +75,14 @@ class PedidoDeliveryController extends Controller
 		->with('pedidosRecusado', $pedidosRecusado)
 		->with('pedidosReprovaco', $pedidosReprovaco)
 		->with('pedidosFinalizado', $pedidosFinalizado)
+		->with('pedidosFaturado', $pedidosFaturado)
 		->with('carrinho', $carrinho)
 		->with('somaNovos', $this->somaPedidos($pedidosNovo))
 		->with('somaAprovados', $this->somaPedidos($pedidosAprovado))
 		->with('somaRecusados', $this->somaPedidos($pedidosRecusado))
 		->with('somaReprovados', $this->somaPedidos($pedidosReprovaco))
 		->with('somaFinalizados', $this->somaPedidos($pedidosFinalizado))
+		->with('somaFaturados', $this->somaPedidos($pedidosFaturado))
 		->with('carrinho', $this->somaCarrinho($carrinho))
 		->with('title', 'Pedidos de Delivery');
 
@@ -119,6 +124,9 @@ class PedidoDeliveryController extends Controller
 		$pedidosFinalizado = $this->filtroPedidos($this->parseDate($dataInicial),
 			$this->parseDate($dataFinal, true), 'fz');
 
+		$pedidosFaturado = $this->pedidosFaturadosNoCaixa($this->parseDate($dataInicial),
+			$this->parseDate($dataFinal, true));
+
 		$carrinho = $this->filtroPedidos($this->parseDate($dataInicial),
 			$this->parseDate($dataFinal, true), 'nv', '=');
 
@@ -132,11 +140,13 @@ class PedidoDeliveryController extends Controller
 		->with('pedidosRecusado', $pedidosRecusado)
 		->with('pedidosReprovaco', $pedidosReprovaco)
 		->with('pedidosFinalizado', $pedidosFinalizado)
+		->with('pedidosFaturado', $pedidosFaturado)
 		->with('somaNovos', $this->somaPedidos($pedidosNovo))
 		->with('somaAprovados', $this->somaPedidos($pedidosAprovado))
 		->with('somaRecusados', $this->somaPedidos($pedidosRecusado))
 		->with('somaReprovados', $this->somaPedidos($pedidosReprovaco))
 		->with('somaFinalizados', $this->somaPedidos($pedidosFinalizado))
+		->with('somaFaturados', $this->somaPedidos($pedidosFaturado))
 		->with('carrinho', $this->somaCarrinho($carrinho))
 		->with('dataInicial', $dataInicial)
 		->with('dataFinal', $dataFinal)
@@ -632,6 +642,34 @@ class PedidoDeliveryController extends Controller
 		->where('valor_total', $sinal, 0)
 		->get();
 		return $pedidos;
+	}
+
+	private function pedidosFaturadosNoCaixa($dataInicial, $dataFinal){
+		$ids = [];
+		try {
+			$ids = VendaCaixa::where('pedido_delivery_id', '>', 0)
+				->whereBetween('data_registro', [$dataInicial, $dataFinal])
+				->pluck('pedido_delivery_id')
+				->all();
+		} catch (\Throwable $e) {
+			$ids = [];
+		}
+		try {
+			$porEstado = PedidoDelivery::where('estado', 'fd')
+				->whereBetween('updated_at', [$dataInicial, $dataFinal])
+				->pluck('id')
+				->all();
+			$ids = array_merge($ids, $porEstado);
+		} catch (\Throwable $e) {}
+
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		if (!$ids) {
+			return collect();
+		}
+		return PedidoDelivery::whereIn('id', $ids)
+			->where('valor_total', '>', 0)
+			->orderBy('id', 'desc')
+			->get();
 	}
 
 	public function print($id){
