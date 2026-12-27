@@ -647,60 +647,8 @@ class PedidoDeliveryController extends Controller
 		}
 		$ped = new PedidoPrint($pedido);
 		$body = method_exists($ped, 'renderEscPos') ? $ped->renderEscPos() : $ped->render();
-		$body = $this->viaComPagamento($body, $pedido);
 		return response($body)
 			->header('Content-Type', 'text/plain; charset=utf-8');
-	}
-
-	private function viaComPagamento($body, $pedido){
-		$forma = strtolower(trim((string) ($pedido->forma_pagamento ?? '')));
-		$nomes = [
-			'dinheiro' => 'DINHEIRO',
-			'cartao' => 'CARTÃO',
-			'credito' => 'CARTÃO',
-			'debito' => 'CARTÃO',
-			'pix' => 'PIX',
-			'nao_informado' => 'NÃO INFORMADO',
-		];
-		$nome = $nomes[$forma] ?? ($forma !== '' ? strtoupper($forma) : 'NÃO INFORMADO');
-		$txt = "Forma de Pagamento: ".$nome."\n";
-		if ($forma === 'dinheiro') {
-			$para = (float) str_replace(',', '.', (string) ($pedido->troco_para ?? 0));
-			$total = (float) str_replace(',', '.', (string) ($pedido->valor_total ?? 0));
-			$troco = ($para > $total) ? round($para - $total, 2) : 0;
-			$txt .= "Troco: R$ ".number_format($troco, 2, ',', '.')."\n";
-		}
-		$txt = $this->textoNaMesmaCodificacao($txt, (string) $body);
-		$body = preg_replace('/[^\r\n]*Forma de Pagamento\s*:[^\r\n]*(?:\r?\n|$)/i', '', (string) $body);
-		$body = preg_replace('/[^\r\n]*Troco para\s*:[^\r\n]*(?:\r?\n|$)/i', '', $body);
-		$body = preg_replace('/[^\r\n]*\bTroco\s*:[^\r\n]*(?:\r?\n|$)/i', '', $body);
-		$corte = strpos($body, "\x1D"."V");
-		if ($corte !== false) {
-			return substr($body, 0, $corte).$txt."\n".substr($body, $corte);
-		}
-		return $body.$txt;
-	}
-
-	private function textoNaMesmaCodificacao($txt, $body){
-		if ($body === '' || preg_match('/\xC3[\x80-\xBF]/', $body)) {
-			return $txt;
-		}
-		if (!function_exists('iconv')) {
-			return $txt;
-		}
-		if (preg_match('/(?:[\x41-\x5A\x61-\x7A]\xC7|\xC7[\x41-\x5A\x61-\x7A])/', $body)) {
-			$cp850 = @iconv('UTF-8', 'CP850//TRANSLIT', $txt);
-			if ($cp850 !== false) {
-				return $cp850;
-			}
-		}
-		if (preg_match('/[\x80-\xFF]/', $body) && !preg_match('//u', $body)) {
-			$iso = @iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $txt);
-			if ($iso !== false) {
-				return $iso;
-			}
-		}
-		return $txt;
 	}
 
 	public function sendSms(Request $request){
