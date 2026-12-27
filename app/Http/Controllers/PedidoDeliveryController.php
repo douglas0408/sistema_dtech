@@ -651,6 +651,41 @@ class PedidoDeliveryController extends Controller
 			->header('Content-Type', 'text/plain; charset=utf-8');
 	}
 
+	public function reimprimir($id){
+		$pedido = PedidoDelivery::where('id', $id)->first();
+		if(!$pedido){
+			session()->flash('mensagem_erro', 'Pedido nao encontrado');
+			return redirect('/pedidosDelivery');
+		}
+
+		$atalhos = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
+		if(!$atalhos || empty($atalhos->impressora_nome)){
+			$atalhos = \App\Models\ConfigCaixa::where('impressora_nome', '!=', '')->first();
+		}
+		$impressora = ($atalhos && !empty($atalhos->impressora_nome)) ? $atalhos->impressora_nome : '';
+		$papel = ($atalhos && !empty($atalhos->impressora_modelo)) ? (int)$atalhos->impressora_modelo : 80;
+		$urlPrint = url('/pedidosDelivery/print/'.$pedido->id.'?raw=1');
+		$voltar = url('/pedidosDelivery/verPedido/'.$pedido->id);
+
+		$html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Imprimindo...</title>';
+		$html .= '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>';
+		$html .= '<script src="'.url('/js/qz-pdv.js').'?v=frente2"></script>';
+		$html .= '</head><body style="font-family:sans-serif;padding:24px;">';
+		$html .= '<p id="msg">Reimprimindo via do pedido #'.(int)$pedido->id.'...</p>';
+		$html .= '<script>';
+		$html .= 'var impressora = '.json_encode($impressora).';';
+		$html .= 'var papel = '.json_encode($papel).';';
+		$html .= 'var pdfUrl = '.json_encode($urlPrint).';';
+		$html .= 'var voltar = '.json_encode($voltar).';';
+		$html .= 'function done(){ setTimeout(function(){ window.location.href = voltar; }, 800); }';
+		$html .= 'if(!impressora || typeof QzPdv === "undefined"){ document.getElementById("msg").innerText = "Impressora/QZ indisponivel. Voltando..."; done(); }';
+		$html .= 'else { QzPdv.printPdfUrl(impressora, pdfUrl, papel).then(function(){ document.getElementById("msg").innerText = "Impresso!"; done(); }).catch(function(err){ console.error(err); document.getElementById("msg").innerText = "Falha QZ. Voltando..."; done(); }); }';
+		$html .= '</script>';
+		$html .= '<p><a href="'.$voltar.'">Voltar ao pedido</a></p>';
+		$html .= '</body></html>';
+		return response($html);
+	}
+
 	public function sendSms(Request $request){
 
 		$phone = $request['telefone'];

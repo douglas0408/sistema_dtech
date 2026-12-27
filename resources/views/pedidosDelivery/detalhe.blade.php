@@ -51,9 +51,9 @@
 				</a>
 				@endif
 
-				<button type="button" class="btn btn-danger" id="btn-imprimir-pedido-delivery" onclick="imprimirPedidoDeliveryQz({{ $pedido->id }})">
+				<a class="btn btn-danger" href="/pedidosDelivery/reimprimir/{{ $pedido->id }}">
 					<i class="la la-print"></i> Imprimir Pedido
-				</button>
+				</a>
 				@if($pedido->app == 1)
 				<a class="btn cyan waves-light blue modal-trigger" href="#modal-push">
 					<i class="material-icons left">notifications</i> Enviar Push

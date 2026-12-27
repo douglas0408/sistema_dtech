@@ -185,6 +185,7 @@ Route::group(['prefix' => '/pedidosDelivery'], function(){
 	Route::get('/alterarPedido', 'PedidoDeliveryController@alterarPedido');
 	Route::get('/confirmarAlteracao', 'PedidoDeliveryController@confirmarAlteracao');
 	Route::get('/print/{id}', 'PedidoDeliveryController@print');
+	Route::get('/reimprimir/{id}', 'PedidoDeliveryController@reimprimir');
 	Route::get('/verCarrinhos', 'PedidoDeliveryController@verCarrinhos');
 	Route::get('/verCarrinho/{id}', 'PedidoDeliveryController@verCarrinho');
 	Route::get('/push/{id}', 'PedidoDeliveryController@push');
