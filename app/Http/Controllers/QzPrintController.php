@@ -14,34 +14,7 @@ class QzPrintController extends Controller
 {
     public function pedido($id)
     {
-        try {
-            $pedido = PedidoDelivery::where('id', $id)->first();
-            if (!$pedido) {
-                try {
-                    $row = \Illuminate\Support\Facades\DB::table('pedido_deliveries')->where('id', $id)->first();
-                    if ($row) {
-                        $pedido = PedidoDelivery::find($row->id);
-                    }
-                } catch (\Throwable $e) {}
-            }
-            if (!$pedido) {
-                return response("PEDIDO NAO ENCONTRADO\n", 404)
-                    ->header('Content-Type', 'text/plain; charset=utf-8');
-            }
-            try {
-                $pedido->load(['itens.produto.produto', 'cliente', 'endereco']);
-            } catch (\Throwable $e) {
-                try { $pedido->load(['itens', 'cliente', 'endereco']); } catch (\Throwable $e2) {}
-            }
-            $ped = new PedidoPrint($pedido);
-            $body = $ped->renderEscPos();
-            return response($body, 200)
-                ->header('Content-Type', 'text/plain; charset=utf-8')
-                ->header('Cache-Control', 'no-store');
-        } catch (\Throwable $e) {
-            return response("\x1B\x40ERRO PEDIDO: " . $e->getMessage() . "\n\n\x1D\x56\x00", 500)
-                ->header('Content-Type', 'text/plain; charset=utf-8');
-        }
+        return app(PedidoDeliveryController::class)->print($id);
     }
 
     public function cupom($id)

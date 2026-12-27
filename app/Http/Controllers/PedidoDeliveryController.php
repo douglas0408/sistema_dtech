@@ -647,8 +647,37 @@ class PedidoDeliveryController extends Controller
 		}
 		$ped = new PedidoPrint($pedido);
 		$body = method_exists($ped, 'renderEscPos') ? $ped->renderEscPos() : $ped->render();
+		$body = $this->viaComPagamento($body, $pedido);
 		return response($body)
 			->header('Content-Type', 'text/plain; charset=utf-8');
+	}
+
+	private function viaComPagamento($body, $pedido){
+		$forma = strtolower(trim((string) ($pedido->forma_pagamento ?? '')));
+		$nomes = [
+			'dinheiro' => 'DINHEIRO',
+			'cartao' => 'CARTAO',
+			'credito' => 'CARTAO',
+			'debito' => 'CARTAO',
+			'pix' => 'PIX',
+			'nao_informado' => 'NAO INFORMADO',
+		];
+		$nome = $nomes[$forma] ?? ($forma !== '' ? strtoupper($forma) : 'NAO INFORMADO');
+		$txt = "Forma de Pagamento: ".$nome."\n";
+		if ($nome === 'DINHEIRO') {
+			$para = (float) str_replace(',', '.', (string) ($pedido->troco_para ?? 0));
+			$total = (float) ($pedido->valor_total ?? 0);
+			$troco = ($para > $total) ? round($para - $total, 2) : 0;
+			$txt .= "Troco: R$ ".number_format($troco, 2, ',', '.')."\n";
+		}
+		$body = preg_replace('/[^\r\n]*Forma de Pagamento:[^\r\n]*\r?\n/i', '', (string) $body);
+		$body = preg_replace('/[^\r\n]*Troco para:[^\r\n]*\r?\n/i', '', $body);
+		$body = preg_replace('/[^\r\n]*\bTroco:[^\r\n]*\r?\n/i', '', $body);
+		$corte = strpos($body, "\x1D"."V");
+		if ($corte !== false) {
+			return substr($body, 0, $corte).$txt."\n".substr($body, $corte);
+		}
+		return $body.$txt;
 	}
 
 	public function sendSms(Request $request){
@@ -1228,7 +1257,14 @@ class PedidoDeliveryController extends Controller
 		$pedido->valor_total = $total;
 		$pedido->estado = 'ap';
 		$pedido->telefone = $request->telefone;
-		$pedido->troco_para = $request->troco_para ? str_replace(",", ".", $request->troco_para) : 0;
+		$forma = strtolower(trim((string) $request->forma_pagamento));
+		if (!in_array($forma, ['dinheiro', 'cartao', 'pix', 'nao_informado', 'credito', 'debito'], true)) {
+			$forma = 'nao_informado';
+		}
+		$pedido->forma_pagamento = $forma;
+		$pedido->troco_para = ($forma === 'dinheiro' && $request->troco_para)
+			? str_replace(",", ".", $request->troco_para)
+			: 0;
 		$pedido->data_registro = date('Y-m-d H:i:s');
 		$pedido->save();
 
