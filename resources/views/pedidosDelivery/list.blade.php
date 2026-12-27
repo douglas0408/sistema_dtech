@@ -112,7 +112,7 @@
 							</div>
 						</div>
 						<div class="col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
-							<button type="submit" class="btn btn-primary btn-block font-weight-bold" onclick="var el=document.querySelector('#form-filtro-pedidos input[name=pedido_id]'); if(el) el.value='';">
+							<button type="submit" id="btn-filtrar-pedidos" class="btn btn-primary btn-block font-weight-bold">
 								<i class="la la-filter"></i> Filtrar
 							</button>
 						</div>
@@ -121,7 +121,7 @@
 							<input type="number" name="pedido_id" class="form-control" min="1" placeholder="Nº do pedido" value="{{ $pedidoId ?? '' }}">
 						</div>
 						<div class="col-lg-2 col-md-4 col-sm-6 mb-md-0 mb-3">
-							<button type="submit" class="btn btn-info btn-block font-weight-bold">
+							<button type="submit" id="btn-buscar-pedido" class="btn btn-info btn-block font-weight-bold">
 								<i class="la la-search"></i> Buscar pedido
 							</button>
 						</div>
@@ -337,6 +337,18 @@ document.addEventListener('DOMContentLoaded', function(){
 		if({{ (int) ($qNovos ?? 0) }} === 0 && {{ (int) ($qAprov ?? 0) }} > 0) prefer = 'aprovados';
 	}
 	dlShowTab(prefer);
+});
+document.getElementById('form-filtro-pedidos').addEventListener('submit', function(e){
+	var pedido = this.querySelector('input[name=pedido_id]');
+	var numero = pedido ? String(pedido.value || '').trim() : '';
+	var noCampoBusca = document.activeElement && document.activeElement.name === 'pedido_id';
+	var clicouBuscar = e.submitter && e.submitter.id === 'btn-buscar-pedido';
+	if((noCampoBusca || clicouBuscar) && numero !== ''){
+		return;
+	}
+	if(pedido && e.submitter && e.submitter.id === 'btn-filtrar-pedidos'){
+		pedido.value = '';
+	}
 });
 </script>
 
