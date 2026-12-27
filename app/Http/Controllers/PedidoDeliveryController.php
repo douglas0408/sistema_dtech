@@ -708,14 +708,13 @@ class PedidoDeliveryController extends Controller
 		$addr = [];
 		$meio = [];
 		$totais = [];
-		$pagamento = '';
+		$pagamentos = [];
 		$obs = '';
-		$extras = [];
 		$obrigado = 'OBRIGADO PELA PREFERENCIA!';
 		$pegandoEndereco = false;
 
 		$eSecao = function ($u) {
-			return (bool) preg_match('/^(DATA|CLIENTE|TELEFONE|OBS|PAGAMENTO|TROCO|ITENS|QTD ITENS|PRODUTOS|TAXA|TOTAL|DESCONTO|ACRESCIMO)\b/', $u)
+			return (bool) preg_match('/^(DATA|CLIENTE|TELEFONE|OBS|PAGAMENTO|DINHEIRO|CARTAO|PIX|CREDITO|DEBITO|NAO INFORMADO|TROCO|ITENS|QTD ITENS|PRODUTOS|TAXA|TOTAL|DESCONTO|ACRESCIMO)\b/', $u)
 				|| strpos($u, 'PEDIDO DELIVERY') !== false
 				|| strpos($u, 'OBRIGADO') !== false
 				|| preg_match('/^-{6,}$/', $u);
@@ -746,10 +745,8 @@ class PedidoDeliveryController extends Controller
 				$pegandoEndereco = true;
 			} elseif (preg_match('/^OBS\b/', $u)) {
 				$obs = rtrim($l);
-			} elseif (preg_match('/^PAGAMENTO\b/', $u)) {
-				$pagamento = rtrim($l);
-			} elseif (preg_match('/^TROCO\b/', $u)) {
-				$extras[] = rtrim($l);
+			} elseif (preg_match('/^(PAGAMENTO|DINHEIRO|CARTAO|PIX|CREDITO|DEBITO|NAO INFORMADO|TROCO)\b/', $u)) {
+				$pagamentos[] = rtrim($l);
 			} elseif (strpos($u, 'OBRIGADO') !== false) {
 				$obrigado = trim($l);
 			} elseif (preg_match('/^(QTD ITENS|PRODUTOS|TAXA|TOTAL|DESCONTO|ACRESCIMO)\b/', $u)) {
@@ -787,9 +784,8 @@ class PedidoDeliveryController extends Controller
 		foreach ($blocoEnd as $e) $out[] = $e;
 		foreach ($meio as $m) $out[] = $m;
 		foreach ($totais as $t) $out[] = $t;
-		if ($pagamento !== '') $out[] = $pagamento;
+		foreach ($pagamentos as $p) $out[] = $p;
 		if ($obs !== '') $out[] = $obs;
-		foreach ($extras as $e) $out[] = $e;
 
 		$tituloEsc = '';
 		if ($titulo !== '') {
