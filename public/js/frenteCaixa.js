@@ -1,5 +1,40 @@
 var PDV_DELIVERY_FATURANDO = 0;
 
+// Avisos do PDV somem sozinhos. Perguntas e campos de digitação continuam pedindo resposta.
+(function(){
+	if(typeof window.swal !== 'function' || window.swal.__pdvAuto) return;
+	var orig = window.swal;
+	function aviso(cfg){
+		var icon = cfg.icon || 'info';
+		var timer = (icon === 'error' || icon === 'warning') ? 2200 : 1400;
+		var next = {};
+		for(var k in cfg){
+			if(Object.prototype.hasOwnProperty.call(cfg, k)) next[k] = cfg[k];
+		}
+		next.buttons = false;
+		next.timer = cfg.timer || timer;
+		return orig(next);
+	}
+	function pdvSwal(a, b, c){
+		if(a && typeof a === 'object'){
+			var pedeTexto = a.content === 'input' || (a.content && typeof a.content === 'object');
+			var pedeEscolha = Array.isArray(a.buttons);
+			var segura = a.button && a.button.closeModal === false;
+			if(pedeTexto || pedeEscolha || segura) return orig(a);
+			if(a.buttons === false && a.timer) return orig(a);
+			return aviso(a);
+		}
+		return aviso({
+			title: a || '',
+			text: (typeof b === 'string') ? b : '',
+			icon: (typeof c === 'string') ? c : 'info'
+		});
+	}
+	pdvSwal.close = typeof orig.close === 'function' ? orig.close.bind(orig) : function(){};
+	pdvSwal.__pdvAuto = true;
+	window.swal = pdvSwal;
+})();
+
 // Garante PDV utilizável ao carregar (após devolução / voltar de outra tela)
 $(function(){
 	try{
