@@ -790,15 +790,14 @@ class PedidoDeliveryController extends Controller
 		if ($pagamento !== '') $out[] = $pagamento;
 		if ($obs !== '') $out[] = $obs;
 		foreach ($extras as $e) $out[] = $e;
-		$out[] = '';
-		$out[] = $obrigado;
 
 		$tituloEsc = '';
 		if ($titulo !== '') {
 			$tituloEsc = "\x1B\x61\x01"."\x1B\x21\x10".$titulo."\n"."\x1B\x21\x00"."\x1B\x61\x00";
 		}
+		$rodape = "\n"."\x1B\x61\x01".$obrigado."\n"."\x1B\x61\x00";
 
-		return "\x1B\x40".$tituloEsc.implode("\n", $out)."\n\n\n\x1D\x56\x00";
+		return "\x1B\x40".$tituloEsc.implode("\n", $out).$rodape."\n\n\x1D\x56\x00";
 	}
 
 	public function reimprimir($id){
