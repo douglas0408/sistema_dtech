@@ -712,7 +712,6 @@ class PedidoDeliveryController extends Controller
 		$obs = '';
 		$extras = [];
 		$obrigado = 'OBRIGADO PELA PREFERENCIA!';
-		$sep = '';
 		$pegandoEndereco = false;
 
 		$eSecao = function ($u) {
@@ -731,9 +730,6 @@ class PedidoDeliveryController extends Controller
 					$addr[] = trim($l);
 					continue;
 				}
-			}
-			if ($sep === '' && preg_match('/^-{6,}$/', $u)) {
-				$sep = $u;
 			}
 			if (strpos($u, 'PEDIDO DELIVERY') !== false) {
 				$titulo = trim($l);
@@ -763,13 +759,13 @@ class PedidoDeliveryController extends Controller
 			}
 		}
 
-		$largura = $sep !== '' ? strlen($sep) : 42;
 		if ($data !== '' && preg_match('/^DATA\s*:?\s*(.+)$/i', $data, $m)) {
 			$valor = trim($m[1]);
-			$esq = 'DATA:';
-			$esp = $largura - strlen($esq) - strlen($valor);
-			if ($esp < 1) $esp = 1;
-			$data = $esq.str_repeat(' ', $esp).$valor;
+			if (preg_match('/(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2})/', $valor, $dh)) {
+				$data = 'DATA:'.$dh[1].' - HORA:'.$dh[2];
+			} else {
+				$data = 'DATA:'.$valor;
+			}
 		}
 
 		$blocoEnd = [];
