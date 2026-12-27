@@ -3746,8 +3746,7 @@ function pdvDelivShowDetail(id){
 			html += '<button type="button" class="fat" data-faturar="'+p.id+'">Faturar no caixa</button>';
 			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="cancelar">Cancelar pedido</button>';
 		}
-		// Faturar também se já aprovado por outro fluxo
-		if(est !== 'ap' && est !== 'nv' && est !== 'rp' && est !== 'rc'){
+		if(est !== 'ap' && est !== 'nv' && est !== 'rp' && est !== 'rc' && est !== 'fz'){
 			html += '<button type="button" class="fat" data-faturar="'+p.id+'">Faturar no caixa</button>';
 		}
 		html += '</div></div>';

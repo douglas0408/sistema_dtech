@@ -120,7 +120,7 @@
 .pdv-deliv-btn-busca{background:#3699FF;}
 .pdv-deliv-btn-apontar{background:#0BB783;}
 #btn-pdv-delivery.pdv-deliv-pulse{animation:pdvDelivPulse 0.6s ease 3;}
-.pdv-deliv-detail-box .acts .fat{background:#FFA800;}
+.pdv-deliv-detail-box .acts .fat{background:#FFA800;flex:2.4;min-height:48px;font-size:15px;}
 
 .pdv-deliv-ws-body{display:flex;flex:1;min-height:0;overflow:hidden;}
 .pdv-deliv-ws-list{
@@ -147,7 +147,7 @@
 	flex:1;min-width:90px;min-height:36px;border:0;border-radius:10px;font-size:12px;font-weight:800;color:#fff;cursor:pointer;
 }
 .pdv-deliv-detail-box .acts .ap{background:#0BB783;}
-.pdv-deliv-detail-box .acts .rp{background:#F64E60;}
+.pdv-deliv-detail-box .acts .rp{background:#F64E60;flex:1;min-height:40px;font-size:12px;}
 .pdv-deliv-detail-box .acts .fz{background:#3699FF;}
 #btn-pdv-pedidos-deliv.pdv-deliv-pulse{animation:pdvDelivPulse 0.6s ease 3;}
 @keyframes pdvDelivPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
