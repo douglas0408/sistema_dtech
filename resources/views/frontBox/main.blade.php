@@ -148,7 +148,7 @@
 }
 .pdv-deliv-detail-box .acts .ap{background:#0BB783;}
 .pdv-deliv-detail-box .acts .rp{background:#F64E60;flex:1;min-height:40px;font-size:12px;}
-.pdv-deliv-detail-box .acts .fz{background:#3699FF;}
+.pdv-deliv-detail-box .acts .fz{background:#3699FF;flex:2.4;min-height:48px;font-size:15px;}
 #btn-pdv-pedidos-deliv.pdv-deliv-pulse{animation:pdvDelivPulse 0.6s ease 3;}
 @keyframes pdvDelivPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
 

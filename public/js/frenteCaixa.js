@@ -3738,8 +3738,7 @@ function pdvDelivShowDetail(id){
 			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="rp">Reprovar</button>';
 		}
 		if(est === 'ap'){
-			html += '<button type="button" class="fz" data-id="'+p.id+'" data-tipo="fz">Finalizar status</button>';
-			html += '<button type="button" class="fat" data-faturar="'+p.id+'">Faturar no caixa</button>';
+			html += '<button type="button" class="fz" data-id="'+p.id+'" data-tipo="fz">Finalizar Pedido</button>';
 			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="cancelar">Cancelar pedido</button>';
 		}
 		if(est === 'fz'){
