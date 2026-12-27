@@ -647,8 +647,125 @@ class PedidoDeliveryController extends Controller
 		}
 		$ped = new PedidoPrint($pedido);
 		$body = method_exists($ped, 'renderEscPos') ? $ped->renderEscPos() : $ped->render();
+		$body = $this->viaNaOrdem($body);
 		return response($body)
 			->header('Content-Type', 'text/plain; charset=utf-8');
+	}
+
+	private function viaNaOrdem($body){
+		$body = (string) $body;
+		if ($body === '' || strncmp($body, '%PDF', 4) === 0) {
+			return $body;
+		}
+		$clean = preg_replace('/[^\x0A\x0D\x20-\x7E]/', '', $body);
+		if (stripos($clean, 'PEDIDO DELIVERY') === false) {
+			return $body;
+		}
+		$brutas = preg_split('/\r\n|\r|\n/', $clean);
+		$linhas = [];
+		foreach ($brutas as $l) {
+			if (trim($l) === '') continue;
+			$linhas[] = rtrim($l, " \t");
+		}
+
+		$titulo = '';
+		$data = '';
+		$cliente = '';
+		$telefone = '';
+		$addr = [];
+		$meio = [];
+		$totais = [];
+		$pagamento = '';
+		$obs = '';
+		$extras = [];
+		$obrigado = 'OBRIGADO PELA PREFERENCIA!';
+		$sep = '';
+		$pegandoEndereco = false;
+
+		$eSecao = function ($u) {
+			return (bool) preg_match('/^(DATA|CLIENTE|TELEFONE|OBS|PAGAMENTO|TROCO|ITENS|QTD ITENS|PRODUTOS|TAXA|TOTAL|DESCONTO|ACRESCIMO)\b/', $u)
+				|| strpos($u, 'PEDIDO DELIVERY') !== false
+				|| strpos($u, 'OBRIGADO') !== false
+				|| preg_match('/^-{6,}$/', $u);
+		};
+
+		foreach ($linhas as $l) {
+			$u = strtoupper(trim($l));
+			if ($pegandoEndereco) {
+				if ($eSecao($u)) {
+					$pegandoEndereco = false;
+				} else {
+					$addr[] = trim($l);
+					continue;
+				}
+			}
+			if ($sep === '' && preg_match('/^-{6,}$/', $u)) {
+				$sep = $u;
+			}
+			if (strpos($u, 'PEDIDO DELIVERY') !== false) {
+				$titulo = trim($l);
+			} elseif (preg_match('/^DATA\b/', $u)) {
+				$data = trim($l);
+			} elseif (preg_match('/^CLIENTE\b/', $u)) {
+				$cliente = trim($l);
+			} elseif (preg_match('/^TELEFONE\b/', $u)) {
+				$telefone = trim($l);
+			} elseif (preg_match('/^ENDERECO\b/', $u)) {
+				if (preg_match('/^ENDERECO\s*:\s*(.+)$/i', trim($l), $m)) {
+					$addr[] = trim($m[1]);
+				}
+				$pegandoEndereco = true;
+			} elseif (preg_match('/^OBS\b/', $u)) {
+				$obs = rtrim($l);
+			} elseif (preg_match('/^PAGAMENTO\b/', $u)) {
+				$pagamento = rtrim($l);
+			} elseif (preg_match('/^TROCO\b/', $u)) {
+				$extras[] = rtrim($l);
+			} elseif (strpos($u, 'OBRIGADO') !== false) {
+				$obrigado = trim($l);
+			} elseif (preg_match('/^(QTD ITENS|PRODUTOS|TAXA|TOTAL|DESCONTO|ACRESCIMO)\b/', $u)) {
+				$totais[] = rtrim($l);
+			} else {
+				$meio[] = rtrim($l);
+			}
+		}
+
+		$largura = $sep !== '' ? strlen($sep) : 42;
+		if ($data !== '' && preg_match('/^DATA\s*:?\s*(.+)$/i', $data, $m)) {
+			$valor = trim($m[1]);
+			$esq = 'DATA:';
+			$esp = $largura - strlen($esq) - strlen($valor);
+			if ($esp < 1) $esp = 1;
+			$data = $esq.str_repeat(' ', $esp).$valor;
+		}
+
+		$blocoEnd = [];
+		$temRua = false;
+		foreach ($addr as $a) {
+			$au = strtoupper($a);
+			if (!$temRua && !preg_match('/^(BAIRRO|REF|COMPLEMENTO|CIDADE|CEP)\b/', $au)) {
+				$blocoEnd[] = 'ENDERECO:'.$a;
+				$temRua = true;
+			} else {
+				$blocoEnd[] = $a;
+			}
+		}
+
+		$out = [];
+		if ($titulo !== '') $out[] = $titulo;
+		if ($data !== '') $out[] = $data;
+		if ($cliente !== '') $out[] = $cliente;
+		if ($telefone !== '') $out[] = $telefone;
+		foreach ($blocoEnd as $e) $out[] = $e;
+		foreach ($meio as $m) $out[] = $m;
+		foreach ($totais as $t) $out[] = $t;
+		if ($pagamento !== '') $out[] = $pagamento;
+		if ($obs !== '') $out[] = $obs;
+		foreach ($extras as $e) $out[] = $e;
+		$out[] = '';
+		$out[] = $obrigado;
+
+		return "\x1B\x40".implode("\n", $out)."\n\n\n\x1D\x56\x00";
 	}
 
 	public function reimprimir($id){
