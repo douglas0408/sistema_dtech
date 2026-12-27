@@ -128,6 +128,13 @@ $(function () {
 	})
 
 	let itensPedido = $('#itens_pedido').val();
+	(function(){
+		var d = parseInt($('#delivery_id').val(), 10) || 0;
+		if(d > 0){
+			try{ sessionStorage.setItem('pdv_delivery_id', String(d)); }catch(e){}
+			try{ window.PDV_DELIVERY_FATURANDO = d; }catch(e){}
+		}
+	})();
 
 	//Verifica se os dados estao vindo da comanda
 	//Controller Pedido

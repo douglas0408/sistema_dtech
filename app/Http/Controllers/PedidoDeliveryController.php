@@ -612,6 +612,7 @@ class PedidoDeliveryController extends Controller
 		return view('frontBox/main')
 		->with('itens', $this->addAtributes($pedido->itens))
 		->with('valor_total', $pedido->valor_total)
+		->with('delivery_id', $pedido->id)
 		->with('frenteCaixa', true)
 		->with('tiposPagamento', $tiposPagamento)
 		->with('usuario', $usuario)
@@ -652,21 +653,30 @@ class PedidoDeliveryController extends Controller
 			->all();
 
 		try {
-			$idsVenda = VendaCaixa::where('pedido_delivery_id', '>', 0)
-				->whereBetween('data_registro', [$dataInicial, $dataFinal])
-				->pluck('pedido_delivery_id')
-				->all();
-			if ($idsVenda) {
-				$idsFd = PedidoDelivery::whereIn('id', $idsVenda)
-					->where('estado', 'fd')
-					->pluck('id')
-					->all();
-				$ids = array_merge($ids, $idsFd);
+			$vendas = VendaCaixa::whereBetween('data_registro', [$dataInicial, $dataFinal])
+				->get(['id', 'pedido_delivery_id', 'observacao']);
+			foreach ($vendas as $v) {
+				$pid = (int) $v->pedido_delivery_id;
+				if ($pid <= 0 && preg_match('/Pedido:\s*(\d+)/', (string) $v->observacao, $m)) {
+					$pid = (int) $m[1];
+					if ($pid > 0) {
+						try {
+							\DB::table('venda_caixas')->where('id', $v->id)->update(['pedido_delivery_id' => $pid]);
+						} catch (\Throwable $e) {}
+					}
+				}
+				if ($pid <= 0) continue;
+				$ids[] = $pid;
+				try {
+					\DB::table('pedido_deliveries')->where('id', $pid)->where('estado', 'fz')->update([
+						'estado' => 'fd',
+						'updated_at' => date('Y-m-d H:i:s'),
+					]);
+				} catch (\Throwable $e) {}
 			}
 		} catch (\Throwable $e) {}
 
-		$ids = array_values(array_unique(array_map('intval', $ids)));
-		$ids = array_values(array_filter($ids));
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
 		if (!$ids) {
 			return collect();
 		}

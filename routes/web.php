@@ -182,6 +182,7 @@ Route::group(['prefix' => '/pedidosDelivery'], function(){
 	Route::get('/filtro', 'PedidoDeliveryController@filtro');
 	Route::get('/alterarStatus/{id}', 'PedidoDeliveryController@alterarStatus');
 	Route::get('/irParaFrenteCaixa/{id}', 'PedidoDeliveryController@irParaFrenteCaixa');
+	Route::get('/marcarFaturado/{id}', 'PedidoDeliveryController@marcarFaturado');
 	Route::get('/alterarPedido', 'PedidoDeliveryController@alterarPedido');
 	Route::get('/confirmarAlteracao', 'PedidoDeliveryController@confirmarAlteracao');
 	Route::get('/print/{id}', 'PedidoDeliveryController@print');

@@ -54,6 +54,16 @@ class VendaCaixaController extends Controller
       $extra = $request->input('delivery_id', $request->input('pedido_delivery_id', 0));
       if(!empty($extra) && $extra !== '0') $deliveryId = (int)$extra;
     }
+    if($deliveryId <= 0 && !empty($venda['observacao']) && preg_match('/Pedido:\s*(\d+)/', (string)$venda['observacao'], $mObs)){
+      $cand = (int)$mObs[1];
+      if($cand > 0){
+        try {
+          if(\DB::table('pedido_deliveries')->where('id', $cand)->exists()){
+            $deliveryId = $cand;
+          }
+        } catch (\Throwable $e) {}
+      }
+    }
     if($deliveryId > 0){
       $venda['delivery_id'] = $deliveryId;
     }
