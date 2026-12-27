@@ -785,7 +785,6 @@ class PedidoDeliveryController extends Controller
 		}
 
 		$out = [];
-		if ($titulo !== '') $out[] = $titulo;
 		if ($data !== '') $out[] = $data;
 		if ($cliente !== '') $out[] = $cliente;
 		if ($telefone !== '') $out[] = $telefone;
@@ -798,7 +797,12 @@ class PedidoDeliveryController extends Controller
 		$out[] = '';
 		$out[] = $obrigado;
 
-		return "\x1B\x40".implode("\n", $out)."\n\n\n\x1D\x56\x00";
+		$tituloEsc = '';
+		if ($titulo !== '') {
+			$tituloEsc = "\x1B\x61\x01"."\x1B\x21\x10".$titulo."\n"."\x1B\x21\x00"."\x1B\x61\x00";
+		}
+
+		return "\x1B\x40".$tituloEsc.implode("\n", $out)."\n\n\n\x1D\x56\x00";
 	}
 
 	public function reimprimir($id){
