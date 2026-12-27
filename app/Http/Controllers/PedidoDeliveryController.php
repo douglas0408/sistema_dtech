@@ -652,19 +652,52 @@ class PedidoDeliveryController extends Controller
 			->header('Content-Type', 'text/plain; charset=utf-8');
 	}
 
+	private function textoDaVia($body){
+		$out = '';
+		$len = strlen($body);
+		for ($i = 0; $i < $len; $i++) {
+			$o = ord($body[$i]);
+			if ($o === 0x1B) {
+				$n = ($i + 1 < $len) ? ord($body[$i + 1]) : 0;
+				if ($n === 0x40) { $i += 1; continue; }
+				$umByte = [0x21, 0x32, 0x33, 0x45, 0x47, 0x4A, 0x4D, 0x61, 0x64, 0x74, 0x7B];
+				if (in_array($n, $umByte, true)) { $i += 2; continue; }
+				if ($n >= 0x20 && $n <= 0x2F) { $i += 3; continue; }
+				$i += 1;
+				continue;
+			}
+			if ($o === 0x1D) {
+				$n = ($i + 1 < $len) ? ord($body[$i + 1]) : 0;
+				if ($n === 0x56) {
+					$m = ($i + 2 < $len) ? ord($body[$i + 2]) : 0;
+					$i += ($m === 0x41 || $m === 0x42) ? 3 : 2;
+					continue;
+				}
+				$i += 2;
+				continue;
+			}
+			if ($o === 0x1C) { $i += 2; continue; }
+			if ($o === 0x0A || $o === 0x0D || ($o >= 0x20 && $o <= 0x7E)) {
+				$out .= $body[$i];
+			}
+		}
+		return $out;
+	}
+
 	private function viaNaOrdem($body){
 		$body = (string) $body;
 		if ($body === '' || strncmp($body, '%PDF', 4) === 0) {
 			return $body;
 		}
-		$clean = preg_replace('/[^\x0A\x0D\x20-\x7E]/', '', $body);
+		$clean = $this->textoDaVia($body);
 		if (stripos($clean, 'PEDIDO DELIVERY') === false) {
 			return $body;
 		}
 		$brutas = preg_split('/\r\n|\r|\n/', $clean);
 		$linhas = [];
 		foreach ($brutas as $l) {
-			if (trim($l) === '') continue;
+			$l = preg_replace('/^[@aMV]+(?=(?:PEDIDO|CLIENTE|DATA|ITENS|QTD|PRODUTOS|TAXA|TOTAL|OBS|PAGAMENTO|ENDERECO|BAIRRO|REF|OBRIGADO|\+|-|\d))/i', '', $l);
+			if (trim($l) === '' || preg_match('/^[@aMV]+$/', trim($l))) continue;
 			$linhas[] = rtrim($l, " \t");
 		}
 
