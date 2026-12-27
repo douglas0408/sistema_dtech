@@ -106,6 +106,11 @@ class PedidoDeliveryController extends Controller
 	}
 
 	public function filtro(Request $request){
+		$pedidoId = (int) $request->pedido_id;
+		if($pedidoId > 0){
+			return $this->filtroPorNumero($pedidoId);
+		}
+
 		$dataInicial = $request->data_inicial;
 		$dataFinal = $request->data_final;
 
@@ -151,6 +156,63 @@ class PedidoDeliveryController extends Controller
 		->with('dataInicial', $dataInicial)
 		->with('dataFinal', $dataFinal)
 		->with('title', 'Pedidos de Delivery periodo '. $dataInicial . ' até ' . $dataFinal);
+	}
+
+	private function filtroPorNumero($pedidoId){
+		$pedido = PedidoDelivery::find($pedidoId);
+		$pedidosNovo = collect();
+		$pedidosAprovado = collect();
+		$pedidosRecusado = collect();
+		$pedidosReprovaco = collect();
+		$pedidosFinalizado = collect();
+		$pedidosFaturado = collect();
+		$aba = 'novos';
+		$achou = false;
+
+		if($pedido){
+			$achou = true;
+			$estado = (string) $pedido->estado;
+			if($estado === 'ap'){
+				$pedidosAprovado = collect([$pedido]);
+				$aba = 'aprovados';
+			}elseif($estado === 'rc'){
+				$pedidosRecusado = collect([$pedido]);
+				$aba = 'recusados';
+			}elseif($estado === 'rp'){
+				$pedidosReprovaco = collect([$pedido]);
+				$aba = 'reprovados';
+			}elseif($estado === 'fz'){
+				$pedidosFinalizado = collect([$pedido]);
+				$aba = 'finalizados';
+			}elseif($estado === 'fd'){
+				$pedidosFaturado = collect([$pedido]);
+				$aba = 'faturados';
+			}else{
+				$pedidosNovo = collect([$pedido]);
+				$aba = 'novos';
+			}
+		}
+
+		return view('pedidosDelivery/list')
+		->with('tipo', $achou ? 'Pedido #'.$pedidoId : 'Pedido #'.$pedidoId.' não encontrado')
+		->with('pedidosNovo', $pedidosNovo)
+		->with('rota', '/pedidosDelivery/mapa')
+		->with('pedidosAprovado', $pedidosAprovado)
+		->with('pedidosRecusado', $pedidosRecusado)
+		->with('pedidosReprovaco', $pedidosReprovaco)
+		->with('pedidosFinalizado', $pedidosFinalizado)
+		->with('pedidosFaturado', $pedidosFaturado)
+		->with('somaNovos', $this->somaPedidos($pedidosNovo))
+		->with('somaAprovados', $this->somaPedidos($pedidosAprovado))
+		->with('somaRecusados', $this->somaPedidos($pedidosRecusado))
+		->with('somaReprovados', $this->somaPedidos($pedidosReprovaco))
+		->with('somaFinalizados', $this->somaPedidos($pedidosFinalizado))
+		->with('somaFaturados', $this->somaPedidos($pedidosFaturado))
+		->with('carrinho', 0)
+		->with('pedidoId', $pedidoId)
+		->with('abaInicial', $aba)
+		->with('pedidoNaoEncontrado', !$achou)
+		->with('title', 'Pedido Delivery #'.$pedidoId);
 	}
 
 	public function verCarrinhos(){

@@ -129,6 +129,10 @@
 				</form>
 			</div>
 
+			@if(!empty($pedidoNaoEncontrado))
+			<div class="dl-empty" style="margin-bottom:12px;"><i class="la la-search"></i>Pedido #{{ $pedidoId }} não encontrado.</div>
+			@endif
+
 			<div class="dl-stats">
 				<div class="dl-stat novos" data-tab="novos" onclick="dlShowTab('novos')">
 					<div class="label">Novos</div>
@@ -327,8 +331,11 @@ function dlShowTab(name){
 }
 // abre na aba com mais urgência: novos, senão aprovados
 document.addEventListener('DOMContentLoaded', function(){
-	var prefer = 'novos';
-	if({{ $qNovos }} === 0 && {{ $qAprov }} > 0) prefer = 'aprovados';
+	var prefer = @json($abaInicial ?? '');
+	if(!prefer){
+		prefer = 'novos';
+		if({{ (int) ($qNovos ?? 0) }} === 0 && {{ (int) ($qAprov ?? 0) }} > 0) prefer = 'aprovados';
+	}
 	dlShowTab(prefer);
 });
 </script>
