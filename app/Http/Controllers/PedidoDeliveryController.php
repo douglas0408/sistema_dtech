@@ -906,8 +906,10 @@ class PedidoDeliveryController extends Controller
 			$tituloEsc = "\x1B\x61\x01"."\x1B\x21\x10".$titulo."\n"."\x1B\x21\x00"."\x1B\x61\x00";
 		}
 		$rodape = "\n"."\x1B\x61\x01".$obrigado."\n"."\x1B\x61\x00";
+		// Epson: a guilhotina fica acima da cabeca. Avanca o papel para nao cortar o agradecimento.
+		$avanco = "\x1B\x64".chr(8);
 
-		return "\x1B\x40".$tituloEsc.implode("\n", $out).$rodape."\n\n\x1D\x56\x00";
+		return "\x1B\x40".$tituloEsc.implode("\n", $out).$rodape.$avanco."\x1D\x56".chr(0);
 	}
 
 	public function reimprimir($id){
