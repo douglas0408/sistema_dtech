@@ -178,7 +178,7 @@
 					@foreach($pedidosNovo as $p)
 					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
 						<div class="top">
-							<span class="id">#{{ $p->id }}</span>
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
 							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
 						</div>
 						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
@@ -199,7 +199,7 @@
 					@foreach($pedidosAprovado as $p)
 					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
 						<div class="top">
-							<span class="id">#{{ $p->id }}</span>
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
 							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
 						</div>
 						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
@@ -220,7 +220,7 @@
 					@foreach($pedidosRecusado as $p)
 					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
 						<div class="top">
-							<span class="id">#{{ $p->id }}</span>
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
 							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
 						</div>
 						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
@@ -241,7 +241,7 @@
 					@foreach($pedidosReprovaco as $p)
 					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
 						<div class="top">
-							<span class="id">#{{ $p->id }}</span>
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
 							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
 						</div>
 						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
@@ -262,7 +262,7 @@
 					@foreach($pedidosFinalizado as $p)
 					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
 						<div class="top">
-							<span class="id">#{{ $p->id }}</span>
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
 							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
 						</div>
 						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
