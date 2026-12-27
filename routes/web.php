@@ -69,6 +69,7 @@ Route::group(['prefix' => '/relatorios'], function(){
 	Route::get('/filtroLucro', 'RelatorioController@filtroLucro');
 	Route::get('/estoqueProduto', 'RelatorioController@estoqueProduto');
 	Route::get('/relatorioAtendimento', 'RelatorioController@relatorioAtendimento');
+	Route::get('/filtroVendasVendedor', 'RelatorioController@filtroVendasVendedor');
 });
 
 Route::group(['prefix' => '/autenticar'], function(){
@@ -239,6 +240,8 @@ Route::group(['prefix' => 'deliveryCategoria'], function(){
 	Route::post('/request', 'DeliveryConfigCategoriaController@request');
 	Route::post('/save', 'DeliveryConfigCategoriaController@save');
 	Route::post('/update', 'DeliveryConfigCategoriaController@update');
+	Route::get('/ingredientes/{id}', 'DeliveryConfigCategoriaController@ingredientes');
+Route::post('/ingredientes', 'DeliveryConfigCategoriaController@salvarIngredientesLote');
 });
 
 Route::group(['prefix' => 'deliveryComplemento'], function(){
@@ -1003,6 +1006,7 @@ Route::group(['prefix' => 'frenteCaixa'],function(){
 
 	Route::get('/config', 'FrontBoxController@config');
 	Route::post('/configSave', 'FrontBoxController@configSave');
+	Route::get('/flagImprimirDelivery', 'FrontBoxController@flagImprimirDelivery');
 	Route::post('/saveItemPedido', 'FrontBoxController@saveItemPedido');
 	Route::get('/deleteItemPedido/{item_id}', 'FrontBoxController@deleteItemPedido');
 	Route::get('/deletePedido/{item_id}', 'FrontBoxController@deletePedido');
@@ -1069,6 +1073,9 @@ Route::group(['prefix' => 'tamanhosPizza'],function(){
 	Route::get('/edit/{id}', 'TamanhoPizzaController@edit');
 
 	Route::get('/delete/{id}', 'TamanhoPizzaController@delete');
+	Route::get('/bordas/{id}', 'TamanhoPizzaController@bordas');
+Route::post('/bordas', 'TamanhoPizzaController@saveBorda');
+Route::get('/borda/delete/{id}', 'TamanhoPizzaController@deleteBorda');
 
 });
 
@@ -1225,6 +1232,8 @@ Route::group(['prefix' => 'orcamentoVenda'], function(){
 	Route::post('/salvar', 'OrcamentoController@salvar');
 	Route::get('/detalhar/{id}', 'OrcamentoController@detalhar');
 	Route::get('/delete/{id}', 'OrcamentoController@delete');
+	Route::get('/clone/{id}', 'OrcamentoController@clone');
+	Route::post('/obsItem', 'OrcamentoController@obsItem');
 	Route::get('/imprimir/{id}', 'OrcamentoController@imprimir');
 	Route::get('/imprimirCompleto/{id}', 'OrcamentoController@imprimirCompleto');
 	Route::get('/rederizarDanfe/{id}', 'OrcamentoController@rederizarDanfe');

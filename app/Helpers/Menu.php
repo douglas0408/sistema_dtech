@@ -76,6 +76,7 @@ class Menu {
 				'subs' => [
 					['nome' => 'Comandas', 'rota' => '/pedidos'],
 					['nome' => 'Configurações de Pedido', 'rota' => '/configPedido'],
+					['nome' => 'Telas de Pedido', 'rota' => '/telasPedido'],
 					['nome' => 'Controle de Pedidos', 'rota' => '/controleCozinha/selecionar'],
 					['nome' => 'Mesas', 'rota' => '/mesas'],
 					['nome' => 'Controle de Comandas', 'rota' => '/pedidos/controleComandas']

@@ -151,7 +151,7 @@ class DeliveryConfigProdutoController extends Controller
                 $res = ProdutoPizza::create([
                     'produto_id' => $result->id,
                     'tamanho_id' => $t->id,
-                    'valor' => str_replace(",", ".", $request->input('valor_'.$t->nome))
+                    'valor' => str_replace(",", ".", (string)$request->input('valor_tamanho_'.$t->id))
                 ]);
             }
 
@@ -267,8 +267,8 @@ class DeliveryConfigProdutoController extends Controller
         $resp->categoria_id = $request->categoria_id;
         $resp->ingredientes = $request->ingredientes ?? '';
         $resp->descricao = $request->descricao ?? '';
-        $resp->valor = str_replace(",", ".", $request->valor);
-        $resp->valor_anterior = str_replace(",", ".", $request->valor_anterior);
+        $resp->valor = str_replace(",", ".", (string)($request->valor ?? '0'));
+        $resp->valor_anterior = str_replace(",", ".", (string)($request->valor_anterior ?? '0'));
         $resp->limite_diario = $request->limite_diario;
         $resp->destaque = $request->input('destaque') ? true : false;
         $resp->status = $request->input('status') ? true : false;
@@ -276,21 +276,21 @@ class DeliveryConfigProdutoController extends Controller
 
         $controlUpdatePizza = [];
         foreach($resp->pizza as $p){
-            $p->valor = str_replace(",", ".", $request->input('valor_'.$p->tamanho->nome));
+            $campo = 'valor_tamanho_'.$p->tamanho_id;
+            if(!$request->exists($campo)) continue;
+            $p->valor = str_replace(",", ".", (string)$request->input($campo));
             $p->save();
-            array_push($controlUpdatePizza, $p->tamanho->id);
+            array_push($controlUpdatePizza, $p->tamanho_id);
         }
         if(strpos(strtolower($resp->categoria->nome), 'izza') !== false){
             $tamanhosPizza = TamanhoPizza::all();
             if(count($tamanhosPizza) > count($resp->pizza)){
-            //precisa inserir tambem
                 foreach($tamanhosPizza as $t){
                     if(!in_array($t->id, $controlUpdatePizza)){
-                    //entao insere
-                        $res = ProdutoPizza::create([
+                        ProdutoPizza::create([
                             'produto_id' => $resp->id,
                             'tamanho_id' => $t->id,
-                            'valor' => str_replace(",", ".", $request->input('valor_'.$t->nome))
+                            'valor' => str_replace(",", ".", (string)$request->input('valor_tamanho_'.$t->id))
                         ]);
                     }
                 }
@@ -390,8 +390,8 @@ class DeliveryConfigProdutoController extends Controller
             $tamanhosPizza = TamanhoPizza::all();
 
             foreach($tamanhosPizza as $t){
-                $rules['valor_'.$t->nome] = 'required';
-                $messages['valor_'.$t->nome.'.required'] = 'Campo obrigatório ' . $t->nome;
+                $rules['valor_tamanho_'.$t->id] = 'required';
+                $messages['valor_tamanho_'.$t->id.'.required'] = 'Informe o valor '.$t->nome;
             }
         }
 

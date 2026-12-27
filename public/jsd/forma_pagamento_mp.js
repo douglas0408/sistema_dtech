@@ -192,6 +192,38 @@
 			else pagarCartao(base);
 			return false;
 		}
-		// dinheiro: se troco vazio, ok (opcional)
+		// dinheiro / maquineta / pagseguro: finaliza o pedido
+		e.preventDefault();
+		if($(this).data('loading')) return;
+		var payload = coletaBase();
+		if(!payload.forma_pagamento){
+			swal('Atenção!', 'Por favor selecione a forma de pagamento!', 'warning');
+			return;
+		}
+		if(!payload.endereco_id){
+			payload.endereco_id = 'balcao';
+		}
+		var total = (typeof TOTAL !== 'undefined') ? parseFloat(TOTAL) : 0;
+		var trocoN = parseFloat(String(payload.troco||'0').replace(',','.')) || 0;
+		if(payload.forma_pagamento === 'dinheiro' && trocoN > 0 && total > 0 && trocoN < total){
+			swal('Atenção!', 'Valor do troco deve ser maior que o total do pedido.', 'warning');
+			return;
+		}
+		var btn = $(this);
+		btn.data('loading', true).css('opacity', 0.7);
+		$.post(pathBase() + 'carrinho/finalizarPedido', { _token: tokenCsrf(), data: payload })
+			.done(function(data){
+				try{ if(typeof data === 'string') data = JSON.parse(data); }catch(err){ data = null; }
+				if(data && data.id){
+					window.location.href = pathBase() + 'carrinho/finalizado/' + data.id;
+				}else{
+					btn.data('loading', false).css('opacity', 1);
+					swal('Atenção!', 'Não foi possível finalizar. Verifique o pedido e tente de novo.', 'warning');
+				}
+			})
+			.fail(function(){
+				btn.data('loading', false).css('opacity', 1);
+				swal('Erro', 'Falha ao finalizar o pedido.', 'error');
+			});
 	});
 })();

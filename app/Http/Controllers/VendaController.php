@@ -23,7 +23,9 @@ use App\Helpers\StockMove;
 use App\Services\NFService;
 use NFePHP\DA\NFe\Danfe;
 use Dompdf\Dompdf;
+use Dompdf\Options;
 use App\Models\ComissaoVenda;
+use App\Models\Funcionario;
 
 class VendaController extends Controller
 {
@@ -113,7 +115,53 @@ class VendaController extends Controller
 			->with('tiposPagamento', $tiposPagamento)
 			->with('lastNF', $lastNF)
 			->with('listaPreco', ListaPreco::all())
+			->with('funcionarios', Funcionario::orderBy('nome')->get())
 			->with('title', "Nova Venda");
+		}
+	}
+
+	private function garantirColunaVendedor(){
+		try{
+			if(!\Illuminate\Support\Facades\Schema::hasColumn('vendas', 'funcionario_id')){
+				\Illuminate\Support\Facades\Schema::table('vendas', function($table){
+					$table->unsignedInteger('funcionario_id')->nullable();
+				});
+			}
+		}catch(\Throwable $e){}
+	}
+
+	private function gravarComissaoVendedor($venda, $totalVenda, $funcionarioId){
+		$this->garantirColunaVendedor();
+		$func = null;
+		$funcionarioId = (int)$funcionarioId;
+		if($funcionarioId > 0){
+			$func = Funcionario::find($funcionarioId);
+		}
+		if(!$func){
+			$usuario = Usuario::find(get_id_user());
+			if($usuario && isset($usuario->funcionario)) $func = $usuario->funcionario;
+		}
+		try{
+			$venda->funcionario_id = $func ? $func->id : null;
+			$venda->save();
+		}catch(\Throwable $e){}
+
+		$jaPaga = ComissaoVenda::where('venda_id', $venda->id)
+			->where('tabela', 'vendas')
+			->where('status', 1)
+			->exists();
+		ComissaoVenda::where('venda_id', $venda->id)
+			->where('tabela', 'vendas')
+			->where('status', 0)
+			->delete();
+		if(!$jaPaga && $func && (float)$func->percentual_comissao > 0){
+			ComissaoVenda::create([
+				'funcionario_id' => $func->id,
+				'venda_id' => $venda->id,
+				'tabela' => 'vendas',
+				'valor' => round(((float)$totalVenda * (float)$func->percentual_comissao) / 100, 2),
+				'status' => 0
+			]);
 		}
 	}
 
@@ -150,6 +198,15 @@ class VendaController extends Controller
 			where('id', $dp->id)
 			->delete();
 		}
+	}
+
+	private function textoObsItem($i){
+		$obs = '';
+		if(is_array($i)){
+			$obs = $i['obs'] ?? ($i['observacao'] ?? '');
+		}
+		$obs = trim(preg_replace('/\s+/', ' ', strip_tags((string)$obs)));
+		return mb_substr($obs, 0, 50);
 	}
 
 	function sanitizeString($str){
@@ -243,7 +300,8 @@ class VendaController extends Controller
 				'venda_id' => $result->id,
 				'produto_id' => (int) $i['codigo'],
 				'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-				'valor' => (float) str_replace(",", ".", $i['valor'])
+				'valor' => (float) str_replace(",", ".", $i['valor']),
+				'observacao' => $this->textoObsItem($i)
 			]);
 
 			$prod = Produto
@@ -310,21 +368,8 @@ class VendaController extends Controller
 			}
 		}
 
-		//salvar Comissao
-		$usuario = Usuario::find(get_id_user());
-		if(isset($usuario->funcionario)){
-			$percentual_comissao = $usuario->funcionario->percentual_comissao;
-			$valorComissao = ($totalVenda * $percentual_comissao) / 100;
-			ComissaoVenda::create(
-				[
-					'funcionario_id' => $usuario->funcionario->id,
-					'venda_id' => $result->id,
-					'tabela' => 'vendas',
-					'valor' => $valorComissao,
-					'status' => 0
-				]
-			);
-		}
+		//salvar Comissao do vendedor informado
+		$this->gravarComissaoVendedor($result, $totalVenda, $venda['funcionario_id'] ?? 0);
 		echo json_encode($result);
 	}
 
@@ -394,6 +439,7 @@ class VendaController extends Controller
 		$venda->observacao = $this->sanitizeString($request['observacao']) ?? '';
 
 		$venda->save();
+		$this->gravarComissaoVendedor($venda, $totalVenda, $request['funcionario_id'] ?? 0);
 		$itens = $request['itens'];
 		$this->reverteEstoque($venda->itens);
 		$this->deleteItens($venda);
@@ -403,7 +449,8 @@ class VendaController extends Controller
 				'venda_id' => $venda->id,
 				'produto_id' => (int) $i['codigo'],
 				'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-				'valor' => (float) str_replace(",", ".", $i['valor'])
+				'valor' => (float) str_replace(",", ".", $i['valor']),
+				'observacao' => $this->textoObsItem($i)
 			]);
 
 			$prod = Produto
@@ -686,19 +733,9 @@ class VendaController extends Controller
 		$venda = Venda::find($id);
 		$config = ConfigNota::first();
 
-		$p = view('vendas/print')
+		return view('vendas/print')
 		->with('config', $config)
 		->with('venda', $venda);
-
-		$domPdf = new Dompdf(["enable_remote" => true]);
-		$domPdf->loadHtml($p);
-
-		$pdf = ob_get_clean();
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("relatorio de venda $venda->id.pdf");
-
 	}
 
 	public function baixarXml($id){
@@ -764,6 +801,7 @@ class VendaController extends Controller
 		->with('tiposPagamento', $tiposPagamento)
 		->with('lastNF', $lastNF)
 		->with('listaPreco', ListaPreco::all())
+		->with('funcionarios', Funcionario::orderBy('nome')->get())
 		->with('title', "Editar Venda");
 		
 	}
@@ -841,7 +879,8 @@ class VendaController extends Controller
 				'venda_id' => $result->id,
 				'produto_id' => $i->produto_id,
 				'quantidade' => $i->quantidade,
-				'valor' => $i->valor
+				'valor' => $i->valor,
+				'observacao' => $i->observacao ?? ''
 			]);
 
 			$prod = Produto

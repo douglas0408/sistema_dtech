@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-	<title></title>
-	<!--  -->
-
+	<title>&nbsp;</title>
 	<style type="text/css">
+		@page { size: A4; margin: 10mm; }
+		@media print {
+			a[href]:after { content: none !important; }
+		}
 
 		.content{
 			margin-top: -30px;
@@ -29,8 +31,6 @@
 	<div class="content">
 
 		<center><label class="titulo">DOCUMENTO AUXILIAR DE VENDA - ORÇAMENTO</label></center>
-		<center><label class="titulo">NÃO É DOCUMENTO FISCAL</label></center>
-		<center><label class="titulo">NÃO COMPROVA PAGAMENTO</label></center>
 
 	</div>
 	<br>
@@ -44,7 +44,7 @@
 	<table>
 		<tr>
 			<td class="b-top" style="width: 500px;">
-				Razão social: <strong>{{$config->razao_social}}</strong>
+				Razão social: <strong>{{ getenv('FANTASIA_EMPRESA') }}</strong>
 			</td>
 			<td class="b-top" style="width: 197px;">
 				CNPJ: <strong>{{$config->cnpj}}</strong>
@@ -134,7 +134,10 @@
 				<th class="b-top">
 					{{$i->produto->nome}}
 					{{$i->produto->grade ? " (" . $i->produto->str_grade . ")" : ""}}
-				</th class="b-top">
+					@if(!empty($i->observacao))
+					<br>Obs: {{$i->observacao}}
+					@endif
+				</th>
 				<th class="b-top">{{number_format($i->quantidade, 2, ',', '.')}}</th>
 				<th class="b-top">{{number_format($i->valor, 2, ',', '.')}}</th>
 				<th class="b-top">{{number_format($i->quantidade * $i->valor, 2, ',', '.')}}</th>
@@ -241,6 +244,8 @@
 		</tr>
 	</table>
 
-
+<script>
+window.onload = function(){ window.print(); };
+</script>
 </body>
 </html>

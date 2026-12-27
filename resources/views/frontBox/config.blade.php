@@ -266,6 +266,16 @@
 								<span class="slider"></span>
 							</label>
 						</div>
+						<div class="cfg-switch">
+							<div>
+								<strong style="font-size:13px;">Imprimir pedido de delivery ao faturar no PDV</strong>
+								<div style="font-size:11px;color:#7E8299;">Desligado: ao faturar o delivery, não imprime o cupom</div>
+							</div>
+<label class="cfg-toggle ok">
+								<input type="checkbox" name="imprimir_delivery_faturar" value="1" @if(!isset($config) || !isset($config->imprimir_delivery_faturar) || (int)$config->imprimir_delivery_faturar === 1) checked @endif>
+								<span class="slider"></span>
+							</label>
+						</div>
 						<div class="cfg-field">
 							<label>Modelo de PDV</label>
 							<select name="modelo_pdv" class="custom-select form-control">

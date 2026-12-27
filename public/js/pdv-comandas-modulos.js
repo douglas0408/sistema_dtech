@@ -581,3 +581,165 @@ function setBadge($el, n) {
     });
   });
 })(window, window.jQuery);
+
+
+/* Busca separada por controle: Comanda / QRCode / AutoAtendimento */
+(function (window, $) {
+  if (!$) return;
+
+  function tabAtual() {
+    return window.PDV_WS_TAB || 'delivery';
+  }
+
+  function garantirCampos() {
+    var $host = $('#pdv-deliv-workspace .pdv-deliv-ws-search').first();
+    if (!$host.length) return;
+    if (!$host.hasClass('pdv-busca-row')) {
+      $host.addClass('pdv-busca-row').attr('id', 'pdv-busca-row-delivery');
+      $host.find('#pdv-deliv-busca').attr('placeholder', 'Nº do pedido delivery...');
+    }
+    if (!$('#pdv-busca-row-comanda').length) {
+      $host.after(
+        '<div class="pdv-deliv-ws-search pdv-busca-row" id="pdv-busca-row-comanda" style="display:none;">' +
+          '<input type="text" id="pdv-cmd-busca" class="form-control" placeholder="Nº da comanda..." autocomplete="off">' +
+          '<button type="button" id="pdv-cmd-btn-buscar" class="pdv-deliv-btn-busca">Buscar</button>' +
+        '</div>' +
+        '<div class="pdv-deliv-ws-search pdv-busca-row" id="pdv-busca-row-qrcode" style="display:none;">' +
+          '<input type="text" id="pdv-qr-busca" class="form-control" placeholder="Nº da mesa / QRCode..." autocomplete="off">' +
+          '<button type="button" id="pdv-qr-btn-buscar" class="pdv-deliv-btn-busca">Buscar</button>' +
+        '</div>' +
+        '<div class="pdv-deliv-ws-search pdv-busca-row" id="pdv-busca-row-auto" style="display:none;">' +
+          '<input type="text" id="pdv-sen-busca" class="form-control" placeholder="Nº da senha / autoatendimento..." autocomplete="off">' +
+          '<button type="button" id="pdv-sen-btn-buscar" class="pdv-deliv-btn-busca">Buscar</button>' +
+        '</div>'
+      );
+    }
+  }
+
+  function mostrarCampo() {
+    garantirCampos();
+    var t = tabAtual();
+    var map = {
+      delivery: 'pdv-busca-row-delivery',
+      comanda: 'pdv-busca-row-comanda',
+      qrcode: 'pdv-busca-row-qrcode',
+      auto: 'pdv-busca-row-auto'
+    };
+    $('.pdv-busca-row').hide();
+    var id = map[t] || 'pdv-busca-row-delivery';
+    $('#' + id).show();
+    setTimeout(function () {
+      $('#' + id + ' input').trigger('focus');
+    }, 80);
+  }
+
+  function queryAtual() {
+    var t = tabAtual();
+    var sel = '#pdv-deliv-busca';
+    if (t === 'comanda') sel = '#pdv-cmd-busca';
+    else if (t === 'qrcode') sel = '#pdv-qr-busca';
+    else if (t === 'auto') sel = '#pdv-sen-busca';
+    return ($(sel).val() || '').toString().trim().toLowerCase().replace(/^#/, '');
+  }
+
+  function textoItem($el) {
+    return (($el.text() || '') + ' ' + ($el.data('local-id') || '') + ' ' + ($el.data('id') || '')).toLowerCase();
+  }
+
+  function itemCombina($el, q, t) {
+    if (!q) return true;
+    var txt = textoItem($el);
+    if (t === 'comanda') {
+      return txt.indexOf('comanda') >= 0 && (txt.indexOf(q) >= 0);
+    }
+    if (t === 'qrcode') {
+      return (txt.indexOf('mesa') >= 0 || txt.indexOf('qr') >= 0 || true) && txt.indexOf(q) >= 0;
+    }
+    if (t === 'auto') {
+      return txt.indexOf(q) >= 0;
+    }
+    return txt.indexOf(q) >= 0;
+  }
+
+  function aplicarFiltro() {
+    var t = tabAtual();
+    if (t === 'delivery') return;
+    var q = queryAtual();
+    var $itens = $('#pdv-deliv-list .pdv-deliv-item');
+    if (!$itens.length) return;
+    if (!q) {
+      $itens.show();
+      $('#pdv-busca-vazio').remove();
+      return;
+    }
+    var vis = 0;
+    var $first = null;
+    $itens.each(function () {
+      var $el = $(this);
+      var ok = itemCombina($el, q, t);
+      $el.toggle(ok);
+      if (ok) {
+        vis++;
+        if (!$first) $first = $el;
+      }
+    });
+    $('#pdv-busca-vazio').remove();
+    if (!vis) {
+      var lbl = t === 'comanda' ? 'comanda' : (t === 'qrcode' ? 'QRCode / mesa' : 'senha de autoatendimento');
+      $('#pdv-deliv-list').append(
+        '<div id="pdv-busca-vazio" class="pdv-deliv-detail-empty">Nenhum resultado para "' + q + '" neste controle (' + lbl + ').</div>'
+      );
+      return;
+    }
+    if (vis === 1 && $first) {
+      $first.trigger('click');
+    }
+  }
+
+  function buscarAgora() {
+    var t = tabAtual();
+    if (t === 'delivery') {
+      if (typeof window.pdvDelivRefresh === 'function') window.pdvDelivRefresh();
+      var cod = ($('#pdv-deliv-busca').val() || '').toString().trim();
+      if (cod && typeof window.pdvDelivShowDetail === 'function') {
+        setTimeout(function () { window.pdvDelivShowDetail(cod); }, 280);
+      }
+      return;
+    }
+    if (typeof window.pdvWsRefresh === 'function') window.pdvWsRefresh();
+    setTimeout(aplicarFiltro, 350);
+  }
+
+  var origBuscar = window.pdvDelivBuscar;
+  window.pdvDelivBuscar = function () {
+    buscarAgora();
+  };
+
+  $(function () {
+    garantirCampos();
+    mostrarCampo();
+
+    $(document).on('click', '#pdv-ws-tabs-local .pdv-ws-tab, #pdv-ws-tabs-deliv .pdv-ws-tab, #btn-pdv-comanda-mesa, #btn-pdv-delivery', function () {
+      setTimeout(mostrarCampo, 60);
+    });
+
+    $(document).on('click', '#pdv-cmd-btn-buscar, #pdv-qr-btn-buscar, #pdv-sen-btn-buscar', function (e) {
+      e.preventDefault();
+      buscarAgora();
+    });
+
+    $(document).on('keydown', '#pdv-cmd-busca, #pdv-qr-busca, #pdv-sen-busca', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        buscarAgora();
+      }
+    });
+
+    var box = document.getElementById('pdv-deliv-list');
+    if (box && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (tabAtual() !== 'delivery' && queryAtual()) aplicarFiltro();
+      }).observe(box, { childList: true });
+    }
+  });
+})(window, window.jQuery);

@@ -24,7 +24,7 @@
 							<th>Nome</th>
 							<th>Pedaços</th>
 							<th>Máx. sabores</th>
-							<th style="width:140px;">Ações</th>
+							<th style="width:220px;">Ações</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -35,6 +35,7 @@
 							<td>{{ $t->pedacos }}</td>
 							<td>{{ $t->maximo_sabores }}</td>
 							<td>
+								<a class="btn btn-sm btn-info" href="/tamanhosPizza/bordas/{{ $t->id }}"><i class="la la-circle"></i> Bordas</a>
 								<a class="btn btn-sm btn-primary" href="/tamanhosPizza/edit/{{ $t->id }}"><i class="la la-edit"></i></a>
 								<a class="btn btn-sm btn-danger" href="#!" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim)=>{if(sim){location.href="/tamanhosPizza/delete/{{ $t->id }}"}})'><i class="la la-trash"></i></a>
 							</td>

@@ -27,6 +27,7 @@ class DeliveryConfig extends Model
         'maximo_adicionais',
         'maximo_adicionais_pizza',
         'separar_cozinha_delivery',
+        'informar_motoboy_frente',
         'modo_controle_pedido',
         'gestao_delivery_pdv',
         'texto_banner_destaque',

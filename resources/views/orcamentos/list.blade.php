@@ -1,6 +1,9 @@
 @extends('default.layout')
 @section('content')
-
+<style>
+.vnd-acoes{display:inline-flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:4px;align-items:center;width:200px;vertical-align:middle}
+.vnd-acoes .btn{width:32px !important;min-width:32px !important;height:32px !important;padding:0 !important;margin:0 !important;display:inline-flex !important;align-items:center;justify-content:center;border-radius:8px;float:none !important}
+</style>
 <div class="card card-custom gutter-b">
 
 
@@ -134,6 +137,7 @@
 													<thead class="datatable-head">
 														<tr class="datatable-row" style="left: 0px;">
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 60px;">#</span></th>
+															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Ações</span></th>
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 70px;">ID</span></th>
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Cliente</span></th>
 															<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Usuário</span></th>
@@ -145,7 +149,6 @@
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Data</span></th>
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Forma de Pagamento</span></th>
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Tipo de Pagamento</span></th>
-															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 150px;">Ações</span></th>
 														</tr>
 													</thead>
 
@@ -163,6 +166,29 @@
 																</p>
 																@endif
 
+															</td>
+															<td class="datatable-cell">
+																<span class="vnd-acoes" style="width:200px;">
+																	<a class="btn btn-success" title="Imprimir" target="_blank" href="/orcamentoVenda/imprimir/{{ $v->id }}">
+																		<i class="la la-print"></i>
+																	</a>
+																	@if($v->estado == 'NOVO')
+																	<a class="btn btn-warning" title="Editar" href="/orcamentoVenda/detalhar/{{ $v->id }}">
+																		<i class="la la-edit"></i>
+																	</a>
+																	@endif
+																	<a class="btn btn-info" title="Detalhar" href="/orcamentoVenda/detalhar/{{ $v->id }}">
+																		<i class="la la-file"></i>
+																	</a>
+																	<a class="btn btn-primary" title="Clonar" href="/orcamentoVenda/clone/{{ $v->id }}">
+																		<i class="la la-copy"></i>
+																	</a>
+																	@if($v->estado == 'NOVO')
+																	<a class="btn btn-danger" title="Excluir" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/orcamentoVenda/delete/{{ $v->id }}" }else{return false} })' href="#!">
+																		<i class="la la-trash"></i>
+																	</a>
+																	@endif
+																</span>
 															</td>
 															<td class="datatable-cell"><span class="codigo" style="width: 70px;" id="id">{{$v->id}}</span>
 															</td>
@@ -189,25 +215,6 @@
 															<td class="datatable-cell"><span class="codigo" style="width: 100px;">{{ $v->forma_pagamento }}</span>
 															</td>
 															<td class="datatable-cell"><span class="codigo" style="width: 100px;">{{ $v->tipo_pagamento }}</span>
-															</td>
-
-															<td>
-																<div class="row">
-																	<span style="width: 150px;">
-
-																		@if($v->estado == 'NOVO')
-																		<a class="btn btn-danger" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/orcamentoVenda/delete/{{$v->id}}" }else{return false} })' href="#!" href="/orcamentoVenda/delete/{{ $v->id }}">
-																			<i class="la la-trash"></i>
-																		</a>
-
-																		@endif
-
-																		<a class="btn btn-info" href="/orcamentoVenda/detalhar/{{ $v->id }}">
-																			<i class="la la-file"></i>
-																		</a>
-
-																	</span>
-																</div>
 															</td>
 
 														</tr>
@@ -290,26 +297,35 @@
 																		<span class="font-size-lg">Ações:</span>
 																	</li>
 																	<li class="navi-separator mb-3 opacity-70"></li>
-
+																	<li class="navi-item">
+																		<a target="_blank" href="/orcamentoVenda/imprimir/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text"><span class="label label-xl label-inline label-light-success">Imprimir</span></span>
+																		</a>
+																	</li>
 																	@if($v->estado == 'NOVO')
 																	<li class="navi-item">
-																		<a onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/orcamentoVenda/delete/{{ $v->id }}" }else{return false} })' href="#!" 
-																			class="navi-link">
-																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light-danger">Remover</span>
-																			</span>
+																		<a href="/orcamentoVenda/detalhar/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text"><span class="label label-xl label-inline label-light-warning">Editar</span></span>
 																		</a>
 																	</li>
 																	@endif
-
 																	<li class="navi-item">
-																		<a href="/orcamentoVenda/detalhar/{{ $v->id }}" 
-																			class="navi-link">
-																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light-info">Detalhar</span>
-																			</span>
+																		<a href="/orcamentoVenda/detalhar/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text"><span class="label label-xl label-inline label-light-info">Detalhar</span></span>
 																		</a>
 																	</li>
+																	<li class="navi-item">
+																		<a href="/orcamentoVenda/clone/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text"><span class="label label-xl label-inline label-light-primary">Clonar</span></span>
+																		</a>
+																	</li>
+																	@if($v->estado == 'NOVO')
+																	<li class="navi-item">
+																		<a onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/orcamentoVenda/delete/{{ $v->id }}" }else{return false} })' href="#!" class="navi-link">
+																			<span class="navi-text"><span class="label label-xl label-inline label-light-danger">Excluir</span></span>
+																		</a>
+																	</li>
+																	@endif
 
 																</ul>
 																<!--end::Navigation-->

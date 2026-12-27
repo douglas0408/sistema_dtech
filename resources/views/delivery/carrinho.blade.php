@@ -52,9 +52,41 @@
 										@endif
 									</div>
 									<div class="col-sm-9">
-										<h4 class="nomargin">{{$i->produto->produto->nome}}</h4>
+										<h4 class="nomargin">
+											@if(count($i->sabores) > 0)
+												{{ method_exists($i, 'nomeDoProduto') ? $i->nomeDoProduto() : ($i->produto->produto->nome ?? 'Pizza') }}
+											@else
+												{{ $i->produto->produto->nome ?? 'Item' }}
+											@endif
+										</h4>
 										<p>
-											<?php $total = $i->produto->valor * $i->quantidade; ?>
+											<?php
+												$total = 0;
+												try {
+													if(count($i->sabores) > 0 && method_exists($i, 'valorProduto')){
+														$total = ((float)$i->valorProduto()) * ((float)$i->quantidade);
+													} else {
+														$total = ((float)($i->produto->valor ?? 0)) * ((float)$i->quantidade);
+													}
+												} catch (\Throwable $e) {
+													$total = ((float)($i->produto->valor ?? 0)) * ((float)$i->quantidade);
+												}
+												if($total <= 0 && count($i->sabores) > 0){
+													$mv = 0; $sv = 0;
+													foreach($i->sabores as $it){
+														$sid = $it->sabor_id ?? optional($it->produto)->id;
+														$q = \App\Models\ProdutoPizza::where('produto_id', $sid);
+														if($i->tamanho_id){ $q->where('tamanho_id', $i->tamanho_id); }
+														$pp = $q->orderBy('valor','desc')->first();
+														$v = (float)($pp->valor ?? 0);
+														$sv += $v;
+														if($v > $mv) $mv = $v;
+													}
+													if(getenv('DIVISAO_VALOR_PIZZA') == 1 && count($i->sabores)) $mv = $sv / count($i->sabores);
+													foreach($i->itensAdicionais as $a){ $mv += (float)optional($a->adicional)->valor; }
+													$total = $mv * (float)$i->quantidade;
+												}
+											?>
 
 
 											<span>Adicionais: 
@@ -94,37 +126,13 @@
 									</div>
 								</div>
 							</td>
-							@if(count($i->sabores) > 0)
-							<?php 
-								$maiorValor = 0; 
-								$somaValores = 0;
-								foreach($i->sabores as $it){
-									$v = $it->maiorValor($it->produto->id, $i->tamanho_id);
-									$somaValores += $v;
-									if($v > $maiorValor) $maiorValor = $v;
-								}
-
-
-								if(getenv("DIVISAO_VALOR_PIZZA") == 1){
-									$maiorValor = $somaValores/sizeof($i->sabores);
-								}
-
-								foreach($i->itensAdicionais as $a){
-									$maiorValor += $a->adicional->valor;
-								}
-								$total = number_format($maiorValor * $i->quantidade, 2);
-							?>
-								<td data-th="Preço">R${{number_format($maiorValor, 2)}}</td>
-
-							@else
-							<td data-th="Preço">R${{number_format($total, 2)}}</td>
-							@endif
+							<td data-th="Preço">R$ {{ number_format(((float)$i->quantidade) > 0 ? ((float)$total / (float)$i->quantidade) : (float)$total, 2, ',', '.') }}</td>
 							<td data-th="Quantidade">
 								<input id="qtd_item_{{$i->id}}" type="number" class="qtd form-control text-center" value="{{(int)$i->quantidade}}">
 							</td>
 
 
-							<td data-th="Subtotal" class="text-center">R${{number_format($total, 2, ',', '.')}}</td>
+							<td data-th="Subtotal" class="text-center">R$ {{ number_format((float)$total, 2, ',', '.') }}</td>
 							<td class="actions" >
 								<button onclick="refresh({{$i->id}})" class="btn btn-info btn-sm"><i class="fa fa-refresh"></i></button>
 								<button onclick="removeItem({{$i->id}})" class="btn btn-danger btn-sm"><i class="fa fa-trash-o"></i></button>								
@@ -144,7 +152,7 @@
 						</tbody>
 						<tfoot>
 							<tr class="visible-xs">
-								<td class="text-center"><strong>Total {{number_format($geral, 2, ',', '.')}}</strong></td>
+								<td class="text-center"><strong>Total {{ number_format((float)$geral, 2, ',', '.') }}</strong></td>
 							</tr>
 
 						</tfoot>
@@ -156,7 +164,7 @@
 				@if($pedido)
 				<a href="/carrinho/forma_pagamento" id="btn-finalizar-carrinho" type="button" class="btn btn-success btn-lg btn-block">
 					<span class="fa fa-check mr-2"></span> FINALIZAR
-					<strong>R$ {{number_format($geral, 2, ',', '.')}}</strong>
+					<strong>R$ {{ number_format((float)$geral, 2, ',', '.') }}</strong>
 				</a>
 				<script>
 				(function(){

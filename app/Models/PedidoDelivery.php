@@ -61,7 +61,7 @@ class PedidoDelivery extends Model
 				}
 
 				foreach($i->itensAdicionais as $a){
-					$total += $a->quantidade * $a->adicional->valor;
+					$total += $a->quantidade * $a->valorCobrado();
 				}
 				
 			}
@@ -97,7 +97,7 @@ class PedidoDelivery extends Model
 			}
 
 			foreach($i->itensAdicionais as $a){
-				$total += $a->quantidade * $a->adicional->valor;
+				$total += $a->quantidade * $a->valorCobrado();
 			}
 
 		}
@@ -122,7 +122,7 @@ class PedidoDelivery extends Model
 					$total += $i->quantidade * $i->produto->valor;
 				}
 				foreach($i->itensAdicionais as $a){
-					$total += $a->quantidade * $a->adicional->valor;
+					$total += $a->quantidade * $a->valorCobrado();
 				}
 			}
 		}

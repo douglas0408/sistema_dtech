@@ -626,13 +626,9 @@ class PedidoController extends Controller{
   }
 
   public function itensParaFrenteCaixa(Request $request){
-    $cod = $request->cod;
+    $cod = trim((string)$request->cod);
 
-    $pedido = Pedido::
-    where('comanda', $cod)
-    ->where('status', 0)
-    ->where('desativado', 0)
-    ->first();
+    $pedido = $this->buscarComandaPdv($cod, null);
     
     if($pedido == null) return response()->json("Nao existe", 401);
 
@@ -768,11 +764,7 @@ class PedidoController extends Controller{
   public function itensParaFrenteCaixa2(Request $request){
     $cod = $request->id;
 
-    $pedido = Pedido::
-    where('id', $cod)
-    ->where('status', 0)
-    ->where('desativado', 0)
-    ->first();
+    $pedido = $this->buscarComandaPdv(null, $cod);
 
     if($pedido == null) return response()->json("Nao existe", 401);
 
@@ -1114,33 +1106,125 @@ class PedidoController extends Controller{
 
   public function emAbertoComandas(){
     try{
-      $comandas = Pedido::where('desativado', 0)
-        ->where('status', 0)
-        ->where('comanda', '!=', '')
-        ->whereNotNull('comanda')
-        ->orderBy('comanda')
-        ->get();
-      $lista = [];
-      foreach($comandas as $p){
-        $soma = 0;
-        try{ $soma = method_exists($p, 'somaItems') ? $p->somaItems() : 0; }catch(\Exception $e){}
-        $itensCount = 0;
-        try{ $itensCount = $p->itens ? count($p->itens) : 0; }catch(\Exception $e){}
-        $mesaNome = null;
-        try{ if($p->mesa_id && $p->mesa){ $mesaNome = $p->mesa->nome; } }catch(\Exception $e){}
-        $lista[] = [
-          'id' => $p->id,
-          'comanda' => $p->comanda,
-          'mesa_id' => $p->mesa_id,
-          'mesa_nome' => $mesaNome,
-          'soma' => $soma,
-          'itens_count' => $itensCount,
-        ];
-      }
-      return response()->json($lista, 200);
+      $this->repararOrigemComandasApp();
+      return response()->json($this->montarListaComandasPdv(), 200);
     }catch(\Exception $e){
       return response()->json(['erro' => $e->getMessage()], 500);
     }
+  }
+
+  public function montarListaComandasPdv(){
+    $comandas = Pedido::withoutGlobalScopes()
+      ->where(function ($w) {
+        $w->where('desativado', 0)->orWhere('desativado', false)->orWhereNull('desativado');
+      })
+      ->where(function ($w) {
+        $w->where('status', 0)->orWhere('status', false)->orWhereNull('status');
+      })
+      ->whereNotNull('comanda')
+      ->where('comanda', '!=', '')
+      ->where('comanda', 'not like', 'AA-%')
+      ->orderBy('comanda')
+      ->get();
+
+    $lista = [];
+    foreach($comandas as $p){
+      if($this->comandaEhQrOuAuto($p)) continue;
+      $lista[] = $this->mapComandaPdv($p);
+    }
+    // Mesa ativa ou observacao nao podem esconder comanda numerica do caixa.
+    if(count($lista) === 0){
+      foreach($comandas as $p){
+        $cmd = trim((string)($p->comanda ?? ''));
+        if($cmd === '' || stripos($cmd, 'QR-') === 0 || stripos($cmd, 'AA-') === 0) continue;
+        $lista[] = $this->mapComandaPdv($p);
+      }
+    }
+    return $lista;
+  }
+
+  private function mapComandaPdv($p){
+    $soma = 0;
+    try{ $soma = method_exists($p, 'somaItems') ? $p->somaItems() : 0; }catch(\Exception $e){}
+    $itensCount = 0;
+    try{ $itensCount = $p->itens ? count($p->itens) : 0; }catch(\Exception $e){}
+    $mesaNome = null;
+    try{ if($p->mesa_id && $p->mesa){ $mesaNome = $p->mesa->nome; } }catch(\Exception $e){}
+    return [
+      'id' => $p->id,
+      'comanda' => $p->comanda,
+      'mesa_id' => $p->mesa_id,
+      'mesa_nome' => $mesaNome,
+      'soma' => $soma,
+      'itens_count' => $itensCount,
+    ];
+  }
+
+  private function comandaEhQrOuAuto($p){
+    $cmd = trim((string)($p->comanda ?? ''));
+    if(stripos($cmd, 'QR-') === 0 || stripos($cmd, 'AA-') === 0) return true;
+    $origem = strtolower(trim((string)($p->origem ?? '')));
+    if(in_array($origem, ['qrcode', 'auto', 'aa', 'autoatendimento'], true)) return true;
+    $obs = (string)($p->observacao ?? '');
+    if(stripos($obs, '[QR]') !== false || stripos($obs, 'Autoatendimento') !== false) return true;
+    return false;
+  }
+
+  private function repararOrigemComandasApp(){
+    try {
+      if (!Pedido::tabelaTemOrigem()) return;
+      \Illuminate\Support\Facades\DB::table('pedidos')
+        ->where(function ($w) {
+          $w->where('desativado', 0)->orWhere('desativado', false)->orWhereNull('desativado');
+        })
+        ->where(function ($w) {
+          $w->where('status', 0)->orWhere('status', false)->orWhereNull('status');
+        })
+        ->whereNotNull('comanda')
+        ->where('comanda', '!=', '')
+        ->where('comanda', 'not like', 'QR-%')
+        ->where('comanda', 'not like', 'AA-%')
+        ->where(function ($w) {
+          $w->whereNull('origem')->orWhere('origem', '')->orWhere('origem', 'garcom');
+        })
+        ->where(function ($w) {
+          $w->whereNull('observacao')->orWhere(function ($w2) {
+            $w2->where('observacao', 'not like', '%[QR]%')
+              ->where('observacao', 'not like', '%Autoatendimento%');
+          });
+        })
+        ->update(['origem' => 'comanda']);
+    } catch (\Throwable $e) {}
+  }
+
+  private function buscarComandaPdv($cod = null, $id = null){
+    $q = Pedido::withoutGlobalScopes()
+      ->where(function ($w) {
+        $w->where('desativado', 0)->orWhere('desativado', false)->orWhereNull('desativado');
+      })
+      ->where(function ($w) {
+        $w->where('status', 0)->orWhere('status', false)->orWhereNull('status');
+      })
+      ->whereNotNull('comanda')
+      ->where('comanda', '!=', '');
+    if ($id !== null && $id !== '') {
+      $q->where('id', $id);
+    } else {
+      $cod = trim((string)$cod);
+      if ($cod === '') return null;
+      $q->where('comanda', $cod);
+    }
+    $pedido = $q->orderBy('id', 'desc')->first();
+    if ($pedido && Pedido::tabelaTemOrigem()) {
+      $origem = strtolower(trim((string)($pedido->origem ?? '')));
+      if ($origem === '' || $origem === 'garcom') {
+        try {
+          $pedido->origem = 'comanda';
+          $pedido->save();
+        } catch (\Throwable $e) {}
+      }
+    }
+    return $pedido;
   }
 
   public function emAbertoMesas(){
@@ -1181,10 +1265,13 @@ class PedidoController extends Controller{
    */
   public function pdvDetalheComanda($id){
     try{
-      $pedido = Pedido::with(['mesa','itens.produto','itens.itensAdicionais.adicional','itens.tamanho','itens.sabores.produto.produto'])->find($id);
+      $pedido = $this->buscarComandaPdv(null, $id);
       if(!$pedido){
         return response()->json(['erro' => 'Pedido nao encontrado'], 404);
       }
+      try {
+        $pedido->load(['mesa','itens.produto','itens.itensAdicionais.adicional','itens.tamanho','itens.sabores.produto.produto']);
+      } catch (\Throwable $e) {}
       $itens = [];
       $total = 0;
       foreach($pedido->itens as $it){

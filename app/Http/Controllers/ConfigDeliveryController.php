@@ -35,6 +35,17 @@ class ConfigDeliveryController extends Controller
         $this->_validate($request);
         $result = false;
 
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('delivery_configs')
+                && !\Illuminate\Support\Facades\Schema::hasColumn('delivery_configs', 'informar_motoboy_frente')) {
+                \Illuminate\Support\Facades\Schema::table('delivery_configs', function ($table) {
+                    $table->boolean('informar_motoboy_frente')->default(0);
+                });
+            }
+        } catch (\Throwable $e) {}
+
+        $informaMotoboy = $request->informar_motoboy_frente ? 1 : 0;
+
         if($request->id == 0){
             $result = DeliveryConfig::create([
                 'link_face' => $request->link_face ?? '',
@@ -58,6 +69,7 @@ class ConfigDeliveryController extends Controller
                 'maximo_adicionais_pizza' => $request->maximo_adicionais_pizza,
                 'gestao_delivery_pdv' => $request->gestao_delivery_pdv ? 1 : 0,
                 'separar_cozinha_delivery' => $request->separar_cozinha_delivery ? true : false,
+                'informar_motoboy_frente' => $informaMotoboy,
                 'modo_controle_pedido' => in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela',
                 'texto_banner_destaque' => $request->texto_banner_destaque ?? '',
                 'texto_boas_vindas' => $request->texto_boas_vindas ?? ''
@@ -85,6 +97,7 @@ class ConfigDeliveryController extends Controller
             $config->maximo_adicionais = $request->maximo_adicionais;
             $config->maximo_adicionais_pizza = $request->maximo_adicionais_pizza;
             $config->separar_cozinha_delivery = $request->separar_cozinha_delivery ? true : false;
+            $config->informar_motoboy_frente = $informaMotoboy;
             $config->modo_controle_pedido = in_array($request->modo_controle_pedido ?? 'tela', ['tela','impressao']) ? $request->modo_controle_pedido : 'tela';
             $config->gestao_delivery_pdv = $request->gestao_delivery_pdv ? 1 : 0;
             $config->texto_banner_destaque = $request->input('texto_banner_destaque', '');

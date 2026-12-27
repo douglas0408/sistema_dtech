@@ -25,9 +25,49 @@
 			<input type="hidden" name="abertura_id" value="{{ $abertura->id }}">
 			<div class="fxc-card">
 				<div class="fxc-lab">Fundo de caixa (abertura)</div>
-				<div class="fxc-sis">R$ {{ number_format($fundo, 2, ',', '.') }}</div>
+				<div class="fxc-sis">R$ {{ number_format((float)($abertura->valor ?? $fundo ?? 0), 2, ',', '.') }}</div>
 				<div class="fxc-note">Esse valor entra na conferência do dinheiro.</div>
 			</div>
+			@php
+				$fundoCalc = (float)($abertura->valor ?? ($fundo ?? 0));
+				$dinRecebido = 0.0;
+				$trocoVendas = 0.0;
+				$vendasDinheiro = 0.0;
+				foreach(($vendas ?? []) as $vx){
+					$din = 0.0; $outros = 0.0;
+					foreach([1,2,3] as $n){
+						$tp = trim((string)($vx->{'tipo_pagamento_'.$n} ?? ''));
+						$vl = (float) str_replace(',', '.', (string)($vx->{'valor_pagamento_'.$n} ?? 0));
+						if($tp === '' || abs($vl) < 0.0001) continue;
+						if($tp === '1' || $tp === '01') $din += $vl;
+						else $outros += $vl;
+					}
+					$rec = (float) str_replace(',', '.', (string)($vx->dinheiro_recebido ?? 0));
+					$tipo = trim((string)($vx->tipo_pagamento ?? ''));
+					$ehDin = ($din > 0) || $tipo === '01' || $tipo === '1';
+					if(!$ehDin) continue;
+					$nota = $din > 0 ? $din : $rec;
+					$troco = (float) str_replace(',', '.', (string)($vx->troco ?? 0));
+					if($troco < 0) $troco = 0;
+					$vendaVal = (float) str_replace(',', '.', (string)($vx->valor_total ?? 0));
+					if($troco <= 0.009 && $nota > $vendaVal + 0.009 && $vendaVal > 0){
+						$troco = $nota - $vendaVal;
+					}
+					if($troco > $nota) $troco = 0;
+					$ficou = $nota - $troco;
+					if($outros > 0 && $vendaVal > 0){
+						$parte = $vendaVal - $outros;
+						if($parte < 0) $parte = 0;
+						if($ficou > $parte) $ficou = $parte;
+					}
+					if($ficou < 0) $ficou = 0;
+					$dinRecebido += $nota;
+					$trocoVendas += $troco;
+					$vendasDinheiro += $ficou;
+				}
+				$caixaEsperado = $fundoCalc + $dinRecebido - $trocoVendas;
+				if($caixaEsperado < 0) $caixaEsperado = 0;
+			@endphp
 			<div class="fxc-card">
 				@foreach($somas as $code => $row)
 				<div class="fxc-row">
@@ -35,7 +75,8 @@
 						<div class="fxc-lab">{{ $row['nome'] }}</div>
 						<div class="fxc-note">
 							@if($code==='01')
-							Sistema (vendas + fundo): R$ {{ number_format($row['sistema'] + $fundo, 2, ',', '.') }}
+							Caixa esperado (fundo + recebido - troco): R$ {{ number_format($caixaEsperado, 2, ',', '.') }}
+							<div>Fundo R$ {{ number_format($fundoCalc, 2, ',', '.') }} + recebido R$ {{ number_format($dinRecebido, 2, ',', '.') }} - troco R$ {{ number_format($trocoVendas, 2, ',', '.') }}</div>
 							@else
 							Sistema: R$ {{ number_format($row['sistema'], 2, ',', '.') }}
 							@endif

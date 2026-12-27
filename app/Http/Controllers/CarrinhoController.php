@@ -257,7 +257,7 @@ class CarrinhoController extends Controller
 
 						
 						foreach($i->itensAdicionais as $a){
-							$total += $i->quantidade * $a->adicional->valor;
+							$total += $i->quantidade * $a->valorCobrado();
 						}
 					}
 
@@ -350,7 +350,7 @@ class CarrinhoController extends Controller
 			foreach($pedido->itens as $i){
 
 				foreach($i->itensAdicionais as $a){
-					$total += $a->adicional->valor * $i->quantidade;
+					$total += $a->valorCobrado() * $i->quantidade;
 				}
 				
 				if(count($i->sabores) > 0){

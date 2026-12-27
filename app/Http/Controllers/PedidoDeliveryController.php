@@ -333,6 +333,23 @@ class PedidoDeliveryController extends Controller
 		// nv -> ap | rp  |  ap -> fz  |  fz -> rc | fd (fd so via caixa)
 		// rc so apos finalizado (fz). fd nao aparece na listagem principal.
 		$estadoAtual = $pedido->estado;
+		if($tipo == 'cancelar'){
+			if($estadoAtual == 'fd'){
+				session()->flash('mensagem_erro', 'Pedido ja faturado no caixa. Nao e possivel cancelar.');
+				return redirect()->back();
+			}
+			$pedido->estado = 'rp';
+			$pedido->motivoEstado = $request->motivoEstado ?: 'Cancelado no caixa';
+			$pedido->save();
+			try {
+				\DB::table('item_pedido_deliveries')->where('pedido_id', $pedido->id)->update(['status' => 1]);
+			} catch (\Throwable $e) {}
+			if($request->ajax() || $request->wantsJson()){
+				return response()->json(['ok' => true, 'estado' => 'rp']);
+			}
+			session()->flash('mensagem_sucesso', 'Pedido cancelado.');
+			return redirect()->back();
+		}
 		if($tipo == 'rc' && $estadoAtual != 'fz'){
 			session()->flash('mensagem_erro', 'Recusa permitida apenas apos o pedido estar Finalizado (fz). Para pedidos novos use Reprovar.');
 			return redirect()->back();
@@ -1215,11 +1232,17 @@ class PedidoDeliveryController extends Controller
 		$pedido->data_registro = date('Y-m-d H:i:s');
 		$pedido->save();
 
-		// Itens pendentes para cozinha (se modo tela)
-		foreach($pedido->itens as $item){
-			$item->status = false;
-			$item->save();
-		}
+		// Itens pendentes na tela. Nao pode interromper a impressao da via.
+		try {
+			\DB::table('pedido_deliveries')->where('id', $pedido->id)->update([
+				'estado' => 'ap',
+			]);
+		} catch (\Throwable $e) {}
+		try {
+			\DB::table('item_pedido_deliveries')->where('pedido_id', $pedido->id)->update([
+				'status' => 0,
+			]);
+		} catch (\Throwable $e) {}
 
 		session()->flash('mensagem_sucesso', 'Pedido realizado!');
 
@@ -1228,14 +1251,14 @@ class PedidoDeliveryController extends Controller
 
 		// Sempre imprime via QZ (como comanda) e volta para lista /pedidosDelivery
 		$atalhos = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
-		$impressora = $atalhos->impressora_nome ?? '';
-		$papel = (int)($atalhos->impressora_modelo ?? 80);
-		$urlPrint = url('/qz/print/pedido/'.$pedido->id.'?raw=1');
+		$impressora = ($atalhos && !empty($atalhos->impressora_nome)) ? $atalhos->impressora_nome : '';
+		$papel = ($atalhos && !empty($atalhos->impressora_modelo)) ? (int)$atalhos->impressora_modelo : 80;
+		$urlPrint = url('/pedidosDelivery/print/'.$pedido->id.'?raw=1');
 		$voltar = url('/pedidosDelivery');
 
 		$html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Imprimindo...</title>';
 		$html .= '<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.js"></script>';
-		$html .= '<script src="'.url('/js/qz-pdv.js').'?v=frente1"></script>';
+		$html .= '<script src="'.url('/js/qz-pdv.js').'?v=frente2"></script>';
 		$html .= '</head><body style="font-family:sans-serif;padding:24px;">';
 		$html .= '<p id="msg">Enviando impressao via QZ Tray...</p>';
 		$html .= '<script>';

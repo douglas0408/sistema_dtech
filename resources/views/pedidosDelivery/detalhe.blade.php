@@ -58,15 +58,6 @@
 				<a class="btn cyan waves-light blue modal-trigger" href="#modal-push">
 					<i class="material-icons left">notifications</i> Enviar Push
 				</a>
-
-				@else
-
-				@if(sizeof($pedido->cliente->tokensWeb) > 0)
-				<a class="btn btn-light" data-toggle="modal" data-target="#modal-push-web">
-					 Enviar Push Web
-				</a>
-
-				@endif
 				@endif
 
 				@if(!empty($smsAtivo))
@@ -398,87 +389,6 @@
 	</div>
 </div>
 
-<div class="modal fade" id="modal-push-web" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
-	<div class="modal-dialog modal-lg" role="document">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h5 class="modal-title">ENVIAR PUSH WEB</h5>
-				<button type="button" class="close" data-dismiss="modal" aria-label="Close">
-					x
-				</button>
-			</div>
-			<div class="modal-body">
-
-				<div class="row">
-					<div class="form-group validated col-sm-6 col-lg-6">
-						<label class="col-form-label" id="">Titulo</label>
-						<div class="">
-							<input type="text" id="titulo-push-web" name="titulo-push-web" class="form-control" value="">
-						</div>
-					</div>
-				</div>
-
-				<div class="row">
-					<div class="form-group validated col-sm-12 col-lg-12">
-						<label class="col-form-label" id="">Texto</label>
-						<div class="">
-							<input type="text" id="texto-push-web" name="texto-push-web" class="form-control">
-						</div>
-					</div>
-				</div>
-
-				<div class="row">
-					<div class="form-group validated col-sm-12 col-lg-12">
-						<label class="col-form-label" id="">URL Imagem (opcional)</label>
-						<div class="">
-							<input type="text" id="imagem-push-web" name="imagem-push-web" class="form-control">
-						</div>
-					</div>
-				</div>
-
-			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-light-danger font-weight-bold" data-dismiss="modal">Fechar</button>
-				<button type="button" id="btn-enviar-push-web" class="btn btn-light-success font-weight-bold spinner-white spinner-right">Enviar</button>
-			</div>
-		</div>
-	</div>
-</div>
-
-<div id="modal-push-web" class="modal">
-	<div class="row">
-		<div class="col s2 offset-s5">
-			<i class="material-icons large pink-text">notifications</i>
-		</div>
-	</div>
-	<div class="modal-content">
-		<div class="row">
-			<div class="col s6 input-field">
-				<input type="text" id="titulo-push-web">
-				<label>Titulo Push</label>
-			</div>
-		</div>
-		<div class="row">
-			<div class="col s12 input-field">
-				<input type="text" id="texto-push-web">
-				<label>Texto Push</label>
-			</div>
-		</div>
-
-		<div class="row">
-			<div class="col s12 input-field">
-				<input type="text" id="imagem-push-web">
-				<label>URL Imagem (opcional)</label>
-			</div>
-		</div>
-	</div>
-	<div class="modal-footer">
-		<a href="#!" id="btn-enviar-push-web" class="modal-action btn blue">Enviar Push Web</a>
-		<a href="#!" class="modal-action modal-close btn grey">Fechar</a>
-	</div>
-</div>
-
-
 <div class="modal fade" id="modal-consulta" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
 	<div class="modal-dialog modal-md" role="document">
 		<div class="modal-content">
@@ -596,7 +506,7 @@ function imprimirPedidoDeliveryQz(pedidoId){
 	var papel = parseInt(window.DELIVERY_PAPEL_MM || (typeof IMPRESSORA_MODELO !== 'undefined' ? IMPRESSORA_MODELO : 80), 10) || 80;
 
 	// Endpoint ESC/POS dedicado (QZ raw) 
-	var url = window.location.origin + '/qz/print/pedido/' + pedidoId + '?raw=1';
+	var url = window.location.origin + '/pedidosDelivery/print/' + pedidoId + '?raw=1&frente=1';
 
 	if(!nome){
 		alert('Configure a impressora em /frenteCaixa/config');

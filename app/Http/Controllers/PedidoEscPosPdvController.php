@@ -17,6 +17,10 @@ class PedidoEscPosPdvController extends Controller
 			$tipoReq = (string)$request->get('tipo', '');
 			$ctx = $this->resolver($id, $tipoReq);
 			if (!$ctx) {
+				$viaDelivery = $this->viaDelivery($id);
+				if ($viaDelivery !== null) {
+					return $viaDelivery;
+				}
 				return $this->plain("PEDIDO NAO ENCONTRADO\n", 200);
 			}
 			$pedido = $ctx['pedido'];
@@ -87,6 +91,31 @@ class PedidoEscPosPdvController extends Controller
 			}
 		} catch (\Throwable $e) {}
 		return array_values($mapa);
+	}
+
+	private function viaDelivery($id)
+	{
+		$id = (int) $id;
+		if ($id <= 0) return null;
+		$existe = false;
+		try {
+			if (class_exists('\\App\\Models\\PedidoDelivery')) {
+				$existe = \App\Models\PedidoDelivery::where('id', $id)->exists();
+			}
+		} catch (\Throwable $e) {}
+		if (!$existe) {
+			try {
+				if (Schema::hasTable('pedido_deliveries')) {
+					$existe = DB::table('pedido_deliveries')->where('id', $id)->exists();
+				}
+			} catch (\Throwable $e) {}
+		}
+		if (!$existe) return null;
+		try {
+			return app(\App\Http\Controllers\PedidoDeliveryController::class)->print($id);
+		} catch (\Throwable $e) {
+			return $this->plain("ERRO IMPRESSAO\n".$this->ascii($e->getMessage())."\n", 200);
+		}
 	}
 
 	private function resolver($id, $tipoReq = '')

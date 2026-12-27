@@ -1,0 +1,10 @@
+No DeliveryController e no CarrinhoController, troque o metodo privado funcionamento() por:
+
+    private function funcionamento(){
+        return \App\Models\FuncionamentoDelivery::verificarAgora();
+    }
+
+E onde a mensagem usa:
+    "Delivery das " .$funcionamento['funcionamento']->inicio_expediente. " às ".$funcionamento['funcionamento']->fim_expediente
+troque por:
+    ($funcionamento['texto'] ?? 'Delivery fechado')

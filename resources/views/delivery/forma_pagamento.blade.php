@@ -428,7 +428,7 @@ label.mb-2{font-size:14px!important;font-weight:800!important;}
 		</label>
 		<div class="pay-extra" id="div_do_troco">
 			<label for="troco_para">Troco para (opcional)</label>
-			<input type="text" class="form-control" id="troco_para" placeholder="Ex: {{ $total%10 == 0 ? $total : ((int)($total/10) +1)*10 }},00">
+			<input type="text" class="form-control" id="troco_para" placeholder="Ex: 50,00">
 			<small class="text-muted">Se nao precisar de troco, deixe em branco.</small>
 		</div>
 

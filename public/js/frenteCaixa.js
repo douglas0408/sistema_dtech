@@ -3330,6 +3330,11 @@ function carregarListaComandas(){
 	$.ajax({ url: pdvApontUrl('pedidos/emAbertoComandas'), method: 'GET', dataType: 'json' })
 	.done(function(lista){
 		if(typeof lista === 'string'){ try{ lista = JSON.parse(lista); }catch(e){ lista = []; } }
+		if(lista && !Array.isArray(lista)){
+			if(Array.isArray(lista.comandas)) lista = lista.comandas;
+			else if(Array.isArray(lista.data)) lista = lista.data;
+			else lista = [];
+		}
 		if(!lista || !lista.length){
 			pdvRenderListaVazia(box, 'Nenhuma comanda aberta.<br><small>Digite o número acima e clique em APONTAR.</small>');
 			return;
@@ -3577,7 +3582,7 @@ function pdvDelivOpenWorkspace(){
 	$('#pdv-deliv-workspace').show();
 	setTimeout(function(){ $('#pdv-deliv-busca').focus(); }, 200);
 	// não força delivery se a aba atual for comanda/mesa
-	if((window.PDV_WS_TAB || 'delivery') === 'delivery'){
+	if(pdvAbaDelivery()){
 		pdvDelivRefresh();
 	} else if(typeof pdvWsRefresh === 'function'){
 		pdvWsRefresh();
@@ -3634,14 +3639,14 @@ function pdvDelivNotify(pedido){
 	} catch(e){}
 	$('#btn-pdv-delivery').addClass('pdv-deliv-pulse');
 	setTimeout(function(){ $('#btn-pdv-delivery').removeClass('pdv-deliv-pulse'); }, 4000);
-	if($('#pdv-deliv-workspace').is(':visible') && (window.PDV_WS_TAB||'delivery')==='delivery') pdvDelivRefresh();
+	if($('#pdv-deliv-workspace').is(':visible') && pdvAbaDelivery()) pdvDelivRefresh();
 }
 
-function pdvDelivRenderList(list){
+function pdvDelivRenderList(list, vazio){
 	PDV_DELIV_LIST_CACHE = list || [];
 	var $box = $('#pdv-deliv-list');
 	if(!list.length){
-		$box.html('<div style="padding:12px;font-size:12px;font-weight:600;color:#7E8299;">Nenhum pedido no momento.</div>');
+		$box.html('<div style="padding:12px;font-size:12px;font-weight:600;color:#7E8299;">'+(vazio || 'Nenhum pedido no momento.')+'</div>');
 		return;
 	}
 	var html = '';
@@ -3693,9 +3698,11 @@ function pdvDelivShowDetail(id){
 		if(est === 'ap'){
 			html += '<button type="button" class="fz" data-id="'+p.id+'" data-tipo="fz">Finalizar status</button>';
 			html += '<button type="button" class="fat" data-faturar="'+p.id+'">Faturar no caixa</button>';
+			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="cancelar">Cancelar pedido</button>';
 		}
 		if(est === 'fz'){
-			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="rc">Recusar</button>';
+			html += '<button type="button" class="fat" data-faturar="'+p.id+'">Faturar no caixa</button>';
+			html += '<button type="button" class="rp" data-id="'+p.id+'" data-tipo="cancelar">Cancelar pedido</button>';
 		}
 		// Faturar também se já aprovado por outro fluxo
 		if(est !== 'ap' && est !== 'nv' && est !== 'rp' && est !== 'rc'){
@@ -3727,30 +3734,33 @@ function pdvDelivRefresh(){
 		if(PDV_DELIV_FIRST_LOAD) PDV_DELIV_FIRST_LOAD = false;
 		else if(novos.length) novos.forEach(function(p){ pdvDelivNotify(p); });
 
-		// Só atualiza lista/detalhe se a ABA ativa for delivery (não sobrescreve comanda/mesa)
-		if($('#pdv-deliv-workspace').is(':visible') && (window.PDV_WS_TAB || 'delivery') === 'delivery'){
+		// Só atualiza a lista se a aba ativa for Novos, Aprovados ou Finalizados
+		if($('#pdv-deliv-workspace').is(':visible') && pdvAbaDelivery(window.PDV_WS_TAB)){
+			var aba = window.PDV_WS_TAB === 'delivery' ? 'novos' : (window.PDV_WS_TAB || 'novos');
+			var estMap = {novos:'nv', aprovados:'ap', finalizados:'fz'};
+			var vazio = {novos:'Nenhum pedido novo.', aprovados:'Nenhum pedido aprovado.', finalizados:'Nenhum pedido finalizado.'};
 			var filtro = ($('#pdv-deliv-busca').val() || '').toString().trim();
-			var show = list;
+			var show = list.filter(function(p){ return !estMap[aba] || (p.estado || '') === estMap[aba]; });
 			if(filtro){
-				show = list.filter(function(p){ return String(p.id).indexOf(filtro) >= 0; });
+				show = show.filter(function(p){ return String(p.id).indexOf(filtro) >= 0; });
 			}
-			pdvDelivRenderList(show);
+			pdvDelivRenderList(show, vazio[aba] || 'Nenhum pedido no momento.');
 			if(PDV_DELIV_SELECTED){
-				var still = list.some(function(p){ return String(p.id) === String(PDV_DELIV_SELECTED); });
+				var still = show.some(function(p){ return String(p.id) === String(PDV_DELIV_SELECTED); });
 				if(still) pdvDelivShowDetail(PDV_DELIV_SELECTED);
 			}
 		}
 	}).fail(function(xhr){
 		var $badge = $('#pdv-deliv-count');
 		if($badge.length) $badge.text('!').show();
-		if($('#pdv-deliv-workspace').is(':visible') && (window.PDV_WS_TAB || 'delivery') === 'delivery'){
+		if($('#pdv-deliv-workspace').is(':visible') && pdvAbaDelivery(window.PDV_WS_TAB)){
 			$('#pdv-deliv-list').html('<div style="padding:12px;color:#F64E60;font-size:12px;font-weight:700;">Falha lista (rota pdvLista?). '+(xhr?xhr.status:'')+'</div>');
 		}
 	});
 }
 
 function pdvDelivAcao(id, tipo){
-	var labels = {ap:'aprovar', rp:'reprovar', fz:'finalizar', rc:'recusar'};
+	var labels = {ap:'aprovar', rp:'reprovar', fz:'finalizar', rc:'recusar', cancelar:'cancelar'};
 	if(!confirm('Confirma '+(labels[tipo]||tipo)+' o pedido #'+id+'?')) return;
 	var url = pdvBaseUrl() + 'pedidosDelivery/confirmarAlteracao?id='+encodeURIComponent(id)+'&tipo='+encodeURIComponent(tipo)+'&motivoEstado=PDV';
 	$.ajax({ url: url, method: 'GET' }).done(function(){
@@ -3758,9 +3768,16 @@ function pdvDelivAcao(id, tipo){
 		if(tipo === 'ap'){
 			setTimeout(function(){ pdvDelivImprimirPedido(id); }, 250);
 		}
-		if(tipo === 'ap'){
-			if(typeof pdvDelivActivateTab==='function') pdvDelivActivateTab('aprovados');
-			else window.PDV_WS_TAB = 'aprovados';
+		if(tipo === 'cancelar' && String(window.PDV_DELIVERY_FATURANDO || '') === String(id)){
+			try {
+				ITENS = [];
+				TOTAL = 0;
+				$('#body').html('');
+				$('#delivery_id').val('0');
+				window.PDV_DELIVERY_FATURANDO = 0;
+				sessionStorage.removeItem('pdv_delivery_id');
+				if(typeof atualizaTotal === 'function') atualizaTotal();
+			} catch(e){}
 		}
 		pdvDelivRefresh();
 		if(PDV_DELIV_SELECTED) setTimeout(function(){ pdvDelivShowDetail(PDV_DELIV_SELECTED); }, 400);
@@ -3825,7 +3842,7 @@ $(document).off('click', '#btn-pdv-ajuda').on('click', '#btn-pdv-ajuda', functio
 $(document).off('click', '#btn-pdv-delivery').on('click', '#btn-pdv-delivery', function(e){
 	e.preventDefault();
 	e.stopPropagation();
-	if($('#pdv-deliv-workspace').is(':visible') && (window.PDV_WS_TAB||'') === 'delivery'){
+	if($('#pdv-deliv-workspace').is(':visible') && pdvAbaDelivery()){
 		pdvDelivCloseWorkspace();
 		return;
 	}
@@ -3858,7 +3875,7 @@ $(document).off('click', '#pdv-deliv-list .pdv-deliv-item').on('click', '#pdv-de
 	var id = $(this).data('id');
 	if(!id) return;
 	var tab = window.PDV_WS_TAB || 'delivery';
-	if(tab === 'delivery'){
+	if(pdvAbaDelivery(tab)){
 		pdvDelivShowDetail(id);
 	} else if(typeof pdvWsShowLocalDetail === 'function'){
 		pdvWsShowLocalDetail(id, tab);
@@ -3878,7 +3895,7 @@ $(document).off('click', '#pdv-deliv-btn-buscar').on('click', '#pdv-deliv-btn-bu
 });
 
 $(document).off('click', '#pdv-deliv-btn-apontar-cod').on('click', '#pdv-deliv-btn-apontar-cod', function(){
-	if((window.PDV_WS_TAB||'') !== 'delivery') return;
+	if(!pdvAbaDelivery()) return;
 	var cod = ($('#pdv-deliv-busca').val() || '').toString().trim();
 	pdvDelivFaturar(cod);
 });
@@ -3889,7 +3906,7 @@ $(document).off('keydown', '#pdv-deliv-busca').on('keydown', '#pdv-deliv-busca',
 		var cod = ($(this).val() || '').toString().trim();
 		if(!cod) return;
 		var tab = window.PDV_WS_TAB || 'delivery';
-		if(tab === 'delivery'){
+		if(pdvAbaDelivery(tab)){
 			pdvDelivShowDetail(cod);
 		} else if(typeof pdvWsRefresh === 'function'){
 			// filtra lista local
@@ -3928,7 +3945,7 @@ $(function(){
 			pdvDelivRefresh();
 		}
 		// se workspace aberto em comanda/mesa, re-carrega a aba correta (não a lista delivery)
-		if($('#pdv-deliv-workspace').is(':visible') && (window.PDV_WS_TAB||'') !== 'delivery'){
+		if($('#pdv-deliv-workspace').is(':visible') && !pdvAbaDelivery()){
 			if(typeof pdvWsRefresh === 'function') pdvWsRefresh();
 		}
 	}, 12000);
@@ -3951,6 +3968,11 @@ $(function(){
 
 
 
+function pdvAbaDelivery(tab){
+	tab = tab || window.PDV_WS_TAB || '';
+	return tab === 'delivery' || tab === 'novos' || tab === 'aprovados' || tab === 'finalizados';
+}
+
 /** Abre workspace isolado por módulo: delivery OU comanda/mesa */
 function pdvOpenWorkspaceTab(tab){
 	tab = tab || 'delivery';
@@ -3968,7 +3990,8 @@ function pdvOpenWorkspaceTab(tab){
 		tab = modDeliv ? 'delivery' : 'comanda';
 	}
 	if(modo === 'local') tab = 'comanda';
-	if(modo === 'delivery') tab = 'delivery';
+	if(modo === 'delivery' && !pdvAbaDelivery(tab)) tab = 'novos';
+	if(tab === 'delivery') tab = 'novos';
 
 	window.PDV_WS_MODO = modo;
 	window.PDV_WS_TAB = tab;
@@ -3977,11 +4000,18 @@ function pdvOpenWorkspaceTab(tab){
 	$('.pdv-ws-tab').each(function(){
 		var t = $(this).data('tab');
 		if(modo === 'delivery'){
-			$(this).toggle(t === 'delivery');
+			$(this).toggle(t === 'novos' || t === 'aprovados' || t === 'finalizados');
 		} else {
-			$(this).toggle(t === 'comanda');
+			$(this).toggle(t === 'comanda' || t === 'qrcode' || t === 'auto');
 		}
 	});
+	if(modo === 'delivery'){
+		$('#pdv-ws-tabs-deliv').css('display', 'flex');
+		$('#pdv-ws-tabs-local').hide();
+	} else {
+		$('#pdv-ws-tabs-deliv').hide();
+		$('#pdv-ws-tabs-local').css('display', 'flex');
+	}
 
 	// Título do painel
 	var $title = $('#pdv-deliv-ws-title');
@@ -4032,22 +4062,21 @@ window.PDV_WS_TAB = window.PDV_WS_TAB || 'delivery';
 
 $(document).on('click', '.pdv-ws-tab', function(){
 	var tab = $(this).data('tab') || 'delivery';
-	var modo = window.PDV_WS_MODO || (tab === 'delivery' ? 'delivery' : 'local');
-	// impede misturar módulos
-	if(modo === 'delivery' && tab !== 'delivery') return;
-	if(modo === 'local' && tab === 'delivery') return;
+	var modo = window.PDV_WS_MODO || (pdvAbaDelivery(tab) ? 'delivery' : 'local');
+	if(modo === 'delivery' && !pdvAbaDelivery(tab)) return;
+	if(modo === 'local' && pdvAbaDelivery(tab)) return;
 	window.PDV_WS_TAB = tab;
 	$('.pdv-ws-tab').removeClass('btn-primary active').addClass('btn-light-primary');
 	$(this).removeClass('btn-light-primary').addClass('btn-primary active');
-	var ph = tab === 'delivery' ? 'Nº do pedido delivery...' : (tab === 'comanda' ? 'Nº da comanda...' : 'Nº / nome da mesa...');
+	var ph = pdvAbaDelivery(tab) ? 'Nº do pedido delivery...' : (tab === 'comanda' ? 'Nº da comanda...' : 'Nº / nome da mesa...');
 	$('#pdv-deliv-busca').attr('placeholder', ph);
 	$('#pdv-deliv-detail').html('<div class="pdv-deliv-detail-empty">Selecione um item da lista.</div>');
 	pdvWsRefresh();
 });
 
 function pdvWsRefresh(){
-	var tab = window.PDV_WS_TAB || 'delivery';
-	if(tab === 'delivery'){
+	var tab = window.PDV_WS_TAB || 'novos';
+	if(pdvAbaDelivery(tab)){
 		if(typeof pdvDelivRefresh === 'function') pdvDelivRefresh();
 		return;
 	}
@@ -4059,7 +4088,14 @@ function pdvWsRefresh(){
 	$.ajax({ url: url, method: 'GET', dataType: 'json', cache: false })
 	.done(function(lista){
 		if(typeof lista === 'string'){ try{ lista = JSON.parse(lista); }catch(e){ lista = []; } }
-		if(!Array.isArray(lista)) lista = (lista && lista.data) ? lista.data : [];
+		if(lista && !Array.isArray(lista)){
+			if(Array.isArray(lista.comandas)) lista = lista.comandas;
+			else if(Array.isArray(lista.data)) lista = lista.data;
+			else if(lista.erro){
+				$box.html('<div style="padding:12px;color:#F64E60;font-size:12px;font-weight:700;">'+lista.erro+'</div>');
+				return;
+			} else lista = [];
+		}
 		pdvWsRenderLocal(lista, tab);
 	})
 	.fail(function(xhr){
@@ -4080,7 +4116,7 @@ function pdvWsRenderLocal(lista, tab){
 		var val = parseFloat(p.valor != null ? p.valor : (p.soma || 0));
 		var sub = 'R$ ' + val.toFixed(2).replace('.',',') + ' · ' + (p.itens_count||0) + ' itens';
 		if(p.mesa_nome) sub += ' · ' + p.mesa_nome;
-		html += '<div class="pdv-deliv-item" data-local-id="'+p.id+'" data-tab="comanda" style="cursor:pointer;padding:10px 12px;border-bottom:1px solid #E4E6EF;">';
+		html += '<div class="pdv-deliv-item" data-id="'+p.id+'" data-local-id="'+p.id+'" data-tab="comanda" style="cursor:pointer;padding:10px 12px;border-bottom:1px solid #E4E6EF;">';
 		html += '<div style="font-weight:800;font-size:13px;">'+titulo+'</div>';
 		html += '<div style="font-size:11px;color:#7E8299;margin-top:2px;">'+sub+'</div>';
 		html += '</div>';

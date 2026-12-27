@@ -3,11 +3,12 @@
 <head>
 	<title>&nbsp;</title>
 	<style type="text/css">
-		@page { size: A4; margin: 12mm; }
+		@page { size: A4; margin: 0; }
 		@media print {
-			html, body { margin: 0; }
+			html, body { margin: 0; padding: 12mm; }
 			a[href]:after { content: none !important; }
 		}
+		body{ padding: 12mm; }
 
 		.content{
 			margin-top: 0;
@@ -34,21 +35,8 @@
 </head>
 <body>
 	<div class="content">
-
-		<table>
-			<tr>
-				<td class="" style="width: 150px;">
-					<img src="{{'data:image/png;base64,' . base64_encode(file_get_contents(@public_path('imgs/').'logo.png'))}}" width="100px;">
-				</td>
-
-				<td class="" style="width: 550px;">
-					<center><label class="titulo">DOCUMENTO AUXILIAR DE VENDA - ORÇAMENTO</label></center>
-					<center><label class="titulo">NÃO É DOCUMENTO FISCAL</label></center>
-					<center><label class="titulo">NÃO COMPROVA PAGAMENTO</label></center>
-				</td>
-			</tr>
-		</table>
-
+		<div style="text-align:right;font-size:12px;">{{ \Carbon\Carbon::parse($orcamento->created_at)->format('d/m/Y') }}</div>
+		<center><label class="titulo">DOCUMENTO AUXILIAR DE VENDA - ORÇAMENTO</label></center>
 	</div>
 	<br>
 	<table>
@@ -61,17 +49,17 @@
 	<table>
 		<tr>
 			<td class="b-top" style="width: 500px;">
-				Razão social: <strong>{{$config->razao_social}}</strong>
+				Razão social: <strong>{{ getenv('FANTASIA_EMPRESA') }}</strong>
 			</td>
 			<td class="b-top" style="width: 197px;">
-				CNPJ: <strong>{{str_replace(" ", "", $config->cnpj)}}</strong>
+				CNPJ: <strong>{{ getenv('CNPJ_E_IE_DA_EMPRESA') }}</strong>
 			</td>
 		</tr>
 	</table>
 	<table>
 		<tr>
 			<td class="b-top b-bottom" style="width: 700px;">
-				Endereço: <strong>{{$config->logradouro}}, {{$config->numero}} - {{$config->bairro}} - {{$config->municipio}} ({{$config->UF}})</strong>
+				Endereço: <strong>{{ trim(getenv('ENDERECO_EMPRESA').' '.getenv('ENDERECO2_EMPRESA')) }}</strong>
 			</td>
 		</tr>
 	</table>
@@ -184,85 +172,32 @@
 		</tr>
 	</table>
 
-	@if($orcamento->duplicatas()->exists())
+	<br>
 	<table>
 		<tr>
-			<td class="b-bottom" style="width: 700px; height: 50px;">
-				<strong>FATURA:</strong>
+			<td class="b-top b-bottom" style="width: 230px;">
+				<strong>Valor total: {{number_format($somaTotalItens, 2, ',', '.')}}</strong>
+			</td>
+			<td class="b-top b-bottom" style="width: 230px;">
+				<strong>Desconto: {{number_format($orcamento->desconto, 2, ',', '.')}}</strong>
+			</td>
+			<td class="b-top b-bottom" style="width: 240px;">
+				<strong>Total: {{number_format($somaTotalItens - $orcamento->desconto, 2, ',', '.')}}</strong>
 			</td>
 		</tr>
 	</table>
-	<table>
-		<tr>
-			<td class="b-bottom" style="width: 150px;">
-				Vencimento
-			</td>
-			<td class="b-bottom" style="width: 150px;">
-				Valor
-			</td>
-		</tr>
-		@foreach($orcamento->duplicatas as$key => $d)
-		<tr>
-
-			<td class="b-bottom">
-				<strong>{{ \Carbon\Carbon::parse($d->data_vencimento)->format('d/m/Y')}}</strong>
-			</td>
-			<td class="b-bottom">
-				<strong>{{number_format($d->valor, 2, ',', '.')}}</strong>
-			</td>
-
-
-		</tr>
-		@endforeach
-	</table>
-	@endif
-
 
 	<br>
 	<table>
 		<tr>
-			<td class="" style="width: 350px;">
-				<strong>Forma de pagamento: 
-					{{$orcamento->forma_pagamento == 'a_vista' ? 'À vista' : $orcamento->forma_pagamento}}
-				</strong>
+			<td style="width: 700px; padding-top: 8px;">
+				Assinatura: ______________________________________________
 			</td>
-
-			
-		</tr>
-	</table>
-
-	<table>
-		<tr>
-			<td class="" style="width: 200px;">
-				Desconto (-):
-				<strong> 
-					{{number_format($orcamento->desconto, 2, ',', '.')}}
-				</strong>
-			</td>
-
-			<td class="" style="width: 200px;">
-				Frete (+):
-				<strong> 
-					@if($orcamento->frete)
-					{{number_format($orcamento->frete->valor, 2, ',', '.')}}
-					@else
-					0,00
-					@endif
-				</strong>
-			</td>
-
-			<td class="" style="width: 200px;">
-				Valor Líquido:
-				<strong> 
-					{{number_format($orcamento->valor_total - $orcamento->desconto, 2, ',', '.')}}
-				</strong>
-			</td>
-			
 		</tr>
 	</table>
 
 <script>
-document.title = ' ';
+window.onload = function(){ window.print(); };
 </script>
 </body>
 </html>

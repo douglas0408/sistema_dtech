@@ -1,6 +1,11 @@
 @extends('default.layout')
 @section('content')
-<div class="card card-custom gutter-b">
+<style>
+.ved-page .card{border:1px solid #E8ECF3;border-radius:14px}
+.ved-page h3.card-title{font-weight:800}
+.ved-itens td .btn{width:34px;height:34px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+</style>
+<div class="card card-custom gutter-b ved-page">
 
 
 	<div class="card-body">
@@ -574,7 +579,7 @@
 									<label class="col-form-label">Informação Adicional</label>
 									<div class="">
 										<div class="input-group">
-											<input type="text" name="obs" class="form-control" value="" id="obs"/>
+											<input type="text" name="obs" class="form-control" value="{{ $venda->observacao ?? '' }}" id="obs"/>
 										</div>
 									</div>
 								</div>
@@ -661,6 +666,26 @@
 			</div>
 			<div class="modal-footer">
 				<button style="width: 100%" type="button" data-dismiss="modal" class="btn btn-success font-weight-bold">Salvar</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="modal-observacao" data-backdrop="static" tabindex="-1" role="dialog" aria-hidden="true">
+	<div class="modal-dialog modal-lg" role="document">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Observação do item</h5>
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">x</button>
+			</div>
+			<input type="hidden" id="obs_id" value="">
+			<div class="modal-body">
+				<label class="col-form-label">Escreva a observação. Ela sai na impressão.</label>
+				<textarea id="obs_item" class="form-control" rows="3" maxlength="50" placeholder="Observação do item"></textarea>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-light-danger font-weight-bold" data-dismiss="modal">Fechar</button>
+				<button type="button" onclick="apontarObs()" class="btn btn-success font-weight-bold">Salvar observação</button>
 			</div>
 		</div>
 	</div>

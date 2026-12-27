@@ -60,6 +60,19 @@ class QzPrintCupomController extends Controller
 		$out.=$sep."\n";
 
 		// 3) ITENS
+		$wrap=function($s,$max) use($ascii){
+			$s=$ascii($s);
+			$max=max(8,(int)$max);
+			$words=preg_split('/\s+/',$s);
+			$lines=[]; $cur='';
+			foreach($words as $word){
+				if($cur==='') $cur=$word;
+				elseif(strlen($cur)+1+strlen($word)<=$max) $cur.=' '.$word;
+				else { $lines[]=$cur; $cur=$word; }
+			}
+			if($cur!=='') $lines[]=$cur;
+			return $lines ?: [$s];
+		};
 		foreach($venda->itens??[] as $item){
 			$qtd=(float)($item->quantidade??1);
 			$valor=(float)($item->valor??0);
@@ -69,16 +82,23 @@ class QzPrintCupomController extends Controller
 					$nome=$item->produto->nome??'ITEM';
 					if($valor<=0) $valor=(float)($item->produto->valor_venda??0);
 				}
+				$obs=trim((string)($item->observacao??''));
+				if($obs!=='') $nome=$obs;
 			}catch(\Throwable $e){}
 			$sub=$qtd*$valor;
-			$left=$ascii(number_format($qtd,2,',','.').' X '.$nome);
 			$right=$ascii('R$ '.number_format($sub,2,',','.'));
-			$sp=max(1,$w-strlen($left)-strlen($right));
+			$nLines=$wrap($nome, max(10,$w-2));
+			$left=$ascii(number_format($qtd,2,',','.').' X '.$nLines[0]);
 			if(strlen($left)+strlen($right)+1>$w){
-				$left=substr($left,0,max(8,$w-strlen($right)-1));
-				$sp=max(1,$w-strlen($left)-strlen($right));
+				$nLines=$wrap($nome, max(8,$w-strlen($right)-6));
+				$left=$ascii(number_format($qtd,2,',','.').' X '.$nLines[0]);
+				if(strlen($left)+strlen($right)+1>$w) $left=substr($left,0,max(8,$w-strlen($right)-1));
 			}
+			$sp=max(1,$w-strlen($left)-strlen($right));
 			$out.=$left.str_repeat('.',$sp).$right."\n";
+			for($li=1;$li<count($nLines);$li++){
+				$out.='   '.$ascii($nLines[$li])."\n";
+			}
 		}
 		$out.=$sep."\n";
 

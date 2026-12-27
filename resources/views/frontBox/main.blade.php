@@ -608,7 +608,8 @@ span.select2-container[data-select2-id] + #kt_datatable{ }
 	<input type="hidden" id="ATALHOS" value='{!! json_encode($atalhos ?? (object)[]) !!}'>
 	<input type="hidden" id="FORMAS_PAGAMENTO" value='{!! json_encode(isset($formasPagamento) ? $formasPagamento->map(function($f){ return ["id"=>$f->id,"nome"=>$f->nome,"codigo"=>$f->codigo,"tecla"=>$f->tecla]; })->values() : []) !!}'>
 
-	<input type="hidden" id="QZ_ATIVO" value="{{ isset($atalhos) && !empty($atalhos->qz_ativo) ? 1 : 0 }}">
+	<input type="hidden" id="QZ_ATIVO" value="1">
+	<input type="hidden" id="IMPRIMIR_DELIVERY_FATURAR" value="{{ isset($atalhos) && isset($atalhos->imprimir_delivery_faturar) ? (int)$atalhos->imprimir_delivery_faturar : 1 }}">
 	<input type="hidden" id="IMPRESSORA_NOME" value="{{ isset($atalhos) ? ($atalhos->impressora_nome ?? '') : '' }}">
 	<input type="hidden" id="IMPRESSORA_MODELO" value="{{ isset($atalhos) ? ($atalhos->impressora_modelo ?? 80) : 80 }}">
 	<input type="hidden" id="MODO_CARDAPIO" value="{{ isset($atalhos) && isset($atalhos->modo_cardapio) ? (int)$atalhos->modo_cardapio : 1 }}">
@@ -886,11 +887,10 @@ window.DELIVERY_PAPEL_MM = window.DELIVERY_PAPEL_MM || window.IMPRESSORA_MODELO;
 									@endif
 								<div class="col-6 col-md-4 col-xl-3 pdv-prod-col" id="atalho_add" onclick="adicionarProdutoRapido('{{$p}}')">
 									<div class="pdv-prod-card">
-										@if($p->imagem)
-										<img class="img-prod" src="/imgs_produtos/{{$p->imagem}}" alt="">
-										@else
-										<img class="img-prod" src="/imgs/no_image.png" alt="">
-										@endif
+										@php
+											$srcCard = !empty($p->imagem_cardapio) ? $p->imagem_cardapio : (!empty($p->imagem) ? '/imgs_produtos/'.$p->imagem : '/imgs/no_image.png');
+										@endphp
+										<img class="img-prod" src="{{ $srcCard }}" alt="">
 										<div class="meta">
 											<h6>{{$p->nome}}</h6>
 										</div>

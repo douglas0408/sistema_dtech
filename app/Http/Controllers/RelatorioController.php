@@ -12,6 +12,7 @@ use App\Models\Compra;
 use App\Models\Estoque;
 use App\Models\Produto;
 use App\Models\Usuario;
+use App\Models\Funcionario;
 use App\Models\ContaReceber;
 use Dompdf\Dompdf;
 
@@ -34,9 +35,11 @@ class RelatorioController extends Controller
 
 	public function index(){
 		$usuarios = Usuario::all();
+		$funcionarios = Funcionario::orderBy('nome')->get();
 		return view('relatorios/index')
 		->with('relatorioJS', true)
 		->with('usuarios', $usuarios)
+		->with('funcionarios', $funcionarios)
 		->with('title', 'Relatórios');
 	}
 
@@ -59,7 +62,11 @@ class RelatorioController extends Controller
 				return $q->whereBetween('vendas.data_registro', [$data_inicial, 
 					$data_final]);
 			}
-		})
+		});
+		if($request->funcionario_id && \Illuminate\Support\Facades\Schema::hasColumn('vendas', 'funcionario_id')){
+			$vendas->where('vendas.funcionario_id', $request->funcionario_id);
+		}
+		$vendas = $vendas
 		->groupBy('data')
 		->orderBy($ordem == 'data' ? 'data' : 'total', $ordem == 'data' ? 'desc' : $ordem)
 
@@ -80,12 +87,35 @@ class RelatorioController extends Controller
 		->orderBy($ordem == 'data' ? 'data' : 'total', $ordem == 'data' ? 'desc' : $ordem)
 		->limit($total_resultados ?? 1000000)
 		->get();
+		if($request->funcionario_id){
+			$vendasCaixa = collect();
+		}
 
 
 		// echo $vendasCaixa;
 		// die();
 
 		$arr = $this->uneArrayVendas($vendas, $vendasCaixa);
+
+		$porVendedor = [];
+		try{
+			if(\Illuminate\Support\Facades\Schema::hasColumn('vendas', 'funcionario_id')){
+				$qv = Venda::query()
+				->leftJoin('funcionarios', 'funcionarios.id', '=', 'vendas.funcionario_id')
+				->select(\DB::raw('IFNULL(funcionarios.nome, "Sem vendedor") as vendedor, sum(vendas.valor_total) as total, count(vendas.id) as qtd'));
+				if($data_inicial && $data_final){
+					$qv->whereBetween('vendas.data_registro', [$data_inicial, $data_final]);
+				}
+				if($request->funcionario_id){
+					$qv->where('vendas.funcionario_id', $request->funcionario_id);
+				}
+				$porVendedor = $qv->groupBy('funcionarios.id', 'funcionarios.nome')
+				->orderBy('total', 'desc')
+				->get();
+			}
+		}catch(\Throwable $e){
+			$porVendedor = [];
+		}
 
 		
 		if($total_resultados){
@@ -99,7 +129,7 @@ class RelatorioController extends Controller
 
 
 
-		if(sizeof($arr) == 0){
+		if(sizeof($arr) == 0 && count($porVendedor) == 0){
 
 			session()->flash("mensagem_erro", "Relatório sem registro!");
 			return redirect('/relatorios');
@@ -110,7 +140,8 @@ class RelatorioController extends Controller
 
 		->with('data_inicial', $request->data_inicial)
 		->with('data_final', $request->data_final)
-		->with('vendas', $arr);
+		->with('vendas', $arr)
+		->with('porVendedor', $porVendedor);
 
 		// return $p;
 
@@ -913,6 +944,115 @@ class RelatorioController extends Controller
 		->with('itens', $itens);
 
 		return $this->emitirRelatorio($request, $p, 'relatorio_atendimento.pdf');
+	}
+
+	public function filtroVendasVendedor(Request $request){
+		$data_inicial = $request->data_inicial;
+		$data_final = $request->data_final;
+		$funcionarioId = (int)$request->funcionario_id;
+		$di = ($data_inicial && $data_final) ? $this->parseDate($data_inicial) : null;
+		$df = ($data_inicial && $data_final) ? $this->parseDate($data_final, true) : null;
+
+		$colData = \Illuminate\Support\Facades\Schema::hasColumn('vendas', 'data_registro') ? 'data_registro' : 'created_at';
+		$temFuncionario = \Illuminate\Support\Facades\Schema::hasColumn('vendas', 'funcionario_id');
+
+		$q = Venda::with(['cliente', 'itens.produto'])->orderBy($colData);
+		if($di && $df){
+			$q->whereBetween($colData, [$di, $df]);
+		}
+		$q->where(function($w){
+			$w->whereNull('estado')->orWhere('estado', '!=', 'CANCELADO');
+		});
+		$vendas = $q->get();
+
+		$funcs = Funcionario::orderBy('nome')->get();
+		$porId = [];
+		$porUsuario = [];
+		foreach($funcs as $f){
+			$porId[$f->id] = $f;
+			if($f->usuario_id) $porUsuario[$f->usuario_id] = $f;
+		}
+
+		$tipos = Venda::tiposPagamento();
+		$formas = [
+			'a_vista' => 'A vista',
+			'30_dias' => '30 dias',
+			'personalizado' => 'Personalizado',
+			'conta_crediario' => 'Conta crediario'
+		];
+
+		$grupos = [];
+		foreach($vendas as $v){
+			$fid = 0;
+			if($temFuncionario){
+				try{ $fid = (int)($v->funcionario_id ?? 0); }catch(\Throwable $e){}
+			}
+			if($fid < 1 && isset($porUsuario[$v->usuario_id])){
+				$fid = (int)$porUsuario[$v->usuario_id]->id;
+			}
+			if($funcionarioId > 0 && $fid !== $funcionarioId) continue;
+
+			$nome = ($fid > 0 && isset($porId[$fid])) ? $porId[$fid]->nome : 'Sem vendedor';
+			if(!isset($grupos[$nome])){
+				$grupos[$nome] = [
+					'nome' => $nome,
+					'vendas' => [],
+					'bruto' => 0,
+					'desconto' => 0,
+					'liquido' => 0,
+					'comissao' => 0,
+					'qtd' => 0
+				];
+			}
+
+			$bruto = (float)$v->valor_total;
+			$desconto = (float)$v->desconto;
+			$liquido = $bruto - $desconto;
+			if($liquido < 0) $liquido = 0;
+			$comissao = 0;
+			try{
+				$c = \App\Models\ComissaoVenda::where('venda_id', $v->id)->where('tabela', 'vendas')->first();
+				if($c) $comissao = (float)$c->valor;
+			}catch(\Throwable $e){}
+
+			$tipoNome = isset($tipos[$v->tipo_pagamento]) ? $tipos[$v->tipo_pagamento] : ($v->tipo_pagamento ?: '--');
+			$formaNome = isset($formas[$v->forma_pagamento]) ? $formas[$v->forma_pagamento] : ($v->forma_pagamento ?: '--');
+			$itensTxt = [];
+			foreach($v->itens as $it){
+				$pn = ($it->produto->nome ?? 'Item');
+				$itensTxt[] = $pn.' x '.number_format((float)$it->quantidade, 2, ',', '.');
+			}
+
+			$grupos[$nome]['vendas'][] = [
+				'id' => $v->id,
+				'data' => $v->$colData ? \Carbon\Carbon::parse($v->$colData)->format('d/m/Y H:i') : '',
+				'cliente' => $v->cliente->razao_social ?? '--',
+				'pagamento' => $tipoNome.' / '.$formaNome,
+				'itens' => implode('; ', $itensTxt),
+				'bruto' => $bruto,
+				'desconto' => $desconto,
+				'liquido' => $liquido,
+				'comissao' => $comissao
+			];
+			$grupos[$nome]['bruto'] += $bruto;
+			$grupos[$nome]['desconto'] += $desconto;
+			$grupos[$nome]['liquido'] += $liquido;
+			$grupos[$nome]['comissao'] += $comissao;
+			$grupos[$nome]['qtd']++;
+		}
+
+		ksort($grupos);
+		if(count($grupos) == 0){
+			session()->flash("mensagem_erro", "Relatório sem registro!");
+			return redirect('/relatorios');
+		}
+
+		$p = view('relatorios/relatorio_vendas_vendedor')
+		->with('grupos', $grupos)
+		->with('data_inicial', $request->data_inicial)
+		->with('data_final', $request->data_final);
+
+		return $this->emitirRelatorio($request, $p, 'vendas_por_vendedor.pdf');
 	}
 
 	private function nomeData($d){

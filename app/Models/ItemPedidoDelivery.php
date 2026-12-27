@@ -35,7 +35,7 @@ class ItemPedidoDelivery extends Model
         if(sizeof($this->sabores) == 0){
             $valor = $this->produto->valor;
             foreach($this->itensAdicionais as $ad){
-                $valor += $ad->adicional->valor;
+                $valor += $ad->valorCobrado();
             }
             return $valor;
         }else{
@@ -61,7 +61,7 @@ class ItemPedidoDelivery extends Model
             }
 
             foreach($this->itensAdicionais as $ad){
-                $maiorValor += $ad->adicional->valor;
+                $maiorValor += $ad->valorCobrado();
             }
             return $maiorValor;
         }

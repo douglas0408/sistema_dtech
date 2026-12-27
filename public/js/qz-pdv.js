@@ -201,8 +201,7 @@ var QzPdv = (function () {
 			pdfUrl = window.location.origin + (pdfUrl.charAt(0) === '/' ? pdfUrl : '/' + pdfUrl);
 		}
 
-		// Forca endpoints ESC/POS dedicados quando detectar URLs antigas de PDF
-		pdfUrl = pdfUrl.replace(/\/pedidosDelivery\/print\/(\d+)/, '/qz/print/pedido/$1');
+		// Delivery usa /pedidosDelivery/print (via do pedido). Nao redirecionar para o endpoint de comanda.
 		pdfUrl = pdfUrl.replace(/\/nfce\/imprimirNaoFiscal\/(\d+)/, '/qz/print/cupom/$1');
 		pdfUrl = pdfUrl.replace(/\/nfce\/imprimir\/(\d+)/, '/qz/print/cupom/$1');
 		// comanda: mantem /pedidos/imprimirItens e /pedidos/imprimirPedido (agora ESC/POS)

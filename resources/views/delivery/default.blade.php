@@ -627,6 +627,8 @@
 				$waPedidoAberto = \App\Models\PedidoDelivery::with([
 					'itens.produto',
 					'itens.itensAdicionais.adicional',
+					'itens.sabores.produto.produto',
+					'itens.tamanho',
 				])
 					->where('estado', 'nv')
 					->where('valor_total', 0)
@@ -638,23 +640,25 @@
 						$q = (float) ($waIt->quantidade ?? 1);
 						if($q <= 0) $q = 1;
 						$waCartCount += $q;
-
-						// valor unitario: item.valor OU produto.valor + adicionais
-						$unit = (float) ($waIt->valor ?? 0);
-						if($unit <= 0){
-							try {
-								if(isset($waIt->produto) && $waIt->produto){
-									$unit = (float) ($waIt->produto->valor ?? 0);
-								}
-							} catch (\Throwable $e2) {}
-						}
+						$unit = 0;
 						try {
-							if(isset($waIt->itensAdicionais) && $waIt->itensAdicionais){
-								foreach($waIt->itensAdicionais as $waAd){
-									$unit += (float) (optional($waAd->adicional)->valor ?? 0);
-								}
+							if(method_exists($waIt, 'valorProduto')){
+								$unit = (float) $waIt->valorProduto();
 							}
-						} catch (\Throwable $e3) {}
+						} catch (\Throwable $eVp) { $unit = 0; }
+						if($unit <= 0){
+							$unit = (float) ($waIt->valor ?? 0);
+							if($unit <= 0){
+								$unit = (float) (optional($waIt->produto)->valor ?? 0);
+							}
+							try {
+								if(isset($waIt->itensAdicionais) && $waIt->itensAdicionais){
+									foreach($waIt->itensAdicionais as $waAd){
+										$unit += (float) (optional($waAd->adicional)->valor ?? 0);
+									}
+								}
+							} catch (\Throwable $e3) {}
+						}
 						$waCartTotal += $unit * $q;
 					}
 				}
@@ -728,6 +732,29 @@
 		</span>
 	</a>
 	@endif
+	<script>
+	(function(){
+		var totalEl = document.getElementById('wa-float-total');
+		if(!totalEl) return;
+		fetch('/carrinho/resumo', {credentials:'same-origin', headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}})
+		.then(function(r){ return r.ok ? r.json() : null; })
+		.then(function(d){
+			if(!d) return;
+			if(d.total_fmt) totalEl.textContent = d.total_fmt;
+			else if(typeof d.total !== 'undefined'){
+				totalEl.textContent = 'R$ ' + Number(d.total).toFixed(2).replace('.', ',');
+			}
+			var badge = document.getElementById('wa-float-badge');
+			var fab = document.getElementById('wa-float-cart');
+			if(badge && typeof d.count !== 'undefined') badge.textContent = String(parseInt(d.count,10)||0);
+			if(fab && typeof d.count !== 'undefined'){
+				fab.setAttribute('data-count', String(parseInt(d.count,10)||0));
+				if(Number(d.count) > 0) fab.classList.add('has-items');
+			}
+		}).catch(function(){});
+	})();
+	</script>
+
 
 	<a href="#home" class="move-top text-center">
 		<span class="fa fa-level-up" aria-hidden="true"></span>

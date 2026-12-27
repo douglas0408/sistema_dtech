@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 
-<html lang="br">
+<html lang="pt-BR" translate="no" class="notranslate">
 <!-- begin::Head -->
 
 <head>
 	<meta charset="utf-8" />
+	<meta name="google" content="notranslate">
 
 	<title>{{$title}}</title>
 	<meta name="description" content="DTech Loja VIrtual">
@@ -284,12 +285,19 @@
 										@endif
 
 										@php
-											$pedidoModuloAtivo = (getenv('PEDIDO') == 1 || getenv('PEDIDO') === '1' || getenv('PEDIDO_LOCAL') == 1 || getenv('PEDIDO_LOCAL') === '1');
+											$pedidoEnv = getenv('PEDIDO');
+											if ($pedidoEnv === false || $pedidoEnv === null || $pedidoEnv === '') {
+												$pedidoEnv = $_ENV['PEDIDO'] ?? ($_SERVER['PEDIDO'] ?? null);
+											}
+											if ($pedidoEnv === false || $pedidoEnv === null || $pedidoEnv === '') {
+												$pedidoEnv = env('PEDIDO');
+											}
+											$pedidoOn = ($pedidoEnv === 1 || $pedidoEnv === true || in_array((string) $pedidoEnv, ['1', 'true', 'TRUE', 'on', 'yes'], true));
 										@endphp
-										@if($pedidoModuloAtivo)
+										@if($pedidoOn)
 										<li id="comandas-tour" class="menu-item menu-item-submenu menu-item-rel menu-item-active" data-menu-toggle="click" aria-haspopup="true">
 											<a href="/pedidos" class="label label-xl label-inline @if($tema == 1) label-light-primary @else label-primary @endif">
-												Comandas
+												Comanda
 											</a>
 										</li>
 										@endif

@@ -1,0 +1,6 @@
+[21-Dec-2026 18:11:23 America/Sao_Paulo] PHP Fatal error:  Uncaught PDOException: SQLSTATE[08004] [1040] Too many connections in /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framework/src/Illuminate/Database/Connectors/Connector.php:70
+Stack trace:
+#0 /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framework/src/Illuminate/Database/Connectors/Connector.php(70): PDO->__construct('mysql:host=127....', 'dtechinf_dougla...', '2=jHa)Xb{mIu', Array)
+#1 /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framework/src/Illuminate/Database/Connectors/Connector.php(46): Illuminate\Database\Connectors\Connector->createPdoConnection('mysql:host=127....', 'dtechinf_dougla...', '2=jHa)Xb{mIu', Array)
+#2 /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framework/src/Illuminate/Database/Connectors/MySqlConnector.php(24): Illuminate\Database\Connectors\Connector->createConnection('mysql:host=127....', Array, Array)
+#3 /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framewo in /home2/dtechinformatica/sistema.dtechinformatica.com.br/vendor/laravel/framework/src/Illuminate/Database/Connection.php on line 692

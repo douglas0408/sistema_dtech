@@ -112,20 +112,26 @@ class VendaCaixaController extends Controller
     ]);
 
     if($venda['codigo_comanda'] > 0){
-      $pedido = Pedido::
-      where('id', $venda['codigo_comanda'])
-      ->where('status', 0)
-      ->where('desativado', 0)
+      $pedido = Pedido::withoutGlobalScopes()
+      ->where('id', $venda['codigo_comanda'])
+      ->where(function ($w) {
+        $w->where('status', 0)->orWhere('status', false)->orWhereNull('status');
+      })
+      ->where(function ($w) {
+        $w->where('desativado', 0)->orWhere('desativado', false)->orWhereNull('desativado');
+      })
       ->first();
 
-      foreach($pedido->itens as $i){
-        $i->status = 1;
-        $i->save();
+      if($pedido){
+        foreach($pedido->itens as $i){
+          $i->status = 1;
+          $i->save();
+        }
+
+        $pedido->status = 1;
+        $pedido->desativado = 1;
+        $pedido->save();
       }
-      
-      $pedido->status = 1;
-      $pedido->desativado = 1;
-      $pedido->save();
     }
 
     $itens = $venda['itens'];

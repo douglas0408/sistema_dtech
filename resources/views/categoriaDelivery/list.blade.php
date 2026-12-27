@@ -48,6 +48,7 @@
 					<div class="catd-meta">{{ is_countable($c->produtos) ? count($c->produtos) : 0 }} produto(s)</div>
 					@endif
 					<div class="catd-acoes">
+						<a href="/deliveryCategoria/ingredientes/{{ $c->id }}" class="btn btn-sm btn-info"><i class="la la-list"></i> Ingredientes</a>
 						<a href="/deliveryCategoria/edit/{{ $c->id }}" class="btn btn-sm btn-primary"><i class="la la-edit"></i> Editar</a>
 						<a href="#!" class="btn btn-sm btn-danger" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim)=>{if(sim){location.href="/deliveryCategoria/delete/{{ $c->id }}"}})'><i class="la la-trash"></i></a>
 					</div>

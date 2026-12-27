@@ -42,13 +42,16 @@ class DeliveryComplementoController extends Controller
 	}
 
 	public function save(Request $request){
+		if((int)$request->input('id') > 0){
+			return $this->update($request);
+		}
 		$this->_validate($request);
 
 		$data = $this->_prepare($request);
 		$result = ComplementoDelivery::create($data);
 
 		if($result){
-			session()->flash("mensagem_sucesso", "Ingrediente cadastrado com sucesso.");
+			session()->flash("mensagem_sucesso", "Adicional cadastrado com sucesso.");
 		}else{
 			session()->flash('mensagem_erro', 'Erro ao cadastrar.');
 		}
@@ -61,7 +64,7 @@ class DeliveryComplementoController extends Controller
 		$id = (int) $request->input('id');
 		$resp = ComplementoDelivery::find($id);
 		if(!$resp){
-			session()->flash('mensagem_erro', 'Ingrediente não encontrado.');
+			session()->flash('mensagem_erro', 'Adicional não encontrado.');
 			return redirect('/deliveryComplemento');
 		}
 
@@ -73,7 +76,7 @@ class DeliveryComplementoController extends Controller
 		$resp->quantidade_maxima = $data['quantidade_maxima'];
 
 		if($resp->save()){
-			session()->flash('mensagem_sucesso', 'Ingrediente atualizado com sucesso!');
+			session()->flash('mensagem_sucesso', 'Adicional atualizado com sucesso!');
 		}else{
 			session()->flash('mensagem_erro', 'Erro ao editar.');
 		}
@@ -87,7 +90,7 @@ class DeliveryComplementoController extends Controller
 			$id = (int) $request->input('id');
 			$resp = ComplementoDelivery::find($id);
 			if(!$resp){
-				return response()->json(['ok' => false, 'msg' => 'Ingrediente não encontrado.'], 404);
+				return response()->json(['ok' => false, 'msg' => 'Adicional não encontrado.'], 404);
 			}
 
 			$min = (int) $request->input('quantidade_minima', $resp->quantidade_minima ?? 0);
@@ -116,7 +119,7 @@ class DeliveryComplementoController extends Controller
 		try{
 			$resp = ComplementoDelivery::find($id);
 			if(!$resp){
-				session()->flash('mensagem_erro', 'Ingrediente não encontrado.');
+				session()->flash('mensagem_erro', 'Adicional não encontrado.');
 				return redirect('/deliveryComplemento');
 			}
 

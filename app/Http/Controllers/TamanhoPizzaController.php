@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\TamanhoPizza;
+use App\Models\BordaPizza;
+use App\Models\ComplementoDelivery;
 
 class TamanhoPizzaController extends Controller
 {
@@ -109,5 +111,66 @@ class TamanhoPizzaController extends Controller
 			session()->flash('message', 'Erro!');
 		}
 		return redirect('/tamanhosPizza');
+	}
+
+	public function bordas($id){
+		BordaPizza::garantirTabela();
+		$tamanho = TamanhoPizza::find($id);
+		if(!$tamanho){
+			session()->flash('color', 'red');
+			session()->flash('message', 'Tamanho nao encontrado.');
+			return redirect('/tamanhosPizza');
+		}
+		$bordas = BordaPizza::where('tamanho_id', $tamanho->id)->with('complemento')->get();
+		$usados = [];
+		foreach($bordas as $b){ $usados[] = (int)$b->complemento_id; }
+		$ingredientes = ComplementoDelivery::orderBy('nome')->get();
+
+		return view('tamanhoPizza/bordas')
+		->with('tamanho', $tamanho)
+		->with('bordas', $bordas)
+		->with('ingredientes', $ingredientes)
+		->with('usados', $usados)
+		->with('title', 'Bordas do tamanho');
+	}
+
+	public function saveBorda(Request $request){
+		BordaPizza::garantirTabela();
+		$tamanho = TamanhoPizza::find($request->tamanho_id);
+		if(!$tamanho){
+			return redirect('/tamanhosPizza');
+		}
+		$complemento = ComplementoDelivery::find($request->complemento_id);
+		if(!$complemento){
+			session()->flash('color', 'red');
+			session()->flash('message', 'Selecione a borda cadastrada nos ingredientes.');
+			return redirect('/tamanhosPizza/bordas/'.$tamanho->id);
+		}
+		$valor = str_replace(',', '.', (string)$request->valor);
+		if($valor === '' || !is_numeric($valor)) $valor = 0;
+
+		$borda = BordaPizza::where('tamanho_id', $tamanho->id)
+		->where('complemento_id', $complemento->id)
+		->first();
+		if(!$borda){
+			$borda = new BordaPizza();
+			$borda->tamanho_id = $tamanho->id;
+			$borda->complemento_id = $complemento->id;
+		}
+		$borda->valor = $valor;
+		$borda->save();
+
+		session()->flash('color', 'green');
+		session()->flash('message', 'Borda vinculada a este tamanho.');
+		return redirect('/tamanhosPizza/bordas/'.$tamanho->id);
+	}
+
+	public function deleteBorda($id){
+		$borda = BordaPizza::find($id);
+		$tamanhoId = $borda ? $borda->tamanho_id : 0;
+		if($borda) $borda->delete();
+		session()->flash('color', 'blue');
+		session()->flash('message', 'Borda removida deste tamanho.');
+		return redirect($tamanhoId ? '/tamanhosPizza/bordas/'.$tamanhoId : '/tamanhosPizza');
 	}
 }

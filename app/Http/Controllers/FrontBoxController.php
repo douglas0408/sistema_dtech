@@ -77,6 +77,20 @@ class FrontBoxController extends Controller
                 return redirect('/configNF');
             }else{
                 $tiposPagamentoMulti = VendaCaixa::tiposPagamentoMulti();
+                $imgDelivery = [];
+                try {
+                    $dels = \App\Models\ProdutoDelivery::with('galeria')->get(['id', 'produto_id']);
+                    foreach ($dels as $d) {
+                        $path = '';
+                        foreach ($d->galeria as $g) {
+                            $path = trim((string) ($g->path ?? ''));
+                            if ($path !== '') break;
+                        }
+                        if ($path !== '' && !empty($d->produto_id)) {
+                            $imgDelivery[(int) $d->produto_id] = '/imagens_produtos/' . ltrim($path, '/');
+                        }
+                    }
+                } catch (\Throwable $e) {}
                 $produtos = Produto::
                 where('valor_venda', '>', 0)
                 ->orderBy('nome')->get();
@@ -85,6 +99,14 @@ class FrontBoxController extends Controller
                     if($p->grade){
                         $p->nome .= " $p->str_grade";
                     }
+                    $src = $imgDelivery[(int) $p->id] ?? '';
+                    if ($src === '' && !empty($p->imagem)) {
+                        $src = '/imgs_produtos/' . ltrim((string) $p->imagem, '/');
+                    }
+                    if ($src === '') {
+                        $src = '/imgs/no_image.png';
+                    }
+                    $p->imagem_cardapio = $src;
                 }
                 $categorias = Categoria::orderBy('nome')->get();
                 $clientes = Cliente::orderBy('razao_social')->get();
@@ -276,16 +298,108 @@ class FrontBoxController extends Controller
         ->with('title', 'Lista de Vendas na Frente de Caixa');
     }
 
+    private function dinheiroDaVenda($v){
+        $venda = (float) str_replace(',', '.', (string)($v->valor_total ?? 0));
+        $itens = 0.0;
+        try {
+            foreach($v->itens as $i){
+                $q = (float) str_replace(',', '.', (string)$i->quantidade);
+                $vu = (float) str_replace(',', '.', (string)$i->valor);
+                if($q <= 0) $q = 1;
+                $itens += $q * $vu;
+            }
+        } catch (\Throwable $e) {}
+
+        $dinheiro = 0.0;
+        $outros = 0.0;
+        foreach([1, 2, 3] as $n){
+            $tp = trim((string)($v->{'tipo_pagamento_'.$n} ?? ''));
+            $vl = (float) str_replace(',', '.', (string)($v->{'valor_pagamento_'.$n} ?? 0));
+            if($tp === '' || abs($vl) < 0.0001) continue;
+            if($tp === '1') $tp = '01';
+            if($tp === '01') $dinheiro += $vl;
+            else $outros += $vl;
+        }
+        $recebido = (float) str_replace(',', '.', (string)($v->dinheiro_recebido ?? 0));
+        $tipo = trim((string)($v->tipo_pagamento ?? ''));
+        if($tipo === '1') $tipo = '01';
+
+        $ehDinheiro = ($dinheiro > 0) || $tipo === '01' || ($recebido > 0 && $outros <= 0);
+        if(!$ehDinheiro) return 0.0;
+
+        $base = $venda;
+        if($itens > 0.009 && ($base <= 0 || $base > $itens + 0.05)) $base = $itens;
+        $nota = $dinheiro > 0 ? $dinheiro : $recebido;
+        if($nota <= 0) return $base > 0 ? $base : 0;
+        $troco = (float) str_replace(',', '.', (string)($v->troco ?? 0));
+        if($troco < 0) $troco = 0;
+        if($troco <= 0.009 && $nota > $base + 0.009 && $base > 0) $troco = $nota - $base;
+        if($troco > $nota) $troco = 0;
+        $ficou = $nota - $troco;
+        if($outros > 0 && $base > 0){
+            $parte = $base - $outros;
+            if($parte < 0) $parte = 0;
+            if($ficou > $parte) $ficou = $parte;
+        }
+        if($ficou < 0) $ficou = 0;
+        return $ficou;
+    }
+
     private function somaTiposPagamento($vendas){
         $tipos = $this->preparaTipos();
 
         foreach($vendas as $v){
-            if(isset($tipos[$v->tipo_pagamento])){
-                $tipos[$v->tipo_pagamento] += $v->valor_total;
+            $partes = [];
+            foreach([1, 2, 3] as $n){
+                $tp = trim((string)($v->{'tipo_pagamento_'.$n} ?? ''));
+                $vl = (float) str_replace(',', '.', (string)($v->{'valor_pagamento_'.$n} ?? 0));
+                if($tp !== '' && abs($vl) > 0.0001){
+                    if($tp === '1') $tp = '01';
+                    $partes[] = ['tipo' => $tp, 'valor' => $vl];
+                }
             }
+
+            $ficouDinheiro = $this->dinheiroDaVenda($v);
+
+            if(count($partes) > 0){
+                foreach($partes as $p){
+                    if($p['tipo'] === '01') continue;
+                    if(!isset($tipos[$p['tipo']])) $tipos[$p['tipo']] = 0;
+                    $tipos[$p['tipo']] += $p['valor'];
+                }
+                if(!isset($tipos['01'])) $tipos['01'] = 0;
+                $tipos['01'] += $ficouDinheiro;
+                continue;
+            }
+
+            $tp = trim((string)($v->tipo_pagamento ?? ''));
+            if($tp === '1') $tp = '01';
+            if($tp === '01'){
+                if(!isset($tipos['01'])) $tipos['01'] = 0;
+                $tipos['01'] += $ficouDinheiro;
+                continue;
+            }
+            if($tp === '' || !isset($tipos[$tp])) continue;
+            $tipos[$tp] += (float)$v->valor_total;
         }
         return $tipos;
 
+    }
+
+    private function somasFechamento($somaTiposPagamento){
+        $somas = [];
+        foreach($somaTiposPagamento as $code => $valor){
+            $valor = (float)$valor;
+            if($valor <= 0.0001 && (string)$code !== '01') continue;
+            $somas[$code] = [
+                'nome' => \App\Models\VendaCaixa::getTipoPagamento($code) ?: (string)$code,
+                'sistema' => $valor,
+            ];
+        }
+        if(!isset($somas['01'])){
+            $somas = ['01' => ['nome' => 'Dinheiro', 'sistema' => 0]] + $somas;
+        }
+        return $somas;
     }
 
     private function preparaTipos(){
@@ -400,10 +514,15 @@ class FrontBoxController extends Controller
             $vendas = VendaCaixa
             ::whereBetween('id', [($ultimaFechada != null ? $ultimaFechada->ultima_venda+1 : 0), 
                 $ultimaVendaCaixa])
+            ->with('itens')
             ->get();
 
             $somaTiposPagamento = $this->somaTiposPagamento($vendas);
 
+        }
+        $somas = $this->somasFechamento($somaTiposPagamento);
+        if(isset($somas['01'])){
+            $somas['01']['troco'] = 0;
         }
         if($abertura == null){
             return redirect('/frenteCaixa')->with('erro', 'O caixa esta fechado!!');
@@ -411,7 +530,9 @@ class FrontBoxController extends Controller
             return view('frontBox/fechar_caixa')
             ->with('vendas', $vendas)
             ->with('abertura', $abertura)
+            ->with('fundo', (float)($abertura->valor ?? 0))
             ->with('somaTiposPagamento', $somaTiposPagamento)
+            ->with('somas', $somas)
             ->with('title', 'Fechar caixa');
         }
     }
@@ -497,7 +618,9 @@ class FrontBoxController extends Controller
         return view('frontBox/lista_fecha_caixa')
         ->with('vendas', $vendas)
         ->with('abertura', $abertura)
+        ->with('fundo', (float)($abertura->valor ?? 0))
         ->with('somaTiposPagamento', $somaTiposPagamento)
+        ->with('somas', $this->somasFechamento($somaTiposPagamento))
         ->with('title', 'Detalhe fecha caixa');
     }
 
@@ -597,6 +720,14 @@ class FrontBoxController extends Controller
             $config = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
 
             $nomeImp = trim((string)($request->impressora_nome ?? ''));
+            try {
+                if (!\Illuminate\Support\Facades\Schema::hasColumn('config_caixas', 'imprimir_delivery_faturar')) {
+                    \Illuminate\Support\Facades\Schema::table('config_caixas', function ($table) {
+                        $table->tinyInteger('imprimir_delivery_faturar')->default(1);
+                    });
+                }
+            } catch (\Exception $e) {}
+            $imprimirDeliveryFaturar = $request->has('imprimir_delivery_faturar') ? 1 : 0;
             $dataBase = [
                 'finalizar' => $request->finalizar ?? '',
                 'reiniciar' => $request->reiniciar ?? '',
@@ -619,6 +750,7 @@ class FrontBoxController extends Controller
                 'qz_margin_left' => (float)($request->qz_margin_left ?? 0),
                 'qz_margin_right' => (float)($request->qz_margin_right ?? 0),
                 'qz_margin_top' => (float)($request->qz_margin_top ?? 0),
+                'imprimir_delivery_faturar' => $imprimirDeliveryFaturar,
             ];
 
             if($config == null){
@@ -643,6 +775,7 @@ class FrontBoxController extends Controller
                         'finalizar' => $dataBase['finalizar'],
                         'reiniciar' => $dataBase['reiniciar'],
                         'modelo_pdv' => $dataBase['modelo_pdv'],
+                        'imprimir_delivery_faturar' => $imprimirDeliveryFaturar,
                     ]);
             } catch (\Exception $e) {
                 session()->flash('mensagem_erro', 'Salvo parcial. Verifique colunas SQL da impressora. '.$e->getMessage());
@@ -654,6 +787,18 @@ class FrontBoxController extends Controller
             session()->flash('mensagem_erro', 'Erro ao salvar: '.$e->getMessage());
         }
         return redirect('/frenteCaixa/config');
+    }
+
+    public function flagImprimirDelivery(){
+        $config = \App\Models\ConfigCaixa::where('usuario_id', get_id_user())->first();
+        $on = 1;
+        if($config){
+            $raw = $config->getAttribute('imprimir_delivery_faturar');
+            if($raw !== null && $raw !== ''){
+                $on = ((int)$raw) === 1 ? 1 : 0;
+            }
+        }
+        return response((string)$on, 200)->header('Content-Type', 'text/plain');
     }
 
     public function saveItemPedido(Request $request){

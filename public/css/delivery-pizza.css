@@ -1,0 +1,29 @@
+.pz-wrap{max-width:640px;margin:0 auto;padding:10px 12px 88px;}
+.pz-title{text-align:center;font-weight:800;font-size:20px;margin:8px 0 4px;color:#1B1E2B;}
+.pz-sub{text-align:center;color:#6B7280;font-size:13px;margin:0 0 14px;}
+.pz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(min-width:720px){.pz-grid{grid-template-columns:1fr 1fr 1fr;}}
+.pz-opt{border:2px solid #E5E7EB;border-radius:16px;background:#fff;padding:10px 8px 12px;text-align:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.06);}
+.pz-opt input{position:absolute;opacity:0;pointer-events:none;}
+.pz-opt.on,.pz-opt:has(input:checked){border-color:#E85D04;box-shadow:0 0 0 3px rgba(232,93,4,.2);}
+.pz-opt h4{margin:6px 0 2px;font-size:15px;font-weight:800;}
+.pz-opt p{margin:0;font-size:12px;color:#6B7280;}
+.pz-svg{width:112px;height:112px;margin:0 auto;display:block;}
+.pz-svg-lg{width:168px;height:168px;margin:8px auto 12px;display:block;}
+.pz-sabor{border:1.5px solid #E5E7EB;border-radius:12px;background:#fff;padding:10px 10px;display:flex;flex-direction:column;justify-content:center;min-height:72px;text-decoration:none;color:#1B1E2B;}
+.pz-sabor strong{font-size:14px;line-height:1.2;}
+.pz-sabor span{font-size:12px;color:#E85D04;font-weight:800;margin-top:4px;}
+.pz-sabor.off{opacity:.35;pointer-events:none;}
+.pz-sel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 12px;}
+.pz-chip{background:#1B1E2B;color:#fff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;}
+.pz-chip a{color:#FCA5A5;font-weight:800;text-decoration:none;}
+.pz-bar{position:sticky;bottom:8px;z-index:20;}
+.pz-btn{display:block;width:100%;border:0;border-radius:12px;background:#16A34A;color:#fff;font-weight:800;padding:14px;font-size:16px;text-align:center;text-decoration:none;}
+.pz-btn[disabled],.pz-btn.off{background:#9CA3AF;pointer-events:none;}
+.pz-search{display:flex;gap:8px;margin:0 0 12px;}
+.pz-search input{flex:1;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 12px;font-size:14px;}
+.pz-search button{border:0;border-radius:10px;background:#1B1E2B;color:#fff;padding:0 14px;font-weight:700;}
+
+.pz-opt{position:relative;}
+.pz-svg-lg{width:196px;height:196px;}
+text.pz-arc-txt, .pz-svg text{paint-order:stroke;stroke:#C45C26;stroke-width:2.2px;stroke-linejoin:round;}

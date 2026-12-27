@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\CategoriaProdutoDelivery;
 use App\Models\ListaComplementoDelivery;
 use App\Models\ComplementoDelivery;
+use App\Models\ProdutoDelivery;
 use App\Models\TamanhoPizza;
 
 class DeliveryConfigCategoriaController extends Controller
@@ -220,5 +221,71 @@ class DeliveryConfigCategoriaController extends Controller
 
 		session()->flash('mensagem_sucesso', 'Adicional atribuido!');
 		return redirect('/deliveryCategoria/additional/'.$request->categoria);
+	}
+
+	public function ingredientes($id){
+		$categoria = CategoriaProdutoDelivery::find($id);
+		if(!$categoria){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/deliveryCategoria');
+		}
+		$produtos = ProdutoDelivery::where('categoria_id', $categoria->id)->orderBy('id')->get();
+		$adicionais = ComplementoDelivery::with('categoria')->orderBy('nome')->get();
+
+		return view('categoriaDelivery/ingredientes')
+		->with('categoria', $categoria)
+		->with('produtos', $produtos)
+		->with('adicionais', $adicionais)
+		->with('title', 'Ingredientes da categoria');
+	}
+
+	public function salvarIngredientesLote(Request $request){
+		$categoria = CategoriaProdutoDelivery::find($request->categoria_id);
+		if(!$categoria){
+			session()->flash('mensagem_erro', 'Categoria nao encontrada.');
+			return redirect('/deliveryCategoria');
+		}
+
+		$ids = $request->input('adicionais', []);
+		if(!is_array($ids) || count($ids) == 0){
+			$um = (int)$request->input('adicional');
+			if($um > 0) $ids = [$um];
+		}
+		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		if(count($ids) == 0){
+			session()->flash('mensagem_erro', 'Selecione o ingrediente para adicionar.');
+			return redirect('/deliveryCategoria/ingredientes/'.$categoria->id);
+		}
+
+		$produtos = ProdutoDelivery::where('categoria_id', $categoria->id)->get();
+		if(count($produtos) == 0){
+			session()->flash('mensagem_erro', 'Esta categoria nao tem produtos.');
+			return redirect('/deliveryCategoria/ingredientes/'.$categoria->id);
+		}
+
+		$incluidos = 0;
+		$jaTinham = 0;
+		foreach($produtos as $produto){
+			foreach($ids as $complementoId){
+				$existe = ListaComplementoDelivery::where('produto_id', $produto->id)
+				->where('complemento_id', $complementoId)
+				->first();
+				if($existe){
+					$jaTinham++;
+					continue;
+				}
+				ListaComplementoDelivery::create([
+					'produto_id' => $produto->id,
+					'complemento_id' => $complementoId,
+					'tipo' => 'adicional',
+					'quantidade_minima' => 0,
+					'quantidade_maxima' => 10
+				]);
+				$incluidos++;
+			}
+		}
+
+		session()->flash('mensagem_sucesso', 'Ingrediente aplicado em lote. Inclusoes: '.$incluidos.'. Ja existiam: '.$jaTinham.'.');
+		return redirect('/deliveryCategoria/ingredientes/'.$categoria->id);
 	}
 }

@@ -17,6 +17,26 @@
 </div>
 </form>
 </article>
+<article class="rel-card rel-new">
+<h3><i class="la la-user-tie"></i> Vendas por vendedor</h3>
+<form method="get" action="/relatorios/filtroVendasVendedor">
+<input type="hidden" name="saida" value="a4">
+<div class="rel-fields">
+<div class="rel-field"><label>Data inicial</label><input type="date" name="data_inicial" class="form-control"></div>
+<div class="rel-field"><label>Data final</label><input type="date" name="data_final" class="form-control"></div>
+<div class="rel-field"><label>Vendedor</label>
+<select name="funcionario_id" class="form-control">
+<option value="0">Todos</option>
+@if(isset($funcionarios))
+@foreach($funcionarios as $f)
+<option value="{{$f->id}}">{{$f->nome}}</option>
+@endforeach
+@endif
+</select></div>
+<div class="rel-field full"><button class="rel-go " type="submit">Gerar previa</button></div>
+</div>
+</form>
+</article>
 <article class="rel-card ">
 <h3><i class="la la-shopping-cart"></i> Compras</h3>
 <form method="get" action="/relatorios/filtroCompras">

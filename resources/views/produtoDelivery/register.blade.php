@@ -131,46 +131,31 @@
 									</div>
 								</div>
 
-								<?php $controleEdit = []; ?>
-
 								<div id="produto-pizza" style="display: none">
 									<div class="row">
-										@foreach($tamanhos as $key => $t)
-
+										@foreach($tamanhos as $t)
+										@php
+											$valorPizza = '';
+											if(isset($produto) && isset($produto->pizza)){
+												foreach($produto->pizza as $pp){
+													if((int)$pp->tamanho_id === (int)$t->id){
+														$valorPizza = $pp->valor;
+														break;
+													}
+												}
+											}
+											if(old('valor_tamanho_'.$t->id) !== null){
+												$valorPizza = old('valor_tamanho_'.$t->id);
+											}
+										@endphp
 										<div class="form-group validated col-sm-2 col-lg-3">
 											<label class="col-form-label">Valor {{$t->nome}}</label>
-
-											@if(isset($produto) && count($produto->pizza) > 0)
-											@foreach($produto->pizza as $pp)
-
-											@if($pp->tamanho_id == $t->id)
-											<input type="text" class="form-control valor_pizza" value="{{{ isset($pp->valor) ? $pp->valor : old('valor_{{$t->nome}}') }}}" name="valor_{{$t->nome}}">
-											@else
-
-											@if(!$pp->tamanhoNaoCadastrado($t->id, $pp->produto) && !in_array($t->id, $controleEdit))
-											<input type="text" class="form-control valor_pizza" 
-											value="" name="valor_{{$t->nome}}">
-
-											<?php array_push($controleEdit, $t->id); ?>
-
-											@endif
-											@endif
-											@endforeach
-
-											@else
-											<input type="text" class="form-control valor_pizza" value="{{{ isset($pp->valor) ? $pp->valor : old('valor_'.$t->nome) }}}" name="valor_{{$t->nome}}">
-											@endif
-
-
-											@if($errors->has('valor_'.$t->nome))
-											<div class="invalid-feedback">
-												{{ $errors->first('valor_'.$t->nome) }}
-											</div>
+											<input type="text" class="form-control @if($errors->has('valor_tamanho_'.$t->id)) is-invalid @endif" name="valor_tamanho_{{ $t->id }}" value="{{ $valorPizza }}">
+											@if($errors->has('valor_tamanho_'.$t->id))
+											<div class="text-danger" style="font-size:12px">{{ $errors->first('valor_tamanho_'.$t->id) }}</div>
 											@endif
 										</div>
-
 										@endforeach
-
 									</div>
 								</div>
 

@@ -31,6 +31,141 @@ class CozinhaController extends Controller
             || $config->separar_cozinha_delivery === '1';
     }
 
+    private function cardsDeliveryPendentes($itensDelivery, $telaId, $modoDeliveryOnly){
+        $grupos = [];
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('item_pedido_deliveries')
+                || !\Illuminate\Support\Facades\Schema::hasTable('pedido_deliveries')) {
+                return [];
+            }
+            $rows = \Illuminate\Support\Facades\DB::table('item_pedido_deliveries as i')
+                ->join('pedido_deliveries as pe', 'pe.id', '=', 'i.pedido_id')
+                ->leftJoin('produto_deliveries as pd', 'pd.id', '=', 'i.produto_id')
+                ->leftJoin('produtos as p', 'p.id', '=', 'pd.produto_id')
+                ->leftJoin('produtos as p2', 'p2.id', '=', 'i.produto_id')
+                ->where(function ($w) {
+                    $w->where('i.status', 0)->orWhere('i.status', false)->orWhereNull('i.status')->orWhere('i.status', '');
+                })
+                ->whereRaw("LOWER(TRIM(COALESCE(pe.estado, ''))) = 'ap'")
+                ->orderBy('i.created_at', 'asc')
+                ->get([
+                    'i.id', 'i.pedido_id', 'i.quantidade', 'i.observacao', 'i.created_at',
+                    'pe.observacao as obs_pedido', 'pe.cliente_id',
+                    \Illuminate\Support\Facades\DB::raw('COALESCE(p.nome, p2.nome) as produto_nome'),
+                    \Illuminate\Support\Facades\DB::raw('COALESCE(p.tela_id, p2.tela_id, 0) as tela_id'),
+                ]);
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($rows as $i) { $ids[] = (int) $i->id; }
+        $extras = $this->extrasItensDelivery($ids);
+
+        foreach ($rows as $i) {
+            $itemTela = (int) ($i->tela_id ?? 0);
+            if (!$modoDeliveryOnly && (int) $telaId > 0 && $itemTela > 0 && $itemTela !== (int) $telaId) {
+                continue;
+            }
+            $pedidoId = (int) $i->pedido_id;
+            if ($pedidoId <= 0) continue;
+
+            if (!isset($grupos[$pedidoId])) {
+                $clienteNome = '';
+                try {
+                    if (!empty($i->cliente_id) && \Illuminate\Support\Facades\Schema::hasTable('cliente_deliveries')) {
+                        $cli = \Illuminate\Support\Facades\DB::table('cliente_deliveries')->where('id', $i->cliente_id)->first();
+                        if ($cli) {
+                            $clienteNome = trim((string) (($cli->nome ?? '') . ' ' . ($cli->sobre_nome ?? '')));
+                        }
+                    }
+                } catch (\Throwable $e) {}
+                $ts = !empty($i->created_at) ? (strtotime((string) $i->created_at) ?: time()) : time();
+                $dif = (int) ((time() - $ts) / 60);
+                $cor = 'white';
+                if ($dif > 10) $cor = 'yellow';
+                if ($dif > 20) $cor = 'red';
+                $grupos[$pedidoId] = [
+                    'id' => $pedidoId,
+                    'pedido_id' => $pedidoId,
+                    'tipo' => 'delivery',
+                    'lote_token' => '',
+                    'comanda' => null,
+                    'agrupado' => 1,
+                    'cliente' => $clienteNome,
+                    'data' => $i->created_at ? date('d/m H:i', $ts) : '',
+                    'cor' => $cor,
+                    'mesa' => '',
+                    'observacao' => $i->obs_pedido ?? '',
+                    'itens' => [],
+                    'created_at' => (string) $i->created_at,
+                    'enviado_ts' => $ts,
+                ];
+            }
+
+            $grupos[$pedidoId]['itens'][] = [
+                'id' => (int) $i->id,
+                'nome' => $i->produto_nome ?: 'Produto',
+                'quantidade' => $i->quantidade,
+                'adicionais' => $extras['adicionais'][(int)$i->id] ?? '',
+                'saboresPizza' => $extras['sabores'][(int)$i->id] ?? '',
+                'tamanhoPizza' => false,
+                'observacao' => $i->observacao ?? '',
+            ];
+        }
+        return array_values($grupos);
+    }
+
+    private function extrasItensDelivery(array $ids){
+        $out = ['adicionais' => [], 'sabores' => []];
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!count($ids)) return $out;
+        try {
+            foreach (['item_pedido_complemento_deliveries', 'item_pedido_complementos_delivery'] as $tb) {
+                if (!\Illuminate\Support\Facades\Schema::hasTable($tb)) continue;
+                $fk = \Illuminate\Support\Facades\Schema::hasColumn($tb, 'item_pedido_id') ? 'item_pedido_id' : (\Illuminate\Support\Facades\Schema::hasColumn($tb, 'item_pedido') ? 'item_pedido' : null);
+                if (!$fk || !\Illuminate\Support\Facades\Schema::hasTable('complemento_deliveries')) continue;
+                $ads = \Illuminate\Support\Facades\DB::table($tb.' as c')
+                    ->leftJoin('complemento_deliveries as a', 'a.id', '=', 'c.complemento_id')
+                    ->whereIn('c.'.$fk, $ids)
+                    ->get(['c.'.$fk.' as item_id', 'a.nome', 'c.quantidade']);
+                foreach ($ads as $r) {
+                    $nome = trim((string)($r->nome ?? ''));
+                    if ($nome === '') continue;
+                    if (strpos($nome, '>') !== false) {
+                        $partes = explode('>', $nome);
+                        $nome = trim((string)end($partes));
+                    }
+                    $qtd = (float)($r->quantidade ?? 1);
+                    $txt = ($qtd > 1 ? ((int)$qtd).'x ' : '').$nome;
+                    $iid = (int)$r->item_id;
+                    if (!isset($out['adicionais'][$iid])) $out['adicionais'][$iid] = [];
+                    $out['adicionais'][$iid][] = $txt;
+                }
+                break;
+            }
+        } catch (\Throwable $e) {}
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('item_pizza_pedidos')) {
+                $sabs = \Illuminate\Support\Facades\DB::table('item_pizza_pedidos as s')
+                    ->leftJoin('produto_deliveries as pd', 'pd.id', '=', 's.sabor_id')
+                    ->leftJoin('produtos as p', 'p.id', '=', 'pd.produto_id')
+                    ->whereIn('s.item_pedido', $ids)
+                    ->get(['s.item_pedido', 'p.nome']);
+                foreach ($sabs as $s) {
+                    $nome = trim((string)($s->nome ?? ''));
+                    if ($nome === '') continue;
+                    $iid = (int)$s->item_pedido;
+                    if (!isset($out['sabores'][$iid])) $out['sabores'][$iid] = [];
+                    $out['sabores'][$iid][] = $nome;
+                }
+            }
+        } catch (\Throwable $e) {}
+        foreach ($out['adicionais'] as $k => $lista) $out['adicionais'][$k] = implode(' | ', $lista);
+        foreach ($out['sabores'] as $k => $lista) $out['sabores'][$k] = implode(' | ', $lista);
+        return $out;
+    }
+
     public function index($id = NULL){
         $tela = 'Todos';
         $modoDelivery = false;
@@ -60,13 +195,19 @@ class CozinhaController extends Controller
 
         // Se configurado para trabalhar com IMPRESSAO, nao alimenta a tela de producao
         $cfgDel = DeliveryConfig::first();
-        $modoImpressao = $cfgDel && (($cfgDel->modo_controle_pedido ?? 'tela') === 'impressao');
+        $modo = strtolower(trim((string)($cfgDel->modo_controle_pedido ?? 'tela')));
+        $modoImpressao = ($modo === 'impressao');
         if($modoImpressao){
             return response()->json([]);
         }
 
         $itens = ItemPedido::with(['produto','pedido.mesa','itensAdicionais.adicional.categoria','sabores.produto.produto','tamanho'])->where('status', false)->whereNotNull('lote_token')->where('lote_token', '!=', '')->whereHas('pedido', function($q){ $q->where('imprimir', true)->where('desativado', false); })->orderBy('enviado_cozinha_at', 'desc')->get();
-        $itensDelivery = ItemPedidoDelivery::where('status', false)->orderBy('created_at', 'asc')->get();
+        $itensDelivery = ItemPedidoDelivery::with(['pedido.cliente','produto.produto','itensAdicionais.adicional','sabores.produto.produto','tamanho'])
+            ->where(function($q){
+                $q->where('status', 0)->orWhere('status', false)->orWhereNull('status');
+            })
+            ->orderBy('created_at', 'asc')
+            ->get();
 
         $tipoTela = ($telaId > 0) ? TelaPedido::find($telaId) : null;
         $arr = [];
@@ -98,10 +239,15 @@ class CozinhaController extends Controller
                 if(!empty($i->eh_reforco)) $lotes[$token]['eh_reforco'] = 1;
 
                 $adicionais = "";
-                foreach($i->itensAdicionais as $key => $a){
-                    if(isset($a->adicional->categoria->adicional) && $a->adicional->categoria->adicional){
-                        $adicionais .= $a->adicional->nome . " | ";
+                foreach($i->itensAdicionais as $a){
+                    $nomeAd = '';
+                    try { $nomeAd = trim((string)($a->adicional->nome ?? '')); } catch (\Throwable $e) {}
+                    if($nomeAd === '') continue;
+                    if(strpos($nomeAd, '>') !== false){
+                        $partes = explode('>', $nomeAd);
+                        $nomeAd = trim((string)end($partes));
                     }
+                    $adicionais .= $nomeAd . " | ";
                 }
                 if(strlen($adicionais) > 0) $adicionais = substr($adicionais, 0, -2);
 
@@ -134,173 +280,10 @@ class CozinhaController extends Controller
             }
         }
 
-        // ========== DELIVERY ==========
-        if($separar && $modoDeliveryOnly){
-            $grupos = [];
-            $estadosCount = [];
-            $amostraPendentes = [];
-
-            foreach($itensDelivery as $i){
-                $pedido = $i->pedido;
-                $estado = $pedido ? trim((string)($pedido->estado ?? '')) : 'SEM_PEDIDO';
-
-                // Conta estados dos pendentes
-                if(!isset($estadosCount[$estado])) $estadosCount[$estado] = 0;
-                $estadosCount[$estado]++;
-
-                // Amostra dos 10 primeiros pendentes
-                if(count($amostraPendentes) < 10){
-                    $amostraPendentes[] = [
-                        'item_id' => $i->id,
-                        'pedido_id' => $i->pedido_id,
-                        'status_item' => $i->status,
-                        'estado_pedido' => $estado,
-                        'tem_pedido' => $pedido ? true : false
-                    ];
-                }
-
-                // Só aprovados
-                if($estado !== 'ap') continue;
-
-                $pedidoId = (int)$i->pedido_id;
-                if($pedidoId <= 0) continue;
-
-                $nome = 'Produto';
-                if($i->produto){
-                    if(!empty($i->produto->nome)){
-                        $nome = $i->produto->nome;
-                    }elseif(isset($i->produto->produto) && !empty($i->produto->produto->nome)){
-                        $nome = $i->produto->produto->nome;
-                    }
-                }
-
-                $adicionais = "";
-                foreach($i->itensAdicionais as $key => $a){
-                    $adicionais .= ($a->adicional->nome ?? '') . ($key < count($i->itensAdicionais)-1 ? " | " : "");
-                }
-
-                $saboresPizza = "";
-                foreach($i->sabores as $key => $s){
-                    $saboresPizza .= ($s->produto->produto->nome ?? '') . ($key < count($i->sabores)-1 ? " | " : "");
-                }
-
-                $tamanhoPizza = false;
-                if($i->tamanho != null){
-                    $tamanhoPizza = $i->tamanho->nome();
-                }
-
-                if(!isset($grupos[$pedidoId])){
-                    $clienteNome = '';
-                    try {
-                        if($pedido && $pedido->cliente){
-                            $clienteNome = $pedido->cliente->nome ?? '';
-                        }
-                    } catch (\Exception $e) {}
-
-                    $dif = (int)((time() - strtotime($i->created_at))/60);
-                    $cor = "white";
-                    if($dif > 10) $cor = 'yellow';
-                    if($dif > 20) $cor = 'red';
-
-                    $grupos[$pedidoId] = [
-                        'id' => $pedidoId,
-                        'pedido_id' => $pedidoId,
-                        'comanda' => null,
-                        'agrupado' => 1,
-                        'cliente' => $clienteNome,
-                        'data' => \Carbon\Carbon::parse($i->created_at)->format('d/m H:i'),
-                        'cor' => $cor,
-                        'mesa' => '',
-                        'observacao' => $pedido->observacao ?? '',
-                        'itens' => [],
-                        'created_at' => (string)$i->created_at
-                    ];
-                }
-
-                $grupos[$pedidoId]['itens'][] = [
-                    'id' => $i->id,
-                    'nome' => $nome,
-                    'quantidade' => $i->quantidade,
-                    'adicionais' => $adicionais,
-                    'saboresPizza' => $saboresPizza,
-                    'tamanhoPizza' => $tamanhoPizza,
-                    'observacao' => $i->observacao ?? ''
-                ];
-            }
-
-            foreach($grupos as $g){
-                $arr[] = $g;
-            }
-
-            // Se vazio, devolve diagnóstico detalhado
-            if(count($arr) === 0){
-                // Conta quantos itens (qualquer status) estão em pedidos ap
-                $qtdApPendentes = 0;
-                try {
-                    $qtdApPendentes = ItemPedidoDelivery::where('status', false)
-                        ->whereHas('pedido', function($q){
-                            $q->where('estado', 'ap');
-                        })->count();
-                } catch (\Exception $e) {
-                    $qtdApPendentes = -1; // erro na relation
-                }
-
-                return response()->json([
-                    '_debug' => true,
-                    'separar' => $separar,
-                    'tela' => $tela,
-                    'itens_pendentes_status_false' => $itensDelivery->count(),
-                    'estados_dos_pendentes' => $estadosCount,
-                    'qtd_pendentes_com_pedido_ap' => $qtdApPendentes,
-                    'amostra_pendentes' => $amostraPendentes,
-                    'dados' => []
-                ], 200);
-            }
-
-        } elseif($separar && $telaId > 0){
-            // Botão ligado + Cozinha/Bar: não mostra delivery
-
-        } else {
-            // Botão desligado: comportamento original
-            foreach($itensDelivery as $i){
-                $pedido = $i->pedido;
-                if(!$pedido) continue;
-
-                $estado = trim((string)($pedido->estado ?? ''));
-                if($estado !== 'ap') continue;
-
-                $prodBase = null;
-                if($i->produto && isset($i->produto->produto)){
-                    $prodBase = $i->produto->produto;
-                }
-                if(!$prodBase) continue;
-
-                $i->comanda = null;
-                $adicionais = "";
-                foreach($i->itensAdicionais as $key => $a){
-                    $adicionais .= ($a->adicional->nome ?? '') . ($key < count($i->itensAdicionais)-1 ? " | " : "");
-                }
-                $saboresPizza = "";
-                foreach($i->sabores as $key => $s){
-                    $saboresPizza .= ($s->produto->produto->nome ?? '') . ($key < count($i->sabores)-1 ? " | " : "");
-                }
-
-                $i->tamanhoPizza = ($i->tamanho != null) ? $i->tamanho->nome() : false;
-                $i->adicionais = $adicionais;
-                $i->saboresPizza = $saboresPizza;
-                $i->data = \Carbon\Carbon::parse($i->created_at)->format('d/m H:i');
-                $i->agrupado = 0;
-                $i->mesa = "";
-
-                $dif = (int)((time() - strtotime($i->created_at))/60);
-                $i->cor = "white";
-                if($tipoTela && $dif > $tipoTela->alerta_amarelo) $i->cor = 'yellow';
-                if($tipoTela && $dif > $tipoTela->alerta_vermelho) $i->cor = 'red';
-
-                if($telaId == 0 || $prodBase->tela_id == $telaId){
-                    $arr[] = $i;
-                }
-            }
+        // Pedido do frente (delivery aprovado): entra na tela do produto.
+        // Sem tela no produto, entra na tela aberta para nao sumir.
+        foreach($this->cardsDeliveryPendentes($itensDelivery, $telaId, ($separar && $modoDeliveryOnly)) as $card){
+            $arr[] = $card;
         }
 
         usort($arr, function($a, $b){
@@ -340,16 +323,49 @@ class CozinhaController extends Controller
             $idx++;
         }
 
+        if(!$modoDeliveryOnly){
+            try {
+                $avisos = \App\Http\Controllers\Api\GarcomApiController::listarCancelamentosTela($telaId);
+                foreach(array_reverse($avisos) as $av){
+                    array_unshift($arr, $av);
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        try {
+            $norm = [];
+            foreach($arr as $item){
+                if(is_array($item)){
+                    if(empty($item['tipo'])){
+                        if(!empty($item['lote_token'])) $item['tipo'] = 'comanda';
+                        elseif(!isset($item['comanda']) || $item['comanda'] === null || $item['comanda'] === '') $item['tipo'] = 'delivery';
+                    }
+                    if(($item['tipo'] ?? '') === 'delivery' && !array_key_exists('lote_token', $item)) $item['lote_token'] = '';
+                    $norm[] = $item;
+                } else {
+                    $norm[] = $item;
+                }
+            }
+            $arr = \App\Http\Controllers\Api\GarcomApiController::aplicarEstadoProducao($norm);
+        } catch (\Throwable $e) {}
+
         return response()->json(array_values($arr), 200);
     }
 
     public function concluido(Request $request){
+        $idRaw = (string)$request->id;
+        if(strpos($idRaw, 'cancel_') === 0){
+            \App\Http\Controllers\Api\GarcomApiController::vistoCancelamento($idRaw);
+            return response()->json(true, 200);
+        }
         if($request->ehDelivery == 1){
             $item = ItemPedidoDelivery::find($request->id);
+            if(!$item) return response()->json(false, 404);
             $item->status = true;
             return response()->json($item->save(), 200);
         }
         $item = ItemPedido::find($request->id);
+        if(!$item) return response()->json(false, 404);
         $item->status = true;
         return response()->json($item->save(), 200);
     }
@@ -421,6 +437,20 @@ class CozinhaController extends Controller
             $item->save();
         }
         return response()->json(true, 200);
+    }
+
+    public function producaoEstado(Request $request){
+        $ids = preg_split('/[,\s]+/', (string)$request->input('item_ids', ''));
+        $ids = array_values(array_filter(array_map('intval', (array)$ids)));
+        $res = \App\Http\Controllers\Api\GarcomApiController::acaoProducao(
+            (string)$request->input('acao', ''),
+            (string)$request->input('tipo', 'comanda'),
+            (string)$request->input('lote_token', ''),
+            (int)$request->input('pedido_id', 0),
+            (string)$request->input('parte_id', ''),
+            $ids
+        );
+        return response()->json($res, !empty($res['ok']) ? 200 : 422);
     }
 
 }

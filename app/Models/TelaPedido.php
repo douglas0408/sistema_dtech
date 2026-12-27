@@ -4,6 +4,6 @@ use Illuminate\Database\Eloquent\Model;
 class TelaPedido extends Model
 {
     protected $fillable = [
-        'nome', 'alerta_amarelo', 'alerta_vermelho', 'prioridade_fila'
+        'nome', 'alerta_amarelo', 'alerta_vermelho', 'prioridade_fila', 'impressora_nome'
     ];
 }

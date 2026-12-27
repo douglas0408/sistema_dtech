@@ -17,6 +17,14 @@ class QzPrintController extends Controller
         try {
             $pedido = PedidoDelivery::where('id', $id)->first();
             if (!$pedido) {
+                try {
+                    $row = \Illuminate\Support\Facades\DB::table('pedido_deliveries')->where('id', $id)->first();
+                    if ($row) {
+                        $pedido = PedidoDelivery::find($row->id);
+                    }
+                } catch (\Throwable $e) {}
+            }
+            if (!$pedido) {
                 return response("PEDIDO NAO ENCONTRADO\n", 404)
                     ->header('Content-Type', 'text/plain; charset=utf-8');
             }

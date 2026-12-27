@@ -152,10 +152,7 @@
 										<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Valor</span></th>
 										<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Subtotal</span></th>
 
-										<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Observação</span></th>
-
-
-										<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Ações</span></th>
+										<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 160px;">Ações</span></th>
 									</tr>
 								</thead>
 								<tbody id="body" class="datatable-body">
@@ -175,20 +172,17 @@
 										</td>
 
 										<td class="datatable-cell">
-											<span class="codigo" style="width: 100px;">
-											<button @if($i->observacao == "") disabled @endif class="btn btn-info" onclick="swal('', '{{$i->observacao}}', 'info')">
-												<i class="la la-comment"></i>
-											</button>	
-											</span>
-										</td>
-
-										<td class="datatable-cell">
-											<span class="codigo" style="width: 100px;">
-												@if($orcamento->estado == 'NOVO') 
-
-												<a href="/orcamentoVenda/deleteItem/{{$i->id}}" class="btn btn-danger">
+											<span class="codigo" style="width: 120px;">
+												@if($orcamento->estado == 'NOVO')
+												<a href="/orcamentoVenda/deleteItem/{{$i->id}}" class="btn btn-danger" title="Excluir">
 													<i class="la la-trash"></i>
 												</a>
+												@endif
+												<button type="button" class="btn btn-info" title="Observação" data-id="{{$i->id}}" data-obs="{{$i->observacao}}" onclick="abrirObsItem(this)">
+													<i class="la la-comment"></i>
+												</button>
+												@if($i->observacao != "")
+												<small style="display:block;color:#8950FC">{{$i->observacao}}</small>
 												@endif
 											</span>
 										</td>
@@ -475,5 +469,31 @@
 	</div>
 </div>
 
+<div class="modal fade" id="modal-obs-item" tabindex="-1" role="dialog" aria-hidden="true">
+	<div class="modal-dialog" role="document">
+		<form method="post" action="/orcamentoVenda/obsItem" class="modal-content">
+			@csrf
+			<input type="hidden" name="item_id" id="obs_item_id">
+			<div class="modal-header">
+				<h5 class="modal-title">Observação do item</h5>
+				<button type="button" class="close" data-dismiss="modal" aria-label="Close">x</button>
+			</div>
+			<div class="modal-body">
+				<textarea name="observacao" id="obs_item_texto" class="form-control" rows="3" maxlength="50" placeholder="Observação do item"></textarea>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-light-danger" data-dismiss="modal">Fechar</button>
+				<button type="submit" class="btn btn-success">Salvar observação</button>
+			</div>
+		</form>
+	</div>
+</div>
+<script>
+function abrirObsItem(btn){
+	document.getElementById('obs_item_id').value = btn.getAttribute('data-id');
+	document.getElementById('obs_item_texto').value = btn.getAttribute('data-obs') || '';
+	$('#modal-obs-item').modal('show');
+}
+</script>
 
 @endsection	

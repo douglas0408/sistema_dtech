@@ -1,103 +1,94 @@
 @extends('delivery_pedido.default')
 @section('content')
+<section class="portfolio py-3">
+<div class="container" style="max-width:720px;">
+<input type="hidden" id="produto_id" value="{{$produto->id}}">
+<input type="hidden" id="_token" value="{{ csrf_token() }}">
+<input type="hidden" id="valor_base" value="{{$produto->valor}}">
+<input type="hidden" id="maximo_adicionais" value="{{$config->maximo_adicionais ?? 10}}">
 
-<div class="row" id="anime" style="display: none;">
-	<div class="col s8 offset-s2">
-		<lottie-player 
-		src="/anime/success.json" background="transparent"  speed="0.8"  style="width: 100%; height: auto;"    autoplay >
-	</lottie-player>
+<div class="text-center mb-3">
+<h3 style="margin-bottom:4px;">{{$produto->produto->nome}}</h3>
+<strong id="valor_total" style="font-size:22px;color:#1a73e8;">R$ {{ number_format($produto->valor, 2, ',', '.') }}</strong>
+@if($produto->descricao)
+<p style="margin:8px 0 0;color:#667;">{{$produto->descricao}}</p>
+@endif
 </div>
+
+<h5 style="margin:18px 0 10px;">Adicionais</h5>
+@if(count($adicionais) > 0)
+<div id="lista-adicionais">
+@foreach($adicionais as $a)
+<button type="button" class="btn-adicional" data-id="{{$a->complemento->id}}" data-nome="{{$a->complemento->nome}}" data-valor="{{$a->complemento->valor}}" onclick="toggleAdicional(this)" style="width:100%;text-align:left;margin:0 0 8px;padding:12px 14px;border:1px solid #d9dee7;border-radius:12px;background:#fff;">
+<strong>{{$a->complemento->nome}}</strong>
+<span style="float:right;color:#1a73e8;">R$ {{ number_format($a->complemento->valor, 2, ',', '.') }}</span>
+</button>
+@endforeach
+</div>
+@else
+<p style="color:#667;">Este item não tem adicionais. Você ainda pode escrever uma observação.</p>
+@endif
+
+<div style="margin-top:16px;">
+<label>Quantidade</label>
+<input type="number" id="quantidade" class="form-control" value="1" min="1" onchange="somaTotal()" onkeyup="somaTotal()">
+</div>
+<div style="margin-top:12px;">
+<label>Observação</label>
+<input type="text" id="observacao" class="form-control" placeholder="Ex: sem cebola, ponto da carne">
 </div>
 
-<div class="row" id="content" style="display: block;">
-
-	<div class="clearfix"></div>
-
-
-	<section class="portfolio py-5">
-		<div class="container py-xl-5 py-lg-3">
-			<input type="hidden" id="maximo_adicionais" value="{{$config->maximo_adicionais}}" name="">
-
-			<div class="title-section text-center mb-md-5 mb-4">
-				<h3 class="w3ls-title mb-3"><span>Adicionais para o produto 
-					<strong style="color: black">{{$produto->produto->nome}}</strong> R$ <strong id="valor_produto">{{$produto->valor}}</strong></span></h3>
-					@if($produto->descricao)
-					<h4 class="w3ls-title mb-3"><span>Descrição: 
-						<strong style="color: black">{{$produto->descricao}}</strong></span></h4>
-
-						@endif
-
-						@if($produto->ingredientes)
-						<h4 class="w3ls-title mb-3"><span>Ingredientes: 
-							<strong style="color: black">{{$produto->ingredientes}}</strong></span></h4>
-
-							@endif
-						</div>
-
-						<input type="hidden" id="produto_id" value="{{$produto->id}}">
-						@if(count($adicionais) > 0)
-						<div class="row mt-4">
-
-							@foreach($adicionais as $a)
-							<div class="col-md-4" onclick="selet_add({{$a->complemento}}, '{{$a->complemento->nome}}')">
-								<div class="gallery-demo" id="adicional_{{$a->complemento->id}}">
-									<a href="#">
-
-										<h4 class="p-mask">{{$a->complemento->nome}} - 
-											<span>R$ {{$a->complemento->valor}}</span></h4>
-										</a>
-									</div>
-								</div>
-								@endforeach
-
-
-							</div>
-							@else
-							<div class="title-section text-center mb-md-5 mb-4">
-								<h4 class="w3ls-title mb-3 "><span>Esta categoria de produto não possui adicionais</span></h4>
-							</div>
-							@endif
-
-						</div><br>
-
-
-
-
-						<div class="container">
-
-							<div class="col-sm-12 col-md-4 col-lg-4">
-								<div class="input-group mb-3">
-									<div class="input-group-prepend">
-										<span class="input-group-text" id="basic-addon1">Quantidade</span>
-									</div>
-									<input type="number" class="form-control" value="1" id="quantidade" aria-describedby="basic-addon1">
-								</div>
-							</div>
-							<div class="col-sm-12 col-md-8 col-lg-8">
-								<div class="input-group mb-3">
-									<div class="input-group-prepend">
-										<span class="input-group-text">Observação</span>
-									</div>
-									<input type="text" class="form-control" id="observacao" aria-label="Observação" aria-describedby="basic-addon1">
-								</div>
-							</div>
-
-						</div>
-
-
-
-						<input type="hidden" id="_token" value="{{ csrf_token() }}">
-						<input type="hidden" id="whats_delivery" value="{{ getenv('WHATSAPP_DELIVERY') }}">
-						<input type="hidden" id="total_init" value="{{ $produto->valor }}">
-
-						<button onclick="adicionar()" type="button" class="btn btn-warning btn-lg btn-block">
-							<span class="fa fa-cart-plus mr-2"></span> ADICIONAR R$ <strong id="valor_total">{{$produto->valor}}</strong>
-						</button>
-
-
-					</section>
-
-				</div>
-
-
-				@endsection	
+<button type="button" onclick="adicionarQr()" class="btn btn-primary btn-lg btn-block" style="margin-top:18px;border-radius:12px;">Adicionar ao pedido</button>
+<a href="javascript:history.back()" class="btn btn-light btn-block" style="margin-top:8px;">Voltar</a>
+</div>
+</section>
+<script>
+var adicionaisQr = [];
+function money(v){ return 'R$ ' + Number(v).toFixed(2).replace('.', ','); }
+function toggleAdicional(btn){
+  var id = btn.getAttribute('data-id');
+  var max = parseInt(document.getElementById('maximo_adicionais').value || '10', 10);
+  var idx = adicionaisQr.findIndex(function(a){ return String(a.id) === String(id); });
+  if(idx >= 0){
+    adicionaisQr.splice(idx, 1);
+    btn.style.background = '#fff';
+    btn.style.borderColor = '#d9dee7';
+  } else {
+    if(adicionaisQr.length >= max){
+      alert('Máximo de ' + max + ' adicionais.');
+      return;
+    }
+    adicionaisQr.push({ id: id, nome: btn.getAttribute('data-nome'), valor: btn.getAttribute('data-valor') });
+    btn.style.background = '#e8f1ff';
+    btn.style.borderColor = '#1a73e8';
+  }
+  somaTotal();
+}
+function somaTotal(){
+  var base = parseFloat(document.getElementById('valor_base').value || '0');
+  var qtd = parseInt(document.getElementById('quantidade').value || '1', 10);
+  if(!qtd || qtd < 1) qtd = 1;
+  adicionaisQr.forEach(function(a){ base += parseFloat(a.valor || 0); });
+  document.getElementById('valor_total').textContent = money(base * qtd);
+}
+function adicionarQr(){
+  var qtd = parseInt(document.getElementById('quantidade').value || '1', 10);
+  if(!qtd || qtd < 1){ alert('Informe a quantidade.'); return; }
+  var body = new URLSearchParams();
+  body.append('_token', document.getElementById('_token').value);
+  body.append('produto_id', document.getElementById('produto_id').value);
+  body.append('quantidade', qtd);
+  body.append('observacao', document.getElementById('observacao').value || '');
+  body.append('valor', document.getElementById('valor_base').value);
+  adicionaisQr.forEach(function(a, i){
+    body.append('adicionais['+i+'][id]', a.id);
+    body.append('adicionais['+i+'][nome]', a.nome);
+    body.append('adicionais['+i+'][valor]', a.valor);
+  });
+  fetch('/pedido/addProd', { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'}, body: body.toString() })
+    .then(function(r){ if(!r.ok) throw r; return r.json(); })
+    .then(function(){ window.location.href = '/pedido/ver'; })
+    .catch(function(){ alert('Não foi possível adicionar o item. Escaneie o QR Code da mesa novamente.'); });
+}
+</script>
+@endsection

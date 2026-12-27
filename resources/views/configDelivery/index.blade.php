@@ -371,6 +371,18 @@
 							<small>Pedidos de delivery em tela separada na cozinha</small>
 						</div>
 					</div>
+					<div class="cfgd-switch-row">
+						<span class="switch switch-outline switch-success">
+							<label>
+								<input @if(isset($config->informar_motoboy_frente) && $config->informar_motoboy_frente) checked @endisset value="1" name="informar_motoboy_frente" type="checkbox">
+								<span></span>
+							</label>
+						</span>
+						<div class="sw-text">
+							<strong>Informar Motoboy no frente de Pedido</strong>
+							<small>No frente, escolhe o motoboy antes de salvar. A via sai com o nome e o pedido vai direto para Finalizado.</small>
+						</div>
+					</div>
 
 					<label style="font-weight:800;font-size:12px;text-transform:uppercase;color:#7E8299;margin:8px 0 10px;">Modo de controle dos pedidos</label>
 					<div class="row">

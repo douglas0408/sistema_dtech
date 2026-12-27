@@ -2,8 +2,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Models\DeliveryConfig;
 use App\Models\TelaPedido;
+use App\Models\ConfigCaixa;
 
 class ConfigPedidoController extends Controller
 {
@@ -20,10 +22,38 @@ class ConfigPedidoController extends Controller
 	public function index(){
 		$config = DeliveryConfig::first();
 		$telas = TelaPedido::orderBy('nome')->get();
+		$pdv = null;
+		try { $pdv = ConfigCaixa::orderBy('id', 'desc')->first(); } catch (\Throwable $e) {}
 		return view('configPedido/index')
 			->with('config', $config)
 			->with('telas', $telas)
+			->with('pdv', $pdv)
 			->with('title', 'Configurações de Pedido');
+	}
+
+	public function impressoraDelivery(){
+		$nome = '';
+		$origem = 'pdv';
+		try {
+			$cfg = DeliveryConfig::first();
+			if ($cfg && Schema::hasColumn($cfg->getTable(), 'impressora_delivery')) {
+				$n = trim((string)($cfg->impressora_delivery ?? ''));
+				if ($n !== '' && strtoupper($n) !== '__PDV__') {
+					$nome = $n;
+					$origem = 'delivery';
+				}
+			}
+		} catch (\Throwable $e) {}
+		if ($nome === '') {
+			try {
+				$pdv = ConfigCaixa::orderBy('id', 'desc')->first();
+				if ($pdv && !empty($pdv->impressora_nome)) {
+					$nome = trim((string)$pdv->impressora_nome);
+					$origem = 'pdv';
+				}
+			} catch (\Throwable $e) {}
+		}
+		return response()->json(['ok' => true, 'impressora' => $nome, 'origem' => $origem]);
 	}
 
 	public function save(Request $request){
@@ -37,6 +67,11 @@ class ConfigPedidoController extends Controller
 			if($l > 5) $l = 5;
 			$config->prioridade_fila_delivery = $p;
 			$config->largura_card_producao = $l;
+			if (Schema::hasColumn($config->getTable(), 'impressora_delivery')) {
+				$imp = trim((string)$request->input('impressora_delivery', ''));
+				if ($imp === '__PDV__') $imp = '';
+				$config->impressora_delivery = ($imp === '') ? null : mb_substr($imp, 0, 120);
+			}
 			$config->save();
 		}
 
@@ -51,6 +86,18 @@ class ConfigPedidoController extends Controller
 					$tela->prioridade_fila = $v;
 					$tela->save();
 				}
+			}
+		}
+
+		$imps = $request->impressora_tela ?? [];
+		if(is_array($imps) && Schema::hasColumn('tela_pedidos', 'impressora_nome')){
+			foreach($imps as $telaId => $nome){
+				$tela = TelaPedido::find((int)$telaId);
+				if(!$tela) continue;
+				$nome = trim((string)$nome);
+				if($nome === '__PDV__') $nome = '';
+				$tela->impressora_nome = ($nome === '') ? null : mb_substr($nome, 0, 120);
+				$tela->save();
 			}
 		}
 

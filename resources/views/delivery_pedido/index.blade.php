@@ -63,7 +63,7 @@
 
 							@endif
 
-							<a href="/cardapio/acompanhamento/{{$d->id}}" class="button-w3ls active mt-5">Adicionar ao Carrinho
+							<a href="/pedido/adicionais/{{$d->id}}" class="button-w3ls active mt-5">Adicionar ao Carrinho
 								<span class="fa fa-caret-right ml-1" aria-hidden="true"></span>
 							</a>
 

@@ -26,6 +26,8 @@
 #addProd { margin-top: 22px !important; }
 
 #bloco-frete-detalhe { margin-top: 6px; }
+#bloco-frete-tudo { display: none !important; }
+#bloco-frete-tudo.aberto { display: block !important; }
 .venda-page .v-btns { display:none; }
 .pag-grid .form-group { margin-bottom: 8px; }
 
@@ -111,6 +113,17 @@
 										</div>
 									</div>
 									@endif
+									<div class="form-group col-lg-4 col-md-4 col-sm-6">
+										<label class="col-form-label">Vendedor</label>
+										<select class="custom-select form-control" id="funcionario_id" name="funcionario_id">
+											<option value="0">Selecione o vendedor</option>
+											@if(isset($funcionarios))
+											@foreach($funcionarios as $f)
+											<option value="{{$f->id}}">{{$f->nome}}@if($f->percentual_comissao > 0) ({{number_format($f->percentual_comissao, 2, ',', '.')}}%)@endif</option>
+											@endforeach
+											@endif
+										</select>
+									</div>
 								</div>
 
 								<div class="row">
@@ -313,6 +326,14 @@
 												<!-- Inicio do card -->
 
 												<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
+													<div class="row" style="margin-bottom:10px;">
+														<div class="col-xl-12">
+															<button type="button" class="btn btn-light-primary" id="btn-abrir-frete">
+																<i class="la la-truck"></i> Frete
+															</button>
+														</div>
+													</div>
+													<div id="bloco-frete-tudo" style="display:none;">
 													<div class="row">
 														<div class="col-xl-12">
 															<h3>Transportadora</h3>
@@ -459,6 +480,7 @@
 																</a>
 															</div>
 														</div>
+													</div>
 													</div>
 
 															</div>
@@ -1061,7 +1083,23 @@ $(function(){
 			$('#valor_parcela').val(unit.toFixed(2).replace('.', ','));
 		}
 	}
+	var fretePadrao = String($('#frete').val() || '9');
+	$('#frete').val('9');
+	$('#bloco-frete-tudo').removeClass('aberto').hide();
 	toggleFrete();
+	$(document).on('click', '#btn-abrir-frete', function(){
+		var aberto = $('#bloco-frete-tudo').hasClass('aberto');
+		if(aberto){
+			$('#frete').val('9');
+			$('#bloco-frete-tudo').removeClass('aberto');
+			$(this).removeClass('btn-primary').addClass('btn-light-primary').html('<i class="la la-truck"></i> Frete');
+		}else{
+			$('#frete').val(fretePadrao === '9' ? '0' : fretePadrao);
+			$('#bloco-frete-tudo').addClass('aberto');
+			$(this).removeClass('btn-light-primary').addClass('btn-primary').html('<i class="la la-truck"></i> Ocultar frete');
+		}
+		toggleFrete();
+	});
 	$(document).on('change', '#frete', toggleFrete);
 	$(document).on('input change', '#qtdParcelas', recalcParcela);
 	$(document).on('change', '#formaPagamento', function(){
@@ -1127,11 +1165,20 @@ $(function(){
 			formaPagamento: forma,
 			tipoPagamento: tipo,
 			naturezaOp: nat,
-			frete: $('#frete').val() || '9',
+			frete: ($('#bloco-frete-tudo').is(':visible') ? ($('#frete').val() || '9') : '9'),
 			placaVeiculo: $('#placa').val() || '',
 			ufPlaca: $('#uf_placa').val() || '',
 			valorFrete: $('#valor_frete').val() || '0',
-			itens: (typeof ITENS !== 'undefined' ? ITENS : []),
+			itens: (typeof ITENS !== 'undefined' ? ITENS : []).map(function(i){
+				return {
+					id: i.id,
+					codigo: i.codigo,
+					nome: i.nome,
+					quantidade: i.quantidade,
+					valor: i.valor,
+					obs: i.obs || ''
+				};
+			}),
 			fatura: (typeof FATURA !== 'undefined' ? FATURA : []),
 			volume: {
 				especie: $('#especie').val() || '',
@@ -1143,6 +1190,7 @@ $(function(){
 			receberContas: (typeof receberContas !== 'undefined' ? receberContas : []),
 			total: (typeof TOTAL !== 'undefined' ? TOTAL : 0),
 			observacao: $('#obs').val() || '',
+			funcionario_id: parseInt($('#funcionario_id').val() || '0', 10),
 			desconto: $('#desconto').val() || 0,
 			bandeira_cartao: $('#bandeira_cartao').val() || '99',
 			cAut_cartao: $('#cAut_cartao').val() || '',

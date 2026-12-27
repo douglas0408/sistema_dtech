@@ -166,8 +166,22 @@ class FechamentoConferenciaController extends Controller
 			if(!$parts){
 				$parts[] = [$this->normCode($v->tipo_pagamento ?? '99'), (float)($v->valor_total ?? 0)];
 			}
+			$troco = (float) str_replace(',', '.', (string)($v->troco ?? 0));
+			if($troco < 0) $troco = 0;
+			$venda = (float) str_replace(',', '.', (string)($v->valor_total ?? 0));
+			$aplicouTroco = false;
 			foreach($parts as [$code, $vl]){
 				if($code === '') $code = '99';
+				if($code === '01' && !$aplicouTroco){
+					if($troco <= 0.009 && $venda > 0 && $vl > $venda + 0.009){
+						$troco = $vl - $venda;
+					}
+					if($troco > 0.009 && $vl > $troco){
+						$vl -= $troco;
+					}
+					if($vl < 0) $vl = 0;
+					$aplicouTroco = true;
+				}
 				if(!isset($map[$code])){
 					$map[$code] = ['nome' => $labels[$code] ?? $code, 'codigo' => $code, 'sistema' => 0.0];
 				}

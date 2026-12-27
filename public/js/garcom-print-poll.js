@@ -145,8 +145,8 @@
         if (!jobs.length) return null;
         var job = jobs[0];
         if (!job.escpos_base64) return null;
-        var printer = j.impressora || getPrinterName() || '';
-        log('imprimindo pedido', job.pedido_id, printer || '(padrao)');
+        var printer = job.impressora || j.impressora || getPrinterName() || '';
+        log('imprimindo pedido', job.pedido_id, job.ambiente || '', printer || '(padrao)');
         toast('Imprimindo pedido de comanda…');
         return printJob(job, printer).then(function () {
           log('OK', job.pedido_id);

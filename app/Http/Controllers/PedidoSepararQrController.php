@@ -15,40 +15,16 @@ class PedidoSepararQrController extends Controller
 		if (stripos($cmd, 'AA-') === 0 || stripos($cmd, 'QR-') === 0) return true;
 		$obs = (string)($p->observacao ?? '');
 		if (stripos($obs, '[QR]') !== false || stripos($obs, 'Autoatendimento') !== false) return true;
-		$ref = trim((string)($p->referencia_cliente ?? ''));
-		if ($ref !== '') return true;
-		try {
-			if (!empty($p->mesa_ativa)) return true;
-		} catch (\Throwable $e) {}
+		$origem = strtolower(trim((string)($p->origem ?? '')));
+		if (in_array($origem, ['qrcode', 'auto', 'aa', 'autoatendimento'], true)) return true;
 		return false;
 	}
 
 	public function emAbertoComandas()
 	{
 		try {
-			$comandas = Pedido::where('desativado', 0)
-				->where('status', 0)
-				->where('comanda', '!=', '')
-				->whereNotNull('comanda')
-				->orderBy('comanda')
-				->get();
-			$lista = [];
-			foreach ($comandas as $p) {
-				if ($this->ehQr($p)) continue;
-				$soma = 0; $itensCount = 0; $mesaNome = null;
-				try { $soma = method_exists($p, 'somaItems') ? $p->somaItems() : 0; } catch (\Throwable $e) {}
-				try { $itensCount = $p->itens ? count($p->itens) : 0; } catch (\Throwable $e) {}
-				try { if ($p->mesa_id && $p->mesa) $mesaNome = $p->mesa->nome; } catch (\Throwable $e) {}
-				$lista[] = [
-					'id' => $p->id,
-					'comanda' => $p->comanda,
-					'mesa_id' => $p->mesa_id,
-					'mesa_nome' => $mesaNome,
-					'soma' => $soma,
-					'itens_count' => $itensCount,
-				];
-			}
-			return response()->json($lista, 200);
+			$ctl = app(\App\Http\Controllers\PedidoController::class);
+			return response()->json($ctl->montarListaComandasPdv(), 200);
 		} catch (\Throwable $e) {
 			return response()->json(['erro' => $e->getMessage()], 500);
 		}

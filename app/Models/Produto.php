@@ -47,6 +47,53 @@ class Produto extends Model
 		return $estoque ? $estoque->quantidade : 0;
 	}
 
+
+	public function urlFotoPdv(){
+		$tentativas = [];
+
+		// 1) Galeria delivery
+		try{
+			$d = $this->relationLoaded('delivery') ? $this->delivery : $this->delivery()->with('galeria')->first();
+			if($d && $d->galeria){
+				foreach($d->galeria as $g){
+					$path = trim((string)($g->path ?? ''));
+					if($path === '') continue;
+					if(preg_match('#^https?://#i', $path) || (isset($path[0]) && $path[0] === '/')){
+						$tentativas[] = $path;
+					} else {
+						$tentativas[] = '/imagens_produtos/'.$path;
+					}
+				}
+			}
+		}catch(\Throwable $e){}
+
+		// 2) Foto do cadastro principal
+		if(!empty($this->imagem)){
+			$img = trim((string)$this->imagem);
+			if(preg_match('#^https?://#i', $img) || (isset($img[0]) && $img[0] === '/')){
+				$tentativas[] = $img;
+			} else {
+				$tentativas[] = '/imgs_produtos/'.$img;
+				$tentativas[] = '/imagens_produtos/'.$img;
+			}
+		}
+
+		foreach($tentativas as $url){
+			if(preg_match('#^https?://#i', $url)) return $url;
+			$rel = ltrim(parse_url($url, PHP_URL_PATH) ?: $url, '/');
+			if(is_file(public_path($rel))) return (isset($url[0]) && $url[0] === '/') ? $url : '/'.$rel;
+		}
+		if($tentativas) return $tentativas[0];
+		return '/imgs/no_image.png';
+	}
+
+	public function getFotoUrlAttribute(){
+		if(array_key_exists('foto_url', $this->attributes) && $this->attributes['foto_url']){
+			return $this->attributes['foto_url'];
+		}
+		return $this->urlFotoPdv();
+	}
+
 	public function delivery(){
 		return $this->hasOne('App\Models\ProdutoDelivery', 'produto_id', 'id');
 	}

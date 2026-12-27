@@ -7,7 +7,8 @@
 	$qRecus = count($pedidosRecusado ?? []);
 	$qRepro = count($pedidosReprovaco ?? []);
 	$qFinal = count($pedidosFinalizado ?? []);
-	$qTotal = $qNovos + $qAprov + $qRecus + $qRepro + $qFinal;
+	$qFatur = count($pedidosFaturado ?? []);
+	$qTotal = $qNovos + $qAprov + $qRecus + $qRepro + $qFinal + $qFatur;
 @endphp
 
 <style>
@@ -25,7 +26,7 @@
 	background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:14px 16px;margin-bottom:16px;
 	box-shadow:0 2px 10px rgba(0,0,0,.03);
 }
-.dl-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px;}
+.dl-stats{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:16px;}
 @media(max-width:1200px){.dl-stats{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:768px){.dl-stats{grid-template-columns:repeat(2,1fr);}}
 .dl-stat{
@@ -43,6 +44,7 @@
 .dl-stat.recusados .count{background:#FFF4DE;color:#FFA800;}
 .dl-stat.reprovados .count{background:#FFE2E5;color:#F64E60;}
 .dl-stat.finalizados .count{background:#EEE5FF;color:#8950FC;}
+.dl-stat.faturados .count{background:#E8FFF3;color:#0BB783;}
 .dl-stat.carrinho .count{background:#E4E6EF;color:#3F4254;}
 .dl-stat.active{border-color:#3699FF;box-shadow:0 0 0 3px rgba(54,153,255,.15);}
 
@@ -153,6 +155,11 @@
 					<div class="value">R$ {{ number_format($somaFinalizados ?? 0, 2, ',', '.') }}</div>
 					<span class="count">{{ $qFinal }} pedidos</span>
 				</div>
+				<div class="dl-stat faturados" data-tab="faturados" onclick="dlShowTab('faturados')">
+					<div class="label">Faturados</div>
+					<div class="value">R$ {{ number_format($somaFaturados ?? 0, 2, ',', '.') }}</div>
+					<span class="count">{{ $qFatur }} pedidos</span>
+				</div>
 				<div class="dl-stat carrinho" data-tab="carrinho" onclick="dlShowTab('carrinho')">
 					<div class="label">Carrinho</div>
 					<div class="value">R$ {{ number_format($carrinho ?? 0, 2, ',', '.') }}</div>
@@ -262,6 +269,27 @@
 				</div>
 				@else
 				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido finalizado neste período.</div>
+				@endif
+			</div>
+
+			{{-- FATURADOS --}}
+			<div class="dl-panel" id="panel-faturados">
+				@if($qFatur > 0)
+				<div class="dl-grid">
+					@foreach($pedidosFaturado as $p)
+					<a href="/pedidosDelivery/verPedido/{{ $p->id }}" class="dl-card">
+						<div class="top">
+							<span class="id">Número do Pedido: {{ $p->id }}</span>
+							<span class="hora">{{ \Carbon\Carbon::parse($p->data_registro)->format('H:i') }}</span>
+						</div>
+						<div class="cliente"><i class="la la-user"></i> {{ $p->cliente->nome ?? 'Cliente' }}</div>
+						<div class="valor">R$ {{ number_format($p->somaItens(), 2, ',', '.') }}</div>
+						<div class="meta">{{ \Carbon\Carbon::parse($p->data_registro)->format('d/m/Y H:i:s') }}</div>
+					</a>
+					@endforeach
+				</div>
+				@else
+				<div class="dl-empty"><i class="la la-inbox"></i>Nenhum pedido faturado neste período.</div>
 				@endif
 			</div>
 

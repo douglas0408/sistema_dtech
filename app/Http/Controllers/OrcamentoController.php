@@ -126,7 +126,8 @@ class OrcamentoController extends Controller
 				'orcamento_id' => $result->id,
 				'produto_id' => (int) $i['codigo'],
 				'quantidade' => (float) str_replace(",", ".", $i['quantidade']),
-				'valor' => (float) str_replace(",", ".", $i['valor'])
+				'valor' => (float) str_replace(",", ".", $i['valor']),
+				'observacao' => mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)($i['obs'] ?? ($i['observacao'] ?? ''))))), 0, 50)
 			]);
 		}
 
@@ -200,32 +201,9 @@ class OrcamentoController extends Controller
 		$orcamento = Orcamento::find($id);
 		$config = ConfigNota::first();
 
-		$p = view('orcamentos/print')
+		return view('orcamentos/print')
 		->with('orcamento', $orcamento)
 		->with('config', $config);
-
-
-		$options = new Options();
-		$options->set('isRemoteEnabled', true);
-		$domPdf = new Dompdf($options);
-		
-		$contxt = stream_context_create([ 
-			'ssl' => [ 
-				'verify_peer' => FALSE, 
-				'verify_peer_name' => FALSE,
-				'allow_self_signed'=> TRUE
-			] 
-		]);
-
-		return $p;
-
-		$domPdf->setHttpContext($contxt);
-		$domPdf->loadHtml($p);
-
-		$domPdf->setPaper("A4");
-		$domPdf->render();
-		$domPdf->stream("orcamento.pdf");
-
 	}
 
 	public function imprimirCompleto($id){
@@ -648,6 +626,56 @@ class OrcamentoController extends Controller
 		session()->flash("mensagem_erro", "Orçamento reprovado!");
 
 		return redirect('/orcamentoVenda/detalhar/' . $orcamento->id);
+	}
+
+	public function obsItem(Request $request){
+		$item = ItemOrcamento::find($request->item_id);
+		if(!$item){
+			session()->flash("mensagem_erro", "Item não encontrado!");
+			return redirect()->back();
+		}
+		$item->observacao = mb_substr($this->sanitizeString($request->observacao ?? ''), 0, 50);
+		$item->save();
+		session()->flash("mensagem_sucesso", "Observação salva!");
+		return redirect('/orcamentoVenda/detalhar/' . $item->orcamento_id);
+	}
+
+	public function clone($id){
+		$origem = Orcamento::find($id);
+		$novo = Orcamento::create([
+			'cliente_id' => $origem->cliente_id,
+			'transportadora_id' => $origem->transportadora_id,
+			'forma_pagamento' => $origem->forma_pagamento,
+			'tipo_pagamento' => $origem->tipo_pagamento,
+			'usuario_id' => get_id_user(),
+			'valor_total' => $origem->valor_total,
+			'desconto' => $origem->desconto,
+			'frete_id' => $origem->frete_id,
+			'natureza_id' => $origem->natureza_id,
+			'observacao' => $origem->observacao,
+			'estado' => 'NOVO',
+			'email_enviado' => 0,
+			'validade' => $origem->validade,
+			'venda_id' => 0
+		]);
+		foreach($origem->itens as $i){
+			ItemOrcamento::create([
+				'orcamento_id' => $novo->id,
+				'produto_id' => $i->produto_id,
+				'quantidade' => $i->quantidade,
+				'valor' => $i->valor,
+				'observacao' => $i->observacao ?? ''
+			]);
+		}
+		foreach($origem->duplicatas as $f){
+			FaturaOrcamento::create([
+				'orcamento_id' => $novo->id,
+				'vencimento' => $f->vencimento,
+				'valor' => $f->valor
+			]);
+		}
+		session()->flash("mensagem_sucesso", "Orçamento clonado!");
+		return redirect('/orcamentoVenda/detalhar/' . $novo->id);
 	}
 
 	public function delete($id){

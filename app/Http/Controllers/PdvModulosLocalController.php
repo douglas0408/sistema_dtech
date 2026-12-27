@@ -268,10 +268,7 @@ class PdvModulosLocalController extends Controller
 		try {
 			$comandas = 0; $qr = 0; $auto = 0;
 			try {
-				$comandas = $this->abertos(Pedido::query())
-					->whereNotNull('comanda')->where('comanda', '!=', '')
-					->where('comanda', 'not like', 'AA-%')
-					->count();
+				$comandas = count(app(\App\Http\Controllers\PedidoController::class)->montarListaComandasPdv());
 			} catch (\Throwable $e) {}
 			try {
 				$qrJson = json_decode($this->qrcode()->getContent(), true);

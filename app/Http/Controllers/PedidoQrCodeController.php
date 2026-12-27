@@ -88,7 +88,32 @@ class PedidoQrCodeController extends Controller
 					if($mesa_open['pedido_id'] == $pedido->id){
 						return redirect('/pedido');
 					}else{
-						session()->forget('mesa_open');
+						try {
+if(\Schema::hasTable('item_pedidos_qrcode')){
+$rowsQr = \DB::table('item_pedidos_qrcode')->where('pedido_id', $pedido->id)->get();
+foreach($rowsQr as $r){
+$ja = \DB::table('item_pedidos')->where('pedido_id', $r->pedido_id)->where('produto_id', $r->produto_id)->where(function($q){
+$q->where('status', 0)->orWhereNull('status');
+})->first();
+if(!$ja){
+\DB::table('item_pedidos')->insert([
+'pedido_id' => $r->pedido_id,
+'produto_id' => $r->produto_id,
+'quantidade' => $r->quantidade,
+'status' => 0,
+'observacao' => $r->observacao ?? '',
+'valor' => $r->valor ?? 0,
+'impresso' => 0,
+'lote_token' => $token,
+'enviado_cozinha_at' => $agora,
+'created_at' => date('Y-m-d H:i:s'),
+'updated_at' => date('Y-m-d H:i:s'),
+]);
+}
+}
+}
+} catch (\Throwable $e) {}
+session()->forget('mesa_open');
 						return redirect('/pedido/open/'.$id);
 
 					}
@@ -375,7 +400,7 @@ class PedidoQrCodeController extends Controller
 		$valor = $request['valor'];
 		$mesa_open = session('mesa_open');
 		if(isset($mesa_open['pedido_id'])){
-			$pedido = Pedido::find($mesa_open['pedido_id']);
+			$pedido = Pedido::withoutGlobalScopes()->find($mesa_open['pedido_id']);
 			if($pedido != null){
 				$produto = ProdutoDelivery::find($sabores[0]);
 				$res = ItemPedido::create([
@@ -512,16 +537,23 @@ class PedidoQrCodeController extends Controller
 	}
 
 	public function adicionais($id){
-		$produto = ProdutoDelivery::where('id', $id)
-		->first();
-
+		$produto = ProdutoDelivery::with(['adicionais.complemento', 'produto', 'categoria'])->find($id);
+		if(!$produto){
+			return redirect('/pedido');
+		}
+		$adicionais = [];
+		foreach($produto->adicionais as $a){
+			if(!$a->complemento) continue;
+			$tipo = strtolower((string)($a->tipo ?? ''));
+			if(strpos($tipo, 'remov') !== false) continue;
+			$adicionais[] = $a;
+		}
 		return view('delivery_pedido/acompanhamentos')
 		->with('produto', $produto)
 		->with('acompanhamento', true)
-		->with('adicionais', $produto->adicionais)
+		->with('adicionais', $adicionais)
 		->with('config', $this->config)
-		->with('title', 'ACOMPANHAMENTO');
-
+		->with('title', 'ADICIONAIS');
 	}
 
 	public function removeItem($id){
@@ -548,12 +580,37 @@ class PedidoQrCodeController extends Controller
 	public function finalizar(){
 		$mesa_open = session('mesa_open');
 		if(isset($mesa_open['pedido_id'])){
-			$pedido = Pedido::find($mesa_open['pedido_id']);
+			$pedido = Pedido::withoutGlobalScopes()->find($mesa_open['pedido_id']);
+			if(!$pedido){
+				session()->flash("message_erro", "Nenhuma sessao ativa!");
+				return redirect('/pedido');
+			}
 			$pedido->fechar_mesa = true;
+			$pedido->imprimir = true;
 			if($pedido->comanda == ''){
-				$pedido->comanda = rand(111111, 999999);
+				$pedido->comanda = 'QR-'.$pedido->mesa_id;
 			}
 			$pedido->save();
+			$token = 'qr-'.$pedido->id.'-'.date('His');
+			$agora = date('Y-m-d H:i:s');
+			try {
+				\DB::table('item_pedidos')->where('pedido_id', $pedido->id)->where(function($q){
+					$q->where('status', 0)->orWhereNull('status');
+				})->update([
+					'lote_token' => $token,
+					'enviado_cozinha_at' => $agora,
+					'status' => 0,
+				]);
+			} catch (\Throwable $e) {}
+			try {
+				\DB::table('item_pedidos_qrcode')->where('pedido_id', $pedido->id)->where(function($q){
+					$q->where('status', 0)->orWhereNull('status');
+				})->update([
+					'lote_token' => $token,
+					'enviado_cozinha_at' => $agora,
+					'status' => 0,
+				]);
+			} catch (\Throwable $e) {}
 			session()->forget('mesa_open');
 
 			return view('delivery_pedido/pedido_finalizado')

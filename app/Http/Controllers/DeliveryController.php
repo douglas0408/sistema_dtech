@@ -12,6 +12,9 @@ use Mail;
 use App\Models\DeliveryConfig;
 use App\Models\ProdutoPizza;
 use App\Models\TamanhoPizza;
+use App\Models\BordaPizza;
+use App\Models\ItemPizzaPedido;
+use App\Models\ItemPedidoComplementoDelivery;
 use App\Models\TokenWeb;
 use App\Models\CategoriaAdicional;
 use Comtele\Services\TextMessageService;
@@ -314,6 +317,7 @@ class DeliveryController extends Controller
             ->with('categoria', $categoria)
             ->with('valorPizza', $valorPizza)
             ->with('saboresIncluidos', $saboresIncluidos)
+            ->with('proximoPizza', $this->proximoPassoPizza())
             ->with('title', 'PIZZAS'); 
         }else{
             session()->flash("message_erro", "Escolha um sabor");
@@ -379,87 +383,282 @@ class DeliveryController extends Controller
         ->with('link', $link)
         ->with('valorPizza', $valorPizza)
         ->with('saboresIncluidos', $saboresIncluidos)
+        ->with('proximoPizza', $this->proximoPassoPizza())
         ->with('title', 'PIZZAS'); 
     }
 
-    public function adicionais(){
-    //Pizza
-        $value = session('cliente_log');
-        if($value){
-            $sabores = session('sabores');
-            $tamanho = session('tamanho_pizza');
-            $saboresIncluidos = [];
-            $tamanhoId = 0;
+    public function adicionais(Request $request){
+        $ctx = $this->contextoPizza();
+        if($ctx === null){
+            session()->flash("message_erro", "Voce precisa estar logado para comprar nossos produtos");
+            return redirect('/autenticar');
+        }
+        if($ctx === false){
+            session()->flash("message_erro", "Monte a pizza antes de continuar.");
+            return redirect('/');
+        }
 
-            $maiorValor = 0;
-            $somaValores = 0;
-            if($sabores){
-                foreach($sabores as $s){
-                    $p = ProdutoDelivery::
-                    select('produto_deliveries.*')
-                    ->join('produto_pizzas', 'produto_pizzas.produto_id', '=', 'produto_deliveries.id')
-                    ->join('tamanho_pizzas', 'produto_pizzas.tamanho_id', '=', 'tamanho_pizzas.id')
-                    ->where('produto_deliveries.id', $s)
-                    ->where('tamanho_pizzas.nome', $tamanho['tamanho'])
-                    ->first();
-
-                    $p->produto;
-                    $p->galeria;
-
-                    array_push($saboresIncluidos, $p);
-
-                    foreach($p->pizza as $t){
-                        if($t->tamanho->nome == $tamanho['tamanho']){
-                            $tamanhoId = $t->tamanho->id;
-                            $somaValores += $t->valor;
-                            if($t->valor > $maiorValor){
-                                $maiorValor = $t->valor;
-                            }
-                        }
-                    }
-                }
-                if(getenv("DIVISAO_VALOR_PIZZA") == 1){
-                    $maiorValor = number_format(($somaValores/sizeof($sabores)),2);
+        $passo = (string)$request->input('passo', '');
+        if($passo === 'seguir' || $passo === 'final'){
+            $permitidos = [];
+            foreach($ctx['adicionais'] as $a){
+                $permitidos[] = (int)$a->complemento_id;
+            }
+            $ids = $request->input('adicionais', session('pizza_adicionais_ids') ?: []);
+            if(!is_array($ids)) $ids = $ids === null || $ids === '' ? [] : explode(',', (string)$ids);
+            $escolhidos = [];
+            foreach($ids as $id){
+                $id = (int)$id;
+                if(in_array($id, $permitidos, true) && !in_array($id, $escolhidos, true)){
+                    $escolhidos[] = $id;
                 }
             }
+            session(['pizza_adicionais_ids' => $escolhidos]);
 
+            if($passo === 'seguir' && count($ctx['bordas']) > 0){
+                return view('delivery/bordaPizza')
+                ->with('maiorValor', $ctx['maiorValor'])
+                ->with('saboresIncluidos', $ctx['saboresIncluidos'])
+                ->with('bordas', $ctx['bordas'])
+                ->with('config', $this->config)
+                ->with('title', 'Borda da Pizza');
+            }
 
-            $produto = $saboresIncluidos[0];
+            $borda = null;
+            $bordaId = (int)$request->input('borda_id', 0);
+            foreach($ctx['bordas'] as $b){
+                if((int)$b->complemento_id === $bordaId) $borda = $b;
+            }
+            $qtd = (int)$request->input('quantidade', 1);
+            if($qtd < 1) $qtd = 1;
+            return $this->finalizarPizzaMontagem($escolhidos, $borda, $qtd, (string)$request->input('observacao', ''));
+        }
 
-            $add = $produto->adicionais;
-            $tamanho = substr($tamanho['tamanho'], 0, 1);
-
-            $adicionais = [];
-
-
-            foreach($add as $a){
-                $nome = $a->complemento->nome;
-                $ex = explode('>', $nome);
-
-                if(sizeof($ex) > 1){
-                    if(strtolower($ex[0]) == strtolower($tamanho)){
-                        array_push($adicionais, $a);
-                    }
-                }else{
-                    array_push($adicionais, $a);
-                }
-
-            }   
-
+        if(count($ctx['adicionais']) > 0){
+            session()->forget('pizza_adicionais_ids');
             return view('delivery/adicionalPizza')
-            ->with('maiorValor', $maiorValor)
-            ->with('saboresIncluidos', $saboresIncluidos)
-            ->with('acompanhamentoPizza', true)
-            ->with('historico', true)
-            ->with('sabores', $sabores)
-            ->with('tamanho', $tamanhoId)
-            ->with('adicionais', $adicionais)
+            ->with('maiorValor', $ctx['maiorValor'])
+            ->with('saboresIncluidos', $ctx['saboresIncluidos'])
+            ->with('adicionais', $ctx['adicionais'])
+            ->with('temBorda', count($ctx['bordas']) > 0)
             ->with('config', $this->config)
             ->with('title', 'Adicionais para Pizza');
-        }else{
-            session()->flash("message_erro", "Voce precisa estar logado para comprar nossos produtos");
-            return redirect('/autenticar'); 
         }
+        if(count($ctx['bordas']) > 0){
+            return view('delivery/bordaPizza')
+            ->with('maiorValor', $ctx['maiorValor'])
+            ->with('saboresIncluidos', $ctx['saboresIncluidos'])
+            ->with('bordas', $ctx['bordas'])
+            ->with('config', $this->config)
+            ->with('title', 'Borda da Pizza');
+        }
+        return $this->finalizarPizzaMontagem([], null, 1, '');
+    }
+
+    private function proximoPassoPizza(){
+        $ctx = $this->contextoPizza();
+        if(!is_array($ctx)) return 'adicionar';
+        if(count($ctx['adicionais']) > 0) return 'adicionais';
+        if(count($ctx['bordas']) > 0) return 'borda';
+        return 'adicionar';
+    }
+
+    public function continuarPizza(){
+        $ctx = $this->contextoPizza();
+        if($ctx === null){
+            session()->flash("message_erro", "Voce precisa estar logado para comprar nossos produtos");
+            return redirect('/autenticar');
+        }
+        if($ctx === false){
+            session()->flash("message_erro", "Monte a pizza antes de continuar.");
+            return redirect('/');
+        }
+        session()->forget('pizza_adicionais_ids');
+        if(count($ctx['adicionais']) > 0) return redirect('/pizza/adicionais');
+        if(count($ctx['bordas']) > 0) return redirect('/pizza/bordas');
+        return $this->finalizarPizzaMontagem([], null, 1, '');
+    }
+
+    public function salvarAdicionaisPizza(Request $request){
+        $ctx = $this->contextoPizza();
+        if(!$ctx) return redirect('/pizza/continuar');
+        $permitidos = [];
+        foreach($ctx['adicionais'] as $a){
+            $permitidos[] = (int)$a->complemento_id;
+        }
+        $ids = $request->input('adicionais', []);
+        if(!is_array($ids)) $ids = [];
+        $escolhidos = [];
+        foreach($ids as $id){
+            $id = (int)$id;
+            if(in_array($id, $permitidos, true) && !in_array($id, $escolhidos, true)){
+                $escolhidos[] = $id;
+            }
+        }
+        session(['pizza_adicionais_ids' => $escolhidos]);
+        if(count($ctx['bordas']) > 0) return redirect('/pizza/bordas');
+        $qtd = (int)$request->input('quantidade', 1);
+        if($qtd < 1) $qtd = 1;
+        return $this->finalizarPizzaMontagem($escolhidos, null, $qtd, (string)$request->input('observacao', ''));
+    }
+
+    public function bordasPizza(){
+        $ctx = $this->contextoPizza();
+        if($ctx === null){
+            session()->flash("message_erro", "Voce precisa estar logado para comprar nossos produtos");
+            return redirect('/autenticar');
+        }
+        if($ctx === false) return redirect('/');
+        if(count($ctx['bordas']) == 0){
+            $ids = session('pizza_adicionais_ids') ?: [];
+            return $this->finalizarPizzaMontagem($ids, null, 1, '');
+        }
+        return view('delivery/bordaPizza')
+        ->with('maiorValor', $ctx['maiorValor'])
+        ->with('saboresIncluidos', $ctx['saboresIncluidos'])
+        ->with('bordas', $ctx['bordas'])
+        ->with('config', $this->config)
+        ->with('title', 'Borda da Pizza');
+    }
+
+    public function salvarBordaPizza(Request $request){
+        $ctx = $this->contextoPizza();
+        if(!$ctx) return redirect('/pizza/continuar');
+        $bordaId = (int)$request->input('borda_id', 0);
+        $borda = null;
+        foreach($ctx['bordas'] as $b){
+            if((int)$b->complemento_id === $bordaId) $borda = $b;
+        }
+        $ids = session('pizza_adicionais_ids') ?: [];
+        $qtd = (int)$request->input('quantidade', 1);
+        if($qtd < 1) $qtd = 1;
+        return $this->finalizarPizzaMontagem($ids, $borda, $qtd, (string)$request->input('observacao', ''));
+    }
+
+    private function finalizarPizzaMontagem($adicionaisIds, $borda, $quantidade, $observacao){
+        $ctx = $this->contextoPizza();
+        if(!$ctx || $ctx === false) return redirect('/');
+        BordaPizza::garantirTabela();
+        $clienteLog = session('cliente_log');
+        $pedido = PedidoDelivery::where('estado', 'nv')
+        ->where('cliente_id', $clienteLog['id'])
+        ->where('valor_total', 0)
+        ->orderBy('id', 'desc')
+        ->first();
+        if($pedido == null){
+            $pedido = PedidoDelivery::create([
+                'cliente_id' => $clienteLog['id'],
+                'valor_total' => 0,
+                'telefone' => '',
+                'observacao' => '',
+                'forma_pagamento' => '',
+                'estado'=> 'nv',
+                'motivoEstado'=> '',
+                'endereco_id' => NULL,
+                'troco_para' => 0,
+                'desconto' => 0,
+                'cupom_id' => NULL,
+                'app' => false
+            ]);
+        }
+        $item = ItemPedidoDelivery::create([
+            'pedido_id' => $pedido->id,
+            'produto_id' => $ctx['sabores'][0],
+            'status' => false,
+            'observacao' => $observacao ?? '',
+            'quantidade' => $quantidade,
+            'tamanho_id' => $ctx['tamanhoId']
+        ]);
+        foreach($ctx['sabores'] as $s){
+            ItemPizzaPedido::create([
+                'item_pedido' => $item->id,
+                'sabor_id' => $s
+            ]);
+        }
+        foreach($adicionaisIds as $cid){
+            ItemPedidoComplementoDelivery::create([
+                'item_pedido_id' => $item->id,
+                'complemento_id' => $cid,
+                'quantidade' => 1
+            ]);
+        }
+        if($borda){
+            ItemPedidoComplementoDelivery::create([
+                'item_pedido_id' => $item->id,
+                'complemento_id' => $borda->complemento_id,
+                'quantidade' => 1,
+                'valor' => $borda->valor
+            ]);
+        }
+        session()->forget(['sabores', 'pizza_adicionais_ids']);
+        session()->flash("message_sucesso", "Pizza adicionada ao carrinho.");
+        return redirect('/carrinho');
+    }
+
+    private function contextoPizza(){
+        $value = session('cliente_log');
+        if(!$value) return null;
+        $sabores = session('sabores');
+        $tamanho = session('tamanho_pizza');
+        if(!$sabores || !$tamanho || count($sabores) == 0) return false;
+
+        BordaPizza::garantirTabela();
+        $saboresIncluidos = [];
+        $tamanhoId = 0;
+        $maiorValor = 0;
+        $somaValores = 0;
+        foreach($sabores as $s){
+            $p = ProdutoDelivery::
+            select('produto_deliveries.*')
+            ->join('produto_pizzas', 'produto_pizzas.produto_id', '=', 'produto_deliveries.id')
+            ->join('tamanho_pizzas', 'produto_pizzas.tamanho_id', '=', 'tamanho_pizzas.id')
+            ->where('produto_deliveries.id', $s)
+            ->where('tamanho_pizzas.nome', $tamanho['tamanho'])
+            ->first();
+            if(!$p) continue;
+            $p->produto;
+            $p->galeria;
+            $saboresIncluidos[] = $p;
+            foreach($p->pizza as $t){
+                if($t->tamanho->nome == $tamanho['tamanho']){
+                    $tamanhoId = $t->tamanho->id;
+                    $somaValores += $t->valor;
+                    if($t->valor > $maiorValor) $maiorValor = $t->valor;
+                }
+            }
+        }
+        if(count($saboresIncluidos) == 0) return false;
+        if(getenv("DIVISAO_VALOR_PIZZA") == 1 && count($sabores) > 0){
+            $maiorValor = $somaValores/count($sabores);
+        }
+
+        $bordas = $tamanhoId ? BordaPizza::where('tamanho_id', $tamanhoId)->with('complemento')->get() : collect();
+        $bordaIds = [];
+        foreach($bordas as $b){ $bordaIds[] = (int)$b->complemento_id; }
+        $letra = substr($tamanho['tamanho'], 0, 1);
+        $adicionais = [];
+        $vistos = [];
+        foreach($saboresIncluidos as $produto){
+            foreach($produto->adicionais as $a){
+                if(!$a->complemento) continue;
+                $cid = (int)$a->complemento_id;
+                if(in_array($cid, $bordaIds, true) || isset($vistos[$cid])) continue;
+                $nome = $a->complemento->nome;
+                $ex = explode('>', $nome);
+                if(sizeof($ex) > 1 && strtolower($ex[0]) != strtolower($letra)) continue;
+                $vistos[$cid] = true;
+                $adicionais[] = $a;
+            }
+        }
+
+        return [
+            'sabores' => $sabores,
+            'saboresIncluidos' => $saboresIncluidos,
+            'tamanhoId' => $tamanhoId,
+            'maiorValor' => $maiorValor,
+            'adicionais' => $adicionais,
+            'bordas' => $bordas
+        ];
     }
 
     private function preparaCategorias($adicionais){

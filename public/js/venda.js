@@ -30,7 +30,7 @@ $(function () {
 	if($('#venda_edit').val()){
 		VENDA = JSON.parse($('#venda_edit').val())
 		VENDA.itens.map((rs) => {
-			addItemTable(rs.produto.id, rs.produto.nome, rs.quantidade, rs.valor);
+			addItemTable(rs.produto.id, rs.produto.nome, rs.quantidade, rs.valor, rs.observacao || '');
 		})
 		let t = montaTabela();
 		$('#prod tbody').html(t)
@@ -49,6 +49,7 @@ $(function () {
 		}else{
 			addpagamento(convertData(VENDA.created_at.substring(0,10)), VENDA.valor_total)
 		}
+		if(VENDA.observacao) $('#obs').val(VENDA.observacao);
 		habilitaBtnSalarVenda();
 	}else{
 		CLIENTES = JSON.parse($('#clientes').val())
@@ -268,6 +269,10 @@ function verificaProdutoIncluso(cod){
 function montaTabela(){
 	let t = ""; 
 	ITENS.map((v) => {
+		var qtd = (v.quantidade === null || v.quantidade === undefined) ? '' : String(v.quantidade);
+		var val = (v.valor === null || v.valor === undefined) ? '' : String(v.valor);
+		var qtdNum = qtd.replace(',', '.');
+		var valNum = val.replace(',', '.');
 
 		t += '<tr class="datatable-row" style="left: 0px;">'
 		t += '<td class="datatable-cell">'
@@ -282,29 +287,29 @@ function montaTabela(){
 
 		t += '<td class="datatable-cell">'
 		t += '<span class="codigo" style="width: 300px;">'
-		t += v.nome + '</span>'
-		t += '</td>'
-
-
-		t += '<td class="datatable-cell">'
-		t += '<span class="codigo" style="width: 100px;">'
-		t += v.quantidade + '</span>'
+		t += v.nome
+		if(v.obs) t += "<br><small style='color:#8950FC;font-weight:700'>Obs: "+v.obs+"</small>"
+		t += '</span>'
 		t += '</td>'
 
 		t += '<td class="datatable-cell">'
 		t += '<span class="codigo" style="width: 100px;">'
-		t += v.valor + '</span>'
+		t += qtd + '</span>'
 		t += '</td>'
 
 		t += '<td class="datatable-cell">'
 		t += '<span class="codigo" style="width: 100px;">'
-		t += formatReal(v.valor.replace(',','.')*v.quantidade.replace(',','.')) + '</span>'
+		t += val + '</span>'
 		t += '</td>'
 
-		t += "<td><a href='#prod tbody' class='btn btn-danger' onclick='deleteItem("+v.id+")'>"
-		t += "<i class='la la-trash'></i></a></td>";
+		t += '<td class="datatable-cell">'
+		t += '<span class="codigo" style="width: 100px;">'
+		t += formatReal(parseFloat(valNum)*parseFloat(qtdNum)) + '</span>'
+		t += '</td>'
 
-		t += "<td><a class='btn btn-info' onclick='obsItem("+v.id+")'>"
+		t += "<td><a href='#prod tbody' class='btn btn-danger' title='Remover' onclick='deleteItem("+v.id+")'>"
+		t += "<i class='la la-trash'></i></a> ";
+		t += "<a class='btn btn-info' title='Observação' onclick='obsItem("+v.id+")'>"
 		t += "<i class='la la-comment'></i></a></td>";
 		t+= "</tr>";
 	});
@@ -340,14 +345,16 @@ function calcSubtotal(){
 	$('#subtotal').val(sub)
 }
 
-function addItemTable(codigo, nome, quantidade, valor){
+function addItemTable(codigo, nome, quantidade, valor, obs){
 	if(!verificaProdutoIncluso(codigo)) {
 		limparDadosFatura();
-		TOTAL += parseFloat(valor.replace(',','.'))*(quantidade.replace(',','.'));
+		var qtd = (quantidade === null || quantidade === undefined) ? '0' : String(quantidade);
+		var val = (valor === null || valor === undefined) ? '0' : String(valor);
+		TOTAL += parseFloat(val.replace(',','.'))*(qtd.replace(',','.'));
 		TOTAL = parseFloat(TOTAL.toFixed(2));
-		TOTALQTD += parseFloat(quantidade.replace(',','.'));
+		TOTALQTD += parseFloat(qtd.replace(',','.'));
 		ITENS.push({id: (ITENS.length+1), codigo: codigo, nome: nome, 
-			quantidade: quantidade, valor: valor, obs: ''})
+			quantidade: qtd, valor: val, obs: obs || ''})
 
 		console.log(ITENS)
 
@@ -409,11 +416,8 @@ function apontarObs(){
 		}
 	}
 
-	swal("Sucesso", "observação adicionada!!", "success")
-	.then(() => {
-		console.log(ITENS)
-		$('#modal-observacao').modal('hide')
-	})
+	$('#prod tbody').html(montaTabela());
+	$('#modal-observacao').modal('hide')
 }
 
 function abatePeso(value){
@@ -923,10 +927,19 @@ function addpagamento(data, valor){
 	})
 
 	function atualizarVenda(btnClick){
+		if(!CLIENTE || !CLIENTE.id){
+			swal('Erro', 'Cliente da venda não foi carregado.', 'error');
+			return;
+		}
 		verificaLimite((limite) => {
-
-			if(limite){
-				validaFrete((validaFrete) => {
+			var crediario = $('#formaPagamento').val() == 'conta_crediario';
+			var usado = (limite === false || limite === null || limite === undefined) ? 0 : (parseFloat(limite) || 0);
+			var teto = parseFloat(CLIENTE.limite_venda) || 0;
+			if(crediario && (usado + TOTAL) > teto){
+				swal('Erro', 'Erro limite!', 'error');
+				return;
+			}
+			validaFrete((validaFrete) => {
 					if(validaFrete){
 						$('#preloader2').css('display', 'block');
 
@@ -958,6 +971,7 @@ function addpagamento(data, valor){
 							receberContas: receberContas,
 							total: TOTAL,
 							observacao: $('#obs').val(),
+							funcionario_id: parseInt($('#funcionario_id').val() || '0', 10),
 							desconto: $('#desconto').val() ? $('#desconto').val() : 0,
 							btn: btnClick,
 							bandeira_cartao: $('#bandeira_cartao').val() ? $('#bandeira_cartao').val() : '99',
@@ -995,10 +1009,6 @@ function addpagamento(data, valor){
 						swal('Erro', 'Informe placa e valor de frete!', 'error')
 					}
 				})
-			}else{
-				swal('Erro', 'Erro limite!', 'error')
-
-			}
 		})
 	}
 
@@ -1054,6 +1064,7 @@ function addpagamento(data, valor){
 							receberContas: receberContas,
 							total: TOTAL,
 							observacao: $('#obs').val(),
+							funcionario_id: parseInt($('#funcionario_id').val() || '0', 10),
 							desconto: $('#desconto').val() ? $('#desconto').val() : 0,
 							btn: btnClick,
 							bandeira_cartao: $('#bandeira_cartao').val() ? $('#bandeira_cartao').val() : '99',
@@ -1142,6 +1153,7 @@ function addpagamento(data, valor){
 					receberContas: receberContas,
 					total: TOTAL,
 					observacao: $('#obs').val(),
+					funcionario_id: parseInt($('#funcionario_id').val() || '0', 10),
 					desconto: $('#desconto').val() ? $('#desconto').val() : 0
 				}
 				let token = $('#_token').val();
@@ -1501,6 +1513,7 @@ function dtechMontarPayloadVenda(btnClick){
 		receberContas: (typeof receberContas !== 'undefined' ? receberContas : []),
 		total: TOTAL,
 		observacao: $('#obs').val(),
+		funcionario_id: parseInt($('#funcionario_id').val() || '0', 10),
 		desconto: $('#desconto').val() ? $('#desconto').val() : 0,
 		btn: btnClick || 'nfe',
 		bandeira_cartao: $('#bandeira_cartao').val() ? $('#bandeira_cartao').val() : '99',

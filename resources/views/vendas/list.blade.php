@@ -1,6 +1,20 @@
 @extends('default.layout')
 @section('content')
-<div class="card card-custom gutter-b">
+@php $naoFiscal = (string)getenv('NAO_FISCAL') === '1'; @endphp
+<style>
+.vnd-page{padding:4px 6px 20px}
+.vnd-page h4{font-weight:800;margin:0}
+.vnd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.vnd-page .datatable-table{border-collapse:separate;border-spacing:0}
+.vnd-page thead .datatable-cell{background:#F3F6F9}
+.vnd-acoes{display:inline-flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:4px;align-items:center;width:200px;vertical-align:middle}
+.vnd-acoes .btn{width:32px !important;min-width:32px !important;height:32px !important;padding:0 !important;margin:0 !important;display:inline-flex !important;align-items:center;justify-content:center;border-radius:8px;float:none !important}
+.vnd-card{border:1px solid #E8ECF3;border-radius:14px}
+.vnd-card .card-header{min-height:58px}
+.vnd-card .vnd-bts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.vnd-card .vnd-bts .btn{border-radius:8px}
+</style>
+<div class="card card-custom gutter-b vnd-page">
 	<div class="card-body">
 
 		<div class="" id="kt_user_profile_aside" style="margin-left: 10px; margin-right: 10px;">
@@ -140,6 +154,7 @@
 													<thead class="datatable-head">
 														<tr class="datatable-row" style="left: 0px;">
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 60px;">#</span></th>
+															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Ações</span></th>
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 70px;">ID</span></th>
 															<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Cliente</span></th>
 															<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Data</span></th>
@@ -151,7 +166,6 @@
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Usuário</span></th>
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Valor</span></th>
 															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Pedido Ecommerce</span></th>
-															<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 280px;">Ações</span></th>
 														</tr>
 													</thead>
 
@@ -169,6 +183,29 @@
 																</p>
 																@endif
 
+															</td>
+															<td class="datatable-cell">
+																<span class="vnd-acoes" style="width:200px;">
+																	<a class="btn btn-success" title="Imprimir" target="_blank" href="/vendas/imprimirPedido/{{ $v->id }}">
+																		<i class="la la-print"></i>
+																	</a>
+																	@if($v->estado == 'DISPONIVEL' || $v->estado == 'REJEITADO')
+																	<a class="btn btn-warning" title="Editar" onclick='swal("Atenção!", "Deseja editar este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/edit/{{ $v->id }}" }else{return false} })' href="#!">
+																		<i class="la la-edit"></i>
+																	</a>
+																	@endif
+																	<a class="btn btn-info" title="Detalhar" href="/vendas/detalhar/{{ $v->id }}">
+																		<i class="la la-file"></i>
+																	</a>
+																	<a class="btn btn-primary" title="Clonar venda" href="/vendas/clone/{{ $v->id }}">
+																		<i class="la la-copy"></i>
+																	</a>
+																	@if($v->estado == 'DISPONIVEL')
+																	<a class="btn btn-danger" title="Excluir" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/delete/{{ $v->id }}" }else{return false} })' href="#!">
+																		<i class="la la-trash"></i>
+																	</a>
+																	@endif
+																</span>
 															</td>
 															<td class="datatable-cell"><span class="codigo" style="width: 70px;" id="id">{{$v->id}}</span>
 															</td>
@@ -203,35 +240,6 @@
 															</td>
 
 
-															<td>
-																<div class="row">
-																	<span style="width: 280px;">
-																		@if($v->estado == 'DISPONIVEL')
-																		<a class="btn btn-danger" onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/delete/{{ $v->id }}" }else{return false} })' href="#!">
-																			<i class="la la-trash"></i>				
-																		</a>
-																		@endif
-																		@if($v->estado == 'DISPONIVEL' || $v->estado == 'REJEITADO')
-
-																		<a class="btn btn-warning" onclick='swal("Atenção!", "Deseja editar este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/edit/{{ $v->id }}" }else{return false} })' href="#!">
-																			<i class="la la-edit"></i>				
-																		</a>
-																		@endif
-																		<a class="btn btn-info" href="/vendas/detalhar/{{ $v->id }}">
-																			<i class="la la-file"></i>
-																		</a>
-
-																		<a class="btn btn-primary" title="Clonar venda" href="/vendas/clone/{{ $v->id }}">
-																			<i class="la la-copy"></i>
-																		</a>
-
-																		<a class="btn btn-light" target="_blank" title="Ver XML" href="/vendas/gerarXml/{{ $v->id }}">
-																			<i class="las la-file-excel"></i>
-																		</a>
-																	</span>
-																</div>
-															</td>
-
 														</tr>
 														<?php 
 														$total += $v->valor_total;
@@ -242,7 +250,7 @@
 												</table>
 											</div>
 										</div>
-										@if($certificado != null)
+										@if($certificado != null && !$naoFiscal)
 										<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
 											<div class="row">
 
@@ -319,7 +327,7 @@
 										@foreach($vendas as $v)
 										<div class="col-sm-6 col-lg-6 col-md-6 col-xl-6">
 
-											<div class="card card-custom gutter-b example example-compact">
+											<div class="card card-custom gutter-b example example-compact vnd-card">
 												<div class="card-header">
 													<div class="card-title">
 														<h3 style="width: 230px; font-size: 15px; height: 10px;" class="card-title">
@@ -343,6 +351,13 @@
 																	</li>
 																	<li class="navi-separator mb-3 opacity-70"></li>
 
+																	<li class="navi-item">
+																		<a target="_blank" href="/vendas/imprimirPedido/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text">
+																				<span class="label label-xl label-inline label-light-success">Imprimir</span>
+																			</span>
+																		</a>
+																	</li>
 																	@if($v->estado == 'DISPONIVEL' || $v->estado == 'REJEITADO')
 																	<li class="navi-item">
 																		<a onclick='swal("Atenção!", "Deseja editar este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/edit/{{ $v->id }}" }else{return false} })' href="#!" class="navi-link">
@@ -351,45 +366,30 @@
 																			</span>
 																		</a>
 																	</li>
-
+																	@endif
+																	<li class="navi-item">
+																		<a href="/vendas/detalhar/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text">
+																				<span class="label label-xl label-inline label-light-info">Detalhar</span>
+																			</span>
+																		</a>
+																	</li>
+																	<li class="navi-item">
+																		<a href="/vendas/clone/{{ $v->id }}" class="navi-link">
+																			<span class="navi-text">
+																				<span class="label label-xl label-inline label-light-warning">Clonar</span>
+																			</span>
+																		</a>
+																	</li>
+																	@if($v->estado == 'DISPONIVEL')
 																	<li class="navi-item">
 																		<a onclick='swal("Atenção!", "Deseja remover este registro?", "warning").then((sim) => {if(sim){ location.href="/vendas/delete/{{ $v->id }}" }else{return false} })' href="#!" class="navi-link">
 																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light-danger">Remover</span>
+																				<span class="label label-xl label-inline label-light-danger">Excluir</span>
 																			</span>
 																		</a>
 																	</li>
 																	@endif
-
-																	<li class="navi-item">
-																		<a href="/vendas/detalhar/{{ $v->id }}" class="navi-link">
-																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light-info">
-																					Detalhar
-																				</span>
-																			</span>
-																		</a>
-																	</li>
-
-																	<li class="navi-item">
-																		<a href="/vendas/clone/{{ $v->id }}" class="navi-link">
-																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light-warning">
-																					Copiar
-																				</span>
-																			</span>
-																		</a>
-																	</li>
-
-																	<li class="navi-item">
-																		<a target="_blank" href="/vendas/gerarXml/{{ $v->id }}" class="navi-link">
-																			<span class="navi-text">
-																				<span class="label label-xl label-inline label-light">
-																					Ver Xml
-																				</span>
-																			</span>
-																		</a>
-																	</li>
 
 
 
@@ -402,6 +402,48 @@
 												</div>
 
 												<div class="card-body">
+													<div class="vnd-bts">
+														@if($v->estado == 'APROVADO')
+														<a target="_blank" href="/nf/imprimir/{{$v->id}}" class="btn btn-success btn-sm">
+															<i class="la la-print"></i> Imprimir
+														</a>
+														@if($v->sequencia_cce > 0)
+														<a target="_blank" href="/nf/imprimirCce/{{$v->id}}" class="btn btn-warning btn-sm">
+															<i class="la la-print"></i> Imprimir CC-e
+														</a>
+														@endif
+														<a id="btn_consulta_grid_{{$v->id}}" href="#!" onclick="consultarNFe('{{$v->id}}')" class="btn btn-info btn-sm spinner-white spinner-right">
+															<i class="la la-check"></i> Consultar NFe
+														</a>
+														<a href="#!" onclick="cancelarNFe('{{$v->id}}', '{{$v->NfNumero}}')" class="btn btn-danger btn-sm spinner-white spinner-right">
+															<i class="la la-close"></i> Cancelar NFe
+														</a>
+														<a href="#!" onclick="corrigirrNFe('{{$v->id}}', '{{$v->NfNumero}}')" class="btn btn-warning btn-sm spinner-white spinner-right">
+															<i class="la la-edit"></i> Corrigir NFe
+														</a>
+														<a target="_blank" href="/vendas/baixarXml/{{$v->id}}" class="btn btn-danger btn-sm">
+															<i class="la la-download"></i> Baixar XML
+														</a>
+														@endif
+
+														@if(!$naoFiscal && ($v->estado == 'REJEITADO' || $v->estado == 'DISPONIVEL'))
+														<a id="btn_trnasmitir_grid_{{$v->id}}" href="#!" onclick="transmitirNFe('{{$v->id}}')" class="btn btn-success btn-sm spinner-white spinner-right">
+															<i class="la la-check"></i> Transmitir NFe
+														</a>
+														@endif
+
+														@if(!$naoFiscal && $v->estado == 'DISPONIVEL')
+														<a href="/vendas/rederizarDanfe/{{$v->id}}" class="btn btn-primary btn-sm" target="_blank">
+															<i class="la la-file"></i> Renderizar DANFE
+														</a>
+														@endif
+
+														@if($v->estado == 'CANCELADO')
+														<a target="_blank" href="/nf/imprimirCancela/{{$v->id}}" class="btn btn-danger btn-sm">
+															<i class="la la-print"></i> Imprimir Cancelamento
+														</a>
+														@endif
+													</div>
 
 													<div class="kt-widget__info">
 														<span class="kt-widget__label">Valor:</span>
@@ -446,101 +488,6 @@
 														<a target="_blank" class="kt-widget__data text-success">
 															{{ $v->usuario->nome }}
 														</a>
-													</div>
-
-													<hr>
-
-													<div class="row">
-
-
-														@if($v->estado == 'APROVADO')
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" target="_blank" href="/nf/imprimir/{{$v->id}}" class="btn btn-success">
-																<i class="la la-print"></i>
-																Imprimir 
-															</a>
-														</div>
-
-														@if($v->sequencia_cce > 0)
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" target="_blank" href="/nf/imprimirCce/{{$v->id}}" class="btn btn-warning">
-																<i class="la la-print"></i>
-																Imprimir CC-e
-															</a>
-														</div>
-														@endif
-
-														<div class="col-sm-12 col-lg-12 col-md-6 col-xl-6">
-															<a id="btn_consulta_grid_{{$v->id}}" style="width: 100%; margin-top: 5px;" href="#!" onclick="consultarNFe('{{$v->id}}')" class="btn btn-info spinner-white spinner-right">
-																<i class="la la-check"></i>
-																Consultar NFe
-															</a>
-														</div>
-
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a id="btn_consulta_grid_{{$v->id}}" style="width: 100%; margin-top: 5px;" href="#!" onclick="cancelarNFe('{{$v->id}}', '{{$v->NfNumero}}')" class="btn btn-danger spinner-white spinner-right">
-																<i class="la la-check"></i>
-																Cancelar NFe
-															</a>
-														</div>
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" href="#!" onclick="corrigirrNFe('{{$v->id}}', '{{$v->NfNumero}}')" class="btn btn-warning spinner-white spinner-right">
-																<i class="la la-check"></i>
-																Corrigir NFe
-															</a>
-														</div>
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" target="_blank" href="/vendas/baixarXml/{{$v->id}}" class="btn btn-danger">
-																<i class="la la-download"></i>
-																Baixar XML
-															</a>
-														</div>
-
-														@endif
-
-														@if($v->estado == 'REJEITADO')
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a id="btn_trnasmitir_grid_{{$v->id}}" style="width: 100%; margin-top: 5px;" href="#!" onclick="transmitirNFe('{{$v->id}}')" class="btn btn-success spinner-white spinner-right">
-																<i class="la la-check"></i>
-																Transmitir NFe
-															</a>
-														</div>
-
-														@endif
-
-														@if($v->estado == 'DISPONIVEL')
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a id="btn_trnasmitir_grid_{{$v->id}}" style="width: 100%; margin-top: 5px;" href="#!" onclick="transmitirNFe('{{$v->id}}')" class="btn btn-success spinner-white spinner-right">
-																<i class="la la-check"></i>
-																Transmitir NFe 
-															</a>
-														</div>
-
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" href="/vendas/rederizarDanfe/{{$v->id}}" class="btn btn-primary" target="_blank">
-																<i class="la la-file"></i>
-																Renderizar DANFE 
-															</a>
-														</div>
-														
-														@endif
-
-
-														@if($v->estado == 'CANCELADO')
-														<div class="col-sm-12 col-lg-12 col-md-12 col-xl-6">
-															<a style="width: 100%; margin-top: 5px;" target="_blank" href="/nf/imprimirCancela/{{$v->id}}" class="btn btn-danger">
-																<i class="la la-print"></i>
-																Imprimir Cancelamento
-															</a>
-														</div>
-														@endif
-
 													</div>
 												</div>
 											</div>

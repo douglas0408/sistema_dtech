@@ -1,7 +1,5 @@
 <?php
-// Rotas QZ Tray - carregado por routes/web.php
-// URLs: /qz/print/pedido/{id}  e  /qz/print/cupom/{id}
-
+// Rotas QZ Tray - nao redeclarar rotas que ja existem em web.php
 use Illuminate\Support\Facades\Route;
 
 Route::get('/qz/print/pedido/{id}', 'QzPrintController@pedido');

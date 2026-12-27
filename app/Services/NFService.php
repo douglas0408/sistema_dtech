@@ -663,6 +663,11 @@ class NFService{
 		$stdInfoAdic = new \stdClass();
 
 		$obs = $venda->observacao;
+		foreach($venda->itens as $itObs){
+			if(!empty($itObs->observacao)){
+				$obs .= ' '.($itObs->produto->nome ?? 'Item').': '.$itObs->observacao.';';
+			}
+		}
 		if($somaEstadual > 0 || $somaFederal > 0 || $somaMunicipal > 0){
 			$obs .= " Trib. aprox. ";
 			if($somaFederal > 0){
@@ -1101,7 +1106,7 @@ class NFService{
 				$std = new \stdClass();
 				$std->item = $itemCont; 
 
-				$std->infAdProd = 'informacao adicional do item';
+				$std->infAdProd = $i->observacao;
 				$nfe->taginfAdProd($std);
 			}
 
@@ -1394,7 +1399,13 @@ class NFService{
 
 
 		$stdInfoAdic = new \stdClass();
-		$stdInfoAdic->infCpl = $venda->observacao;
+		$obsCpl = (string)$venda->observacao;
+		foreach($venda->itens as $itObs){
+			if(!empty($itObs->observacao)){
+				$obsCpl .= ' '.($itObs->produto->nome ?? 'Item').': '.$itObs->observacao.';';
+			}
+		}
+		$stdInfoAdic->infCpl = $obsCpl;
 
 		$infoAdic = $nfe->taginfAdic($stdInfoAdic);
 
