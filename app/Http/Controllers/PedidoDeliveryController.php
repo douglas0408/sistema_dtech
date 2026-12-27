@@ -645,29 +645,33 @@ class PedidoDeliveryController extends Controller
 	}
 
 	private function pedidosFaturadosNoCaixa($dataInicial, $dataFinal){
-		$ids = [];
+		$ids = PedidoDelivery::where('estado', 'fd')
+			->whereBetween('data_registro', [$dataInicial, $dataFinal])
+			->where('valor_total', '>', 0)
+			->pluck('id')
+			->all();
+
 		try {
-			$ids = VendaCaixa::where('pedido_delivery_id', '>', 0)
+			$idsVenda = VendaCaixa::where('pedido_delivery_id', '>', 0)
 				->whereBetween('data_registro', [$dataInicial, $dataFinal])
 				->pluck('pedido_delivery_id')
 				->all();
-		} catch (\Throwable $e) {
-			$ids = [];
-		}
-		try {
-			$porEstado = PedidoDelivery::where('estado', 'fd')
-				->whereBetween('updated_at', [$dataInicial, $dataFinal])
-				->pluck('id')
-				->all();
-			$ids = array_merge($ids, $porEstado);
+			if ($idsVenda) {
+				$idsFd = PedidoDelivery::whereIn('id', $idsVenda)
+					->where('estado', 'fd')
+					->pluck('id')
+					->all();
+				$ids = array_merge($ids, $idsFd);
+			}
 		} catch (\Throwable $e) {}
 
-		$ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		$ids = array_values(array_unique(array_map('intval', $ids)));
+		$ids = array_values(array_filter($ids));
 		if (!$ids) {
 			return collect();
 		}
 		return PedidoDelivery::whereIn('id', $ids)
-			->where('valor_total', '>', 0)
+			->where('estado', 'fd')
 			->orderBy('id', 'desc')
 			->get();
 	}
