@@ -1,335 +1,295 @@
 @extends('default.layout')
 @section('content')
-<div class="card card-custom gutter-b">
-	<div class="card-body">
 
-		<div class="card card-custom gutter-b">
+@php
+	$estados = [
+		'nv' => ['Novo', 'novo'],
+		'ap' => ['Aprovado', 'ok'],
+		'rc' => ['Recusado', 'recusado'],
+		'rp' => ['Reprovado', 'reprovado'],
+		'fz' => ['Finalizado', 'finalizado'],
+		'fd' => ['Finalizado', 'finalizado'],
+	];
+	$est = $estados[$pedido->estado] ?? ['Finalizado', 'finalizado'];
+	$quando = \Carbon\Carbon::parse($pedido->data_registro)->format('d/m/Y H:i');
+	$fone = $pedido->telefone ?: '';
+	$pagNomes = [
+		'dinheiro' => 'Dinheiro',
+		'cartao' => 'Cartão',
+		'credito' => 'Crédito',
+		'debito' => 'Débito',
+		'pix' => 'PIX',
+		'pagseguro' => 'PagSeguro',
+	];
+	$pagNome = $pagNomes[strtolower((string) $pedido->forma_pagamento)] ?? strtoupper((string) $pedido->forma_pagamento);
+	$qtdItens = count($pedido->itens);
+@endphp
 
-			<div class="card-body">
-				<h2>Pedido Delivery <strong class="text-info">{{$pedido->id}}</strong></h2>
-				<h4>Cliente: <strong class="text-success">{{$pedido->cliente->nome}}</strong></h4>
-				<h4>Telefone: <strong class="text-success">{{$pedido->telefone}}</strong></h4>
-				@if($pedido->app == 0)
-				<h4><strong class="text-success">Pedido realizado através do WebDelivery</strong></h4>
-				@else
-				<h4><strong class="text-success">Pedido realizado através do App</strong></h4>
+<style>
+.pd{padding:2px 2px 20px;}
+.pd-top{
+	position:sticky;top:65px;z-index:90;
+	background:#fff;border:1px solid #E4E8F0;border-radius:14px;
+	padding:12px 14px;margin-bottom:12px;
+	box-shadow:0 8px 22px rgba(27,29,41,.08);
+	display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 16px;
+}
+.pd-id{min-width:220px;}
+.pd-back{font-size:12px;font-weight:700;color:#3699FF;text-decoration:none!important;}
+.pd-back:hover{text-decoration:underline!important;}
+.pd-title{display:flex;align-items:center;gap:8px;margin:2px 0 4px;}
+.pd-title h2{margin:0;font-size:20px;font-weight:800;color:#1B1D29;}
+.pd-badge{font-size:11px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;padding:3px 8px;border-radius:20px;}
+.pd-badge.novo{background:#E1F0FF;color:#3699FF;}
+.pd-badge.ok{background:#C9F7F5;color:#0BB783;}
+.pd-badge.recusado{background:#FFF4DE;color:#FFA800;}
+.pd-badge.reprovado{background:#FFE2E5;color:#F64E60;}
+.pd-badge.finalizado{background:#EEE5FF;color:#8950FC;}
+.pd-meta{font-size:13px;color:#3F4254;line-height:1.45;}
+.pd-meta span{color:#7E8299;}
+.pd-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;flex:1;}
+.pd-form{margin:0;}
+.pd-actions .btn{border-radius:8px;font-weight:700;white-space:nowrap;}
+.pd-total{
+	background:#F3F6F9;border-radius:10px;padding:6px 12px;text-align:right;min-width:110px;
+}
+.pd-total small{display:block;font-size:10px;font-weight:800;color:#7E8299;letter-spacing:.4px;text-transform:uppercase;}
+.pd-total strong{font-size:18px;color:#0BB783;font-weight:800;}
+.pd-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start;}
+.pd-card{background:#fff;border:1px solid #E4E8F0;border-radius:14px;padding:12px 14px;}
+.pd-card h3{margin:0 0 8px;font-size:13px;font-weight:800;color:#7E8299;text-transform:uppercase;letter-spacing:.4px;}
+.pd-item{
+	display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;gap:8px;align-items:center;
+	padding:7px 0;border-top:1px solid #F3F6F9;
+}
+.pd-item:first-of-type{border-top:0;}
+.pd-qtd{font-weight:800;color:#3699FF;font-size:14px;}
+.pd-nome{font-weight:700;color:#1B1D29;font-size:14px;line-height:1.25;}
+.pd-extra{font-size:12px;color:#7E8299;line-height:1.3;margin-top:1px;}
+.pd-preco{font-weight:800;color:#1B1D29;font-size:14px;white-space:nowrap;}
+.pd-acoes{display:flex;gap:4px;}
+.pd-ico{
+	width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+	text-decoration:none!important;font-size:15px;
+}
+.pd-ico.ok{background:#C9F7F5;color:#0BB783;}
+.pd-ico.del{background:#FFE2E5;color:#F64E60;}
+.pd-feito{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#F3F6F9;color:#0BB783;}
+.pd-line{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;color:#3F4254;}
+.pd-line b{font-weight:800;color:#1B1D29;text-align:right;}
+.pd-addr{font-size:13px;color:#3F4254;line-height:1.45;margin:0;}
+.pd-note{font-size:13px;color:#3F4254;background:#FFF8DD;border-radius:8px;padding:8px 10px;margin-top:8px;}
+.pd-side{display:flex;flex-direction:column;gap:12px;}
+.pd-mini{font-size:12px;color:#7E8299;margin-top:8px;}
+@media(max-width:991px){
+	.pd-top{top:55px;}
+	.pd-body{grid-template-columns:1fr;}
+	.pd-actions{justify-content:flex-start;}
+}
+</style>
+
+<div class="pd">
+	<div class="pd-top">
+		<div class="pd-id">
+			<a class="pd-back" href="/pedidosDelivery"><i class="la la-arrow-left"></i> Pedidos</a>
+			<div class="pd-title">
+				<h2>Pedido #{{ $pedido->id }}</h2>
+				<span class="pd-badge {{ $est[1] }}">{{ $est[0] }}</span>
+			</div>
+			<div class="pd-meta">
+				<b>{{ $pedido->cliente->nome ?? 'Cliente' }}</b>
+				@if($fone !== '')
+				· <a href="tel:{{ preg_replace('/\D/', '', $fone) }}">{{ $fone }}</a>
 				@endif
-				<h4>Horario: <strong class="text-success">{{ \Carbon\Carbon::parse($pedido->data_registro)->format('H:i:s')}}</strong></h4>
-				<h4>Estado Atual:
-					@if($pedido->estado == 'nv')
-					<span class="label label-xl label-inline label-light-primary">NOVO</span>
-					@elseif($pedido->estado == 'rp')
-					<span class="label label-xl label-inline label-light-warning">REPROVADO</span>
-					@elseif($pedido->estado == 'rc')
-					<span class="label label-xl label-inline label-light-danger">RECUSADO</span>
-					@elseif($pedido->estado == 'ap')
-					<span class="label label-xl label-inline label-light-success">APROVADO</span>
+				<br>
+				<span>{{ $quando }}</span>
+				· {{ $pedido->app == 1 ? 'App' : 'Web' }}
+				@if(!empty($pedido->motivoEstado))
+				· <a href="#!" onclick='swal("", "{{ $pedido->motivoEstado }}", "info")'>Motivo</a>
+				@endif
+			</div>
+		</div>
+
+		<div class="pd-actions">
+			<a class="btn btn-sm btn-primary" href="/pedidosDelivery/reimprimir/{{ $pedido->id }}">
+				<i class="la la-print"></i> Imprimir
+			</a>
+			@if($pedido->endereco_id != null)
+			<a class="btn btn-sm btn-light-success" target="_blank" href="/clientesDelivery/enderecosMap/{{ $pedido->endereco_id }}">
+				<i class="la la-map-marker"></i> Mapa
+			</a>
+			@endif
+			@if($pedido->app == 1)
+			<a class="btn btn-sm btn-light-info cyan waves-light blue modal-trigger" href="#modal-push">
+				<i class="la la-bell"></i> Push
+			</a>
+			@endif
+			@if(!empty($smsAtivo))
+			<a onclick="setaTelefone('{{ $pedido->telefone }}')" class="btn btn-sm btn-light-dark" href="#modal-sms" data-toggle="modal" data-target="#modal-sms">
+				<i class="la la-send"></i> SMS
+			</a>
+			@endif
+
+			@if($pedido->estado == 'nv')
+			<form class="pd-form" action="/pedidosDelivery/alterarPedido" method="get">
+				<input type="hidden" name="id" value="{{ $pedido->id }}">
+				<input type="hidden" name="tipo" value="ap">
+				<button class="btn btn-sm btn-success" type="submit">Aprovar</button>
+			</form>
+			@endif
+			@if($pedido->estado == 'nv' || $pedido->estado == 'ap')
+			<form class="pd-form" action="/pedidosDelivery/alterarPedido" method="get">
+				<input type="hidden" name="id" value="{{ $pedido->id }}">
+				<input type="hidden" name="tipo" value="rc">
+				<button class="btn btn-sm btn-warning" type="submit">Recusar</button>
+			</form>
+			@endif
+			@if($pedido->estado == 'nv')
+			<form class="pd-form" action="/pedidosDelivery/alterarPedido" method="get">
+				<input type="hidden" name="id" value="{{ $pedido->id }}">
+				<input type="hidden" name="tipo" value="rp">
+				<button class="btn btn-sm btn-danger" type="submit">Reprovar</button>
+			</form>
+			@endif
+			@if($pedido->estado == 'ap')
+			<form class="pd-form" action="/pedidosDelivery/alterarPedido" method="get">
+				<input type="hidden" name="id" value="{{ $pedido->id }}">
+				<input type="hidden" name="tipo" value="fz">
+				<button class="btn btn-sm btn-info" type="submit">Finalizar</button>
+			</form>
+			@endif
+			@if($pedido->estado == 'fz' && !$finazalido)
+			<a class="btn btn-sm btn-success" href="/pedidosDelivery/irParaFrenteCaixa/{{ $pedido->id }}">Frente de caixa</a>
+			@endif
+
+			<div class="pd-total">
+				<small>Total</small>
+				<strong>R$ {{ number_format($pedido->valor_total, 2, ',', '.') }}</strong>
+			</div>
+		</div>
+	</div>
+
+	<div class="pd-body">
+		<div class="pd-card">
+			<h3>Itens · {{ $qtdItens }}</h3>
+			@foreach($pedido->itens as $i)
+			@php
+				$nome = optional(optional($i->produto)->produto)->nome ?? 'Item';
+				$temSabor = count($i->sabores) > 0;
+				$maiorValor = 0;
+				$somaValores = 0;
+				if($temSabor){
+					foreach($i->sabores as $it){
+						$v = $it->maiorValor($it->produto->id, $i->tamanho_id);
+						$somaValores += $v;
+						if($v > $maiorValor) $maiorValor = $v;
+					}
+					if(getenv('DIVISAO_VALOR_PIZZA') == 1 && sizeof($i->sabores) > 0){
+						$maiorValor = $somaValores / sizeof($i->sabores);
+					}
+					$unit = $maiorValor;
+				}else{
+					$unit = optional($i->produto)->valor ?? 0;
+				}
+				$totalItem = $unit * $i->quantidade;
+				$nomesAd = [];
+				foreach($i->itensAdicionais as $a){
+					$totalItem += $i->quantidade * (optional($a->adicional)->valor ?? 0);
+					if($a->adicional) $nomesAd[] = $a->adicional->nome();
+				}
+				$qtdNum = (float) $i->quantidade;
+				$qtdTxt = ($qtdNum == (int) $qtdNum) ? (string) (int) $qtdNum : number_format($qtdNum, 2, ',', '.');
+			@endphp
+			<div class="pd-item">
+				<div class="pd-qtd">{{ $qtdTxt }}x</div>
+				<div>
+					<div class="pd-nome">{{ $nome }}</div>
+					@if($temSabor)
+					<div class="pd-extra">
+						@foreach($i->sabores as $s)
+						{{ optional(optional($s->produto)->produto)->nome }}@if(!$loop->last) · @endif
+						@endforeach
+						@if($i->tamanho)
+						· {{ $i->tamanho->nome() }}@if($i->tamanho->pedacos) {{ $i->tamanho->pedacos }} pedaços @endif
+						@endif
+					</div>
+					@endif
+					@if(count($nomesAd))
+					<div class="pd-extra">+ {{ implode(' · ', $nomesAd) }}</div>
+					@endif
+				</div>
+				<div class="pd-preco">R$ {{ number_format($totalItem, 2, ',', '.') }}</div>
+				<div class="pd-acoes">
+					@if(!(int) $i->status)
+					<a class="pd-ico ok" title="Concluir item" onclick='swal("Atenção!", "Deseja marcar este item como concluido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/alterarStatus/{{ $i->id }}" }else{return false} })' href="#!"><i class="la la-check"></i></a>
 					@else
-					<span class="label label-xl label-inline label-light-info">FINALIZADO</span>
-					@endif 
-
-					<span>
-						<a href="#!" onclick='swal("", "{{$pedido->motivoEstado}}", "info")' class="btn btn-light-info
-							@if(empty($pedido->motivoEstado))
-							disabled
-							@endif">
-							Motivo do estado
-						</a>
-					</span>
-				</h4>
-				@if($pedido->forma_pagamento == 'dinheiro')
-				<h4>Troco para: <strong class="tent-danger">R$ {{number_format($pedido->troco_para, 2)}}</strong></h4>
-				@endif
-
-				@if($pedido->endereco_id != null)
-				<a class="btn btn-info" data-toggle="modal" data-target="#modal-endereco">
-					<i class="la la-map"></i> Ver Endereço
-				</a>
-
-				<a class="btn btn-success" target="_blank" href="/clientesDelivery/enderecosMap/{{$pedido->endereco_id }}">
-					<i class="la la-map-marked"></i> Ver Mapa
-				</a>
-				@endif
-
-				<a class="btn btn-danger" href="/pedidosDelivery/reimprimir/{{ $pedido->id }}">
-					<i class="la la-print"></i> Imprimir Pedido
-				</a>
-				@if($pedido->app == 1)
-				<a class="btn cyan waves-light blue modal-trigger" href="#modal-push">
-					<i class="material-icons left">notifications</i> Enviar Push
-				</a>
-				@endif
-
-				@if(!empty($smsAtivo))
-				<a onclick="setaTelefone('{{$pedido->telefone}}')" class="btn btn-dark" href="#modal-sms" data-toggle="modal" data-target="#modal-sms">
-					<i class="la la-send"></i> Enviar SMS
-				</a>
-				@endif
+					<span class="pd-feito" title="Concluído"><i class="la la-check"></i></span>
+					@endif
+					<a class="pd-ico del" title="Excluir item" onclick='swal("Atenção!", "Deseja excluir este item do pedido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/deleteItem/{{ $i->id }}" }else{return false} })' href="#!"><i class="la la-trash"></i></a>
+				</div>
 			</div>
+			@endforeach
 		</div>
 
-		<div class="card card-custom gutter-b">
-			<div class="card-body">
-				<h4>Valor da Entrega: <strong class="text-danger">{{number_format($pedido->calculaFrete(), 2 , ',', '.')}}</strong></h4>
-				<h4>Total do Pedido: <strong class="text-danger">{{number_format($pedido->valor_total,2 , ',', '.')}}</strong></h4>
-
-				<h4>Total de Itens: <strong class="text-danger">{{count($pedido->itens)}}</strong></h4>
-				<h4>Forma de pagamento: <strong class="text-danger">{{strtoupper($pedido->forma_pagamento)}}</strong></h4>
-
+		<div class="pd-side">
+			<div class="pd-card">
+				<h3>Resumo</h3>
+				<div class="pd-line"><span>Entrega</span><b>R$ {{ number_format($pedido->calculaFrete(), 2, ',', '.') }}</b></div>
+				<div class="pd-line"><span>Pagamento</span><b>{{ $pagNome }}</b></div>
+				@if(strtolower((string) $pedido->forma_pagamento) == 'dinheiro' && $pedido->troco_para > 0)
+				<div class="pd-line"><span>Troco para</span><b>R$ {{ number_format($pedido->troco_para, 2, ',', '.') }}</b></div>
+				@endif
+				<div class="pd-line"><span>Total</span><b>R$ {{ number_format($pedido->valor_total, 2, ',', '.') }}</b></div>
 				@if($pedido->observacao != '')
-				<h4>Observação: <strong class="text-danger">{{$pedido->observacao}}</strong></h4>
+				<div class="pd-note">{{ $pedido->observacao }}</div>
 				@endif
-				@if($pedido->troco_para > 0)
-				<h4>Troco Para: <strong class="text-danger">{{$pedido->troco_para}}</strong></h4>
+				@if($finazalido)
+				<div class="pd-mini">Pedido já lançado no frente de caixa.</div>
 				@endif
 			</div>
-		</div>
 
-		@if($pedido->forma_pagamento == 'pagseguro')
-		<div class="card card-custom gutter-b">
-			<div class="card-body">
-				<h4 class="">Dados do Pagamento PagSeguro</h4>
+			<div class="pd-card">
+				<h3>Entrega</h3>
+				@if($pedido->endereco)
+				<p class="pd-addr">
+					{{ $pedido->endereco->rua }}@if($pedido->endereco->numero), {{ $pedido->endereco->numero }}@endif<br>
+					{{ $pedido->endereco->bairroComValor() }}
+					@if($pedido->endereco->referencia)
+					<br>Ref: {{ $pedido->endereco->referencia }}
+					@endif
+				</p>
+				@else
+				<p class="pd-addr">Retirada no local.</p>
+				@endif
+			</div>
+
+			@if(!empty($pedido->cupom))
+			<div class="pd-card">
+				<h3>Cupom {{ $pedido->cupom->codigo }}</h3>
+				<div class="pd-line">
+					<span>{{ $pedido->cupom->tipo == 'percentual' ? number_format($pedido->cupom->valor, 0).'%' : 'R$ '.number_format($pedido->cupom->valor, 2, ',', '.') }}</span>
+					<b>- R$ {{ number_format($pedido->desconto, 2, ',', '.') }}</b>
+				</div>
+			</div>
+			@endif
+
+			@if($pedido->forma_pagamento == 'pagseguro')
+			<div class="pd-card">
+				<h3>PagSeguro</h3>
 				@if($pedido->pagseguro->status == '1' || $pedido->pagseguro->status == '2')
-				<h5 class="text-info">CUIDADO, CONSULTE A TRANSAÇÃO, VERIFIQUE SE AUTORIZADA!!</h5>
+				<div class="pd-note">Consulte a transação antes de seguir.</div>
 				@endif
-				<h5>Parcelas: <strong class="text-info">{{strtoupper($pedido->pagseguro->parcelas)}}</strong></h5>
-				<h5>Referência: <strong class="text-info">{{strtoupper($pedido->pagseguro->referencia)}}</strong></h5>
-				<h5>Código da transação: <strong class="text-info">{{strtoupper($pedido->pagseguro->codigo_transacao)}}</strong></h5>
-				<h5>Número do Cartão: <strong class="text-info">{{strtoupper($pedido->pagseguro->numero_cartao)}}</strong></h5>
-				<h5>CPF: <strong class="text-info">{{strtoupper($pedido->pagseguro->cpf)}}</strong></h5>
-				<button id="btn-pgseguro" onclick="consultar('{{$pedido->pagseguro->codigo_transacao}}')" class="btn btn-danger spinner-white spinner-right">Consultar Transação</button>
+				<div class="pd-line"><span>Parcelas</span><b>{{ strtoupper($pedido->pagseguro->parcelas) }}</b></div>
+				<div class="pd-line"><span>Código</span><b>{{ $pedido->pagseguro->codigo_transacao }}</b></div>
+				<button id="btn-pgseguro" onclick="consultar('{{ $pedido->pagseguro->codigo_transacao }}')" class="btn btn-sm btn-danger spinner-white spinner-right mt-2">Consultar</button>
 			</div>
-		</div>
-		@endif
-
-		@if(!empty($pedido->cupom))
-		<div class="card card-custom gutter-b">
-			<div class="card-body">
-				<h4 class="center-align">Cliente utilizou cupom de desconto</h4>
-				<h5>Cupom de: <strong class="text-danger">{{$pedido->cupom->tipo == 'valor' ? 'R$' : ''}} {{number_format($pedido->cupom->valor, 2)}} {{$pedido->cupom->tipo == 'percentual' ? '%' : ''}}</strong></h5>
-				<h5>Cupom de Desconto: <strong class="text-danger">{{$pedido->cupom->codigo}}</strong></h5>
-				<h5>Valor de Desconto: <strong class="text-danger">R$ {{$pedido->desconto}}</strong></h5>
-			</div>
-		</div>
-		@endif
-		
-
-		<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-			<div class="row">
-				<div class="col-sm-12 col-lg-12 col-md-12 col-xl-12">
-					<div class="row">
-						<div class="col-xl-12">
-
-							<div id="kt_datatable" class="datatable datatable-bordered datatable-head-custom datatable-default datatable-primary datatable-loaded">
-
-								<table class="datatable-table" style="max-width: 100%; overflow: scroll">
-									<thead class="datatable-head">
-										<tr class="datatable-row" style="left: 0px;">
-											<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">#</span></th>
-											<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 200px;">Produto</span></th>
-											<th data-field="OrderID" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Quantidade</span></th>
-											<th data-field="Country" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Sabores</span></th>
-											<th data-field="ShipDate" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Valor Unit</span></th>
-
-											<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Status</span></th>
-
-											<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">Adicionais</span></th>
-											<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">SubTotal</span></th>
-											<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 100px;">SubTotal + Adicional</span></th>
-											<th data-field="CompanyName" class="datatable-cell datatable-cell-sort"><span style="width: 280px;">Ações</span></th>
-										</tr>
-									</thead>
-
-									<tbody id="body" class="datatable-body">
-										@foreach($pedido->itens as $i)
-										<tr class="datatable-row">
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													{{$i->produto->id}}
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 200px;" id="id">
-													{{$i->produto->produto->nome}}
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													{{$i->quantidade}}
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													@if(count($i->sabores) > 0)
-													@foreach($i->sabores as $s)
-													{{$s->produto->produto->nome}}<br>
-
-													@endforeach
-													<label>Tamanho: {{$i->tamanho->nome()}} - {{$i->tamanho->pedacos}} pedaços</label>
-													@else
-													--
-													@endif
-												</span>
-											</td>
-
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													@if(count($i->sabores) > 0)
-													<?php 
-													$maiorValor = 0; 
-													$somaValores = 0;
-													foreach($i->sabores as $it){
-														$v = $it->maiorValor($it->produto->id, $i->tamanho_id);
-														$somaValores += $v;
-														if($v > $maiorValor) $maiorValor = $v;
-													}
-
-													if(getenv("DIVISAO_VALOR_PIZZA") == 1){
-														$maiorValor = number_format(($somaValores/sizeof($i->sabores)),2);
-													}
-
-
-													?>
-													{{number_format($maiorValor, 2, ',', '.')}}
-													@else
-													{{number_format($i->produto->valor, 2, ',', '.')}}
-													@endif
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													@if((int)$i->status === 1)
-													<span class="label label-xl label-inline label-light-success">OK</span>
-													@else
-													<span class="label label-xl label-inline label-light-danger">Pendente</span>
-													@endif
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													@if(count($i->itensAdicionais) > 0)
-
-													@foreach($i->itensAdicionais as $key => $ad)
-													{{$ad->adicional->nome()}} 
-													@if($key < count($i->itensAdicionais)-1)
-													|
-													@endif
-													@endforeach
-
-													@else
-													Nenhum 
-													@endif
-												</span>
-											</td>
-											<?php  
-											if(sizeof($i->sabores) > 0){
-												$subTotal = $subComAdicional = $maiorValor * $i->quantidade;
-											}else{
-												$subTotal = $subComAdicional = $i->produto->valor * $i->quantidade;
-											}
-											foreach($i->itensAdicionais as $a){
-												$subComAdicional += $i->quantidade * $a->adicional->valor;
-											}
-											?>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													{{number_format($subTotal, 2, ',', '.')}}
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 100px;" id="id">
-													{{number_format($subComAdicional, 2, ',', '.')}}
-												</span>
-											</td>
-											<td class="datatable-cell">
-												<span class="codigo" style="width: 120px;" id="id">
-
-
-													<a class="btn btn-danger" onclick='swal("Atenção!", "Deseja excluir este item do pedido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/deleteItem/{{ $i->id }}" }else{return false} })' href="#!">
-														<i class="la la-trash"></i>				
-													</a>
-
-													@if(!$i->status)
-													<a class="btn btn-success" onclick='swal("Atenção!", "Deseja marcar este item como concluido?", "warning").then((sim) => {if(sim){ location.href="/pedidosDelivery/alterarStatus/{{ $i->id }}" }else{return false} })' href="#!">
-														<i class="la la-check"></i>				
-													</a>
-													@endif
-
-
-												</span>
-											</td>
-
-										</tr>
-										@endforeach
-									</tbody>
-								</table>
-							</div>
-						</div>
-						<input type="hidden" id="token" value="{{csrf_token()}}">
-						<input type="hidden" id="cliente" value="{{$pedido->cliente->id}}">
-					</div>
-				</div>
-			</div>
-		</div>
-
-
-		<div class="card card-custom gutter-b">
-			<div class="card-body">
-				<div class="row"> 
-					@if($pedido->estado == 'nv' || $pedido->estado == 'ap')
-					<div class="col-sm-6 col-lg-4 col-md-6 col-xl-3">
-						<form action="/pedidosDelivery/alterarPedido" method="get">
-							<input type="hidden" name="id" value="{{$pedido->id}}">
-							<input type="hidden" name="tipo" value="rc">
-							<button style="width: 100%" class="btn btn-light-warning" type="submit">Alterar para Recusado</button>
-						</form>
-					</div>
-					@endif
-					@if($pedido->estado == 'nv')
-					<div class="col-sm-6 col-lg-4 col-md-6 col-xl-3">
-						<form action="/pedidosDelivery/alterarPedido" method="get">
-							<input type="hidden" name="id" value="{{$pedido->id}}">
-							<input type="hidden" name="tipo" value="rp">
-							<button style="width: 100%" class="btn btn-light-danger" type="submit">Alterar para Reprovado</button>
-						</form>
-					</div>
-					@endif
-					@if($pedido->estado == 'nv')
-					<div class="col-sm-6 col-lg-4 col-md-6 col-xl-3">
-						<form action="/pedidosDelivery/alterarPedido" method="get">
-							<input type="hidden" name="id" value="{{$pedido->id}}">
-							<input type="hidden" name="tipo" value="ap">
-							<button style="width: 100%" class="btn btn-light-success" type="submit">Alterar para Aprovado</button>
-						</form>
-					</div>
-					@endif
-					@if($pedido->estado == 'ap')
-					<div class="col-sm-6 col-lg-4 col-md-6 col-xl-3">
-						<form action="/pedidosDelivery/alterarPedido" method="get">
-							<input type="hidden" name="id" value="{{$pedido->id}}">
-							<input type="hidden" name="tipo" value="fz">
-							<button style="width: 100%" class="btn btn-light-info" type="submit">Alterar para Finalizado</button>
-						</form>
-					</div>
-					@endif
-
-					@if($pedido->estado == 'fz' && !$finazalido)
-					<div class="col-sm-6 col-lg-4 col-md-6 col-xl-3">
-						<a class="btn btn-success" href="/pedidosDelivery/irParaFrenteCaixa/{{$pedido->id}}">Ir para frente de caixa</a>
-					</div>
-					@endif
-
-					@if($finazalido)
-					<p class="text-info">>>Pedido finalalizado em frete de caixa</p>
-					@endif
-				</div>
-			</div>
-
+			@endif
 		</div>
 	</div>
 </div>
 
-
+<input type="hidden" id="token" value="{{ csrf_token() }}">
+<input type="hidden" id="cliente" value="{{ $pedido->cliente->id }}">
 
 @if($pedido->endereco)
 <div class="modal fade" id="modal-endereco" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="staticBackdrop" aria-hidden="true">
