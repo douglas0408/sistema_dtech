@@ -37,14 +37,14 @@
 		color: #3699FF;
 	}
 	.item-card {
-		border: 1px solid #EBEDF3;
+		border: 2px solid #111;
 		border-radius: 8px;
 		background: #fff;
 		overflow: hidden;
 		height: 100%;
 		display: flex;
 		flex-direction: column;
-		box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+		box-shadow: none;
 	}
 	.item-card .item-header {
 		padding: 6px 10px;
@@ -52,8 +52,15 @@
 		font-size: 11px;
 		text-transform: uppercase;
 		letter-spacing: 0.3px;
-		border-bottom: 1px solid rgba(0,0,0,0.06);
+		border-bottom: 1px solid rgba(255,255,255,0.08);
 		line-height: 1.3;
+		background: #3F4254;
+		color: #fff;
+	}
+	.item-card .item-header strong,
+	.item-card .item-header .text-success,
+	.item-card .item-header .text-info {
+		color: #fff !important;
 	}
 	.item-card .item-body {
 		padding: 8px 10px;
@@ -136,7 +143,8 @@
 		color: #fff !important;
 	}
 	.item-card.cor-white .item-header {
-		background: #F3F6F9;
+		background: #3F4254;
+		color: #fff;
 	}
 	.item-card.st-iniciado { background:#DBEAFE; border:2px solid #1D4ED8 !important; }
 	.item-card.st-iniciado .item-header { background:#1D4ED8 !important; color:#fff !important; }
@@ -159,16 +167,9 @@
 		margin-bottom: 10px;
 	}
 
-	/* Pedidos prioritarios - borda diferenciada */
+	/* Prioridade nao pinta o card. A cor vem so do tempo. */
 	.item-card.pedido-prioritario {
-		border: 2.5px solid #F64E60 !important;
-		box-shadow: 0 0 0 3px rgba(246, 78, 96, 0.18), 0 4px 12px rgba(246, 78, 96, 0.12) !important;
 		border-radius: 8px;
-	}
-	.item-card.pedido-prioritario .item-header {
-		background: #FFE2E5 !important;
-		color: #F64E60 !important;
-		font-weight: 800;
 	}
 
 
