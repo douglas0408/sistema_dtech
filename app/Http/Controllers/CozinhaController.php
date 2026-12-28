@@ -31,7 +31,27 @@ class CozinhaController extends Controller
             || $config->separar_cozinha_delivery === '1';
     }
 
-    private function cardsDeliveryPendentes($itensDelivery, $telaId, $modoDeliveryOnly){
+    private function telaAlerta($telaId, &$cache){
+        $telaId = (int) $telaId;
+        if($telaId <= 0) return null;
+        if(!array_key_exists($telaId, $cache)){
+            $cache[$telaId] = TelaPedido::find($telaId);
+        }
+        return $cache[$telaId];
+    }
+
+    private function corPorTempo($ts, $tela){
+        if(!$tela || !$ts) return 'white';
+        $dif = (int) floor(max(0, time() - (int) $ts) / 60);
+        $amarelo = (int) ($tela->alerta_amarelo ?? 0);
+        $vermelho = (int) ($tela->alerta_vermelho ?? 0);
+        $cor = 'white';
+        if($amarelo > 0 && $dif >= $amarelo) $cor = 'yellow';
+        if($vermelho > 0 && $dif >= $vermelho) $cor = 'red';
+        return $cor;
+    }
+
+    private function cardsDeliveryPendentes($itensDelivery, $telaId, $modoDeliveryOnly, $tipoTela = null){
         $grupos = [];
         try {
             if (!\Illuminate\Support\Facades\Schema::hasTable('item_pedido_deliveries')
@@ -61,6 +81,8 @@ class CozinhaController extends Controller
         $ids = [];
         foreach ($rows as $i) { $ids[] = (int) $i->id; }
         $extras = $this->extrasItensDelivery($ids);
+        $telasCache = [];
+        if($tipoTela) $telasCache[(int) $tipoTela->id] = $tipoTela;
 
         foreach ($rows as $i) {
             $itemTela = (int) ($i->tela_id ?? 0);
@@ -81,10 +103,8 @@ class CozinhaController extends Controller
                     }
                 } catch (\Throwable $e) {}
                 $ts = !empty($i->created_at) ? (strtotime((string) $i->created_at) ?: time()) : time();
-                $dif = (int) ((time() - $ts) / 60);
-                $cor = 'white';
-                if ($dif > 10) $cor = 'yellow';
-                if ($dif > 20) $cor = 'red';
+                $telaCor = $tipoTela ?: $this->telaAlerta($itemTela, $telasCache);
+                $cor = $this->corPorTempo($ts, $telaCor);
                 $grupos[$pedidoId] = [
                     'id' => $pedidoId,
                     'pedido_id' => $pedidoId,
@@ -214,7 +234,9 @@ class CozinhaController extends Controller
 
         // ========== COMANDA / MESA ==========
         if(!($separar && $modoDeliveryOnly)){
-            $lotes = [];
+        $telasCache = [];
+        if($tipoTela) $telasCache[(int)$tipoTela->id] = $tipoTela;
+        $lotes = [];
             foreach($itens as $i){
                 $pTemp = $i->produto;
                 if(!$pTemp) continue;
@@ -259,6 +281,9 @@ class CozinhaController extends Controller
                 $nome = $pTemp->nome ?? '';
                 if(!$nome && isset($pTemp->produto)) $nome = $pTemp->produto->nome ?? '';
 
+                $difTs = $i->enviado_cozinha_at ? strtotime($i->enviado_cozinha_at) : strtotime($i->created_at);
+                $telaCor = $tipoTela ?: $this->telaAlerta($pTemp->tela_id ?? 0, $telasCache);
+
                 $lotes[$token]['itens'][] = [
                     'id' => $i->id,
                     'nome' => $nome,
@@ -270,9 +295,7 @@ class CozinhaController extends Controller
                     'eh_reforco' => !empty($i->eh_reforco) ? 1 : 0,
                 ];
 
-                $dif = (int)((time() - ($lotes[$token]['enviado_ts']))/60);
-                if($tipoTela && $dif > $tipoTela->alerta_amarelo) $lotes[$token]['cor'] = 'yellow';
-                if($tipoTela && $dif > $tipoTela->alerta_vermelho) $lotes[$token]['cor'] = 'red';
+                $lotes[$token]['cor'] = $this->corPorTempo($difTs ?: ($lotes[$token]['enviado_ts'] ?? time()), $telaCor);
             }
             uasort($lotes, function($a,$b){ return ($a['enviado_ts'] ?? 0) <=> ($b['enviado_ts'] ?? 0); }); // mais antigos na frente
             foreach($lotes as $lote){
@@ -282,7 +305,7 @@ class CozinhaController extends Controller
 
         // Pedido do frente (delivery aprovado): entra na tela do produto.
         // Sem tela no produto, entra na tela aberta para nao sumir.
-        foreach($this->cardsDeliveryPendentes($itensDelivery, $telaId, ($separar && $modoDeliveryOnly)) as $card){
+        foreach($this->cardsDeliveryPendentes($itensDelivery, $telaId, ($separar && $modoDeliveryOnly), $tipoTela) as $card){
             $arr[] = $card;
         }
 

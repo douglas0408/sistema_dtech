@@ -115,12 +115,25 @@
 	.kbtn-entregue{ background:#059669 !important; color:#fff !important; border-color:#059669 !important; }
 	.kbtn-pronto{ background:#1BC5BD !important; color:#fff !important; border-color:#1BC5BD !important; }
 	.kbtn-ciente{ background:#F64E60 !important; color:#fff !important; border-color:#F64E60 !important; }
-	.item-card.cor-yellow .item-header {
-		background: #FFF3CD !important;
+	.item-card.cor-yellow,
+	.item-card.pedido-prioritario.cor-yellow {
+		background: #FFEDD5 !important;
+		border: 2px solid #EA580C !important;
 	}
-	.item-card.cor-red .item-header {
-		background: #F8D7DA !important;
-		color: #721C24;
+	.item-card.cor-yellow .item-header,
+	.item-card.pedido-prioritario.cor-yellow .item-header {
+		background: #EA580C !important;
+		color: #fff !important;
+	}
+	.item-card.cor-red,
+	.item-card.pedido-prioritario.cor-red {
+		background: #FEE2E2 !important;
+		border: 2px solid #DC2626 !important;
+	}
+	.item-card.cor-red .item-header,
+	.item-card.pedido-prioritario.cor-red .item-header {
+		background: #DC2626 !important;
+		color: #fff !important;
 	}
 	.item-card.cor-white .item-header {
 		background: #F3F6F9;
